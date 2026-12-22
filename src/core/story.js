@@ -25,6 +25,47 @@ export const LETTER = {
   helmet: ['helmet', 'white', 1.7], moon: ['moon', 'yellow', 0.78],
 };
 
+const HOUSEHOLD = [['cat', 'yellow'], ['radio', 'blue'], ['clock', 'red'], ['thermos', 'red'], ['sewing', 'white'], ['hen', 'white']];
+export const MEMORIES = ['cat', 'radio', 'clock'];
+export function endingFor({ stayed, both, packed }) {
+  if (stayed) return 'tomorrow';
+  if (MEMORIES.every((kind) => packed?.some(([k]) => k === kind))) return 'remember';
+  return both ? 'together' : 'goodbye';
+}
+
+function movingDay(kept) {
+  const choices = [...HOUSEHOLD];
+  for (const item of kept || []) if (!choices.some(([kind]) => item[0] === kind)) choices.push(item);
+  return choices.map(([kind, color], i) => {
+    const a = 2 * Math.PI * i / choices.length;
+    return [Math.sin(a) * 4.2, -Math.cos(a) * 4.2, { first: [kind, color], still: true, turn: -a * 180 / Math.PI }];
+  });
+}
+
+// Looking away takes one year, no matter how long the cake is out of sight.
+function birthday(S, dt) {
+  if (!S.asks[0].done || S.asks[1].done || S.candles <= 1) return;
+  const cake = S.props.find((p) => p.kind === 'cake');
+  if (!S.away(cake)) {
+    if (cake.o?.in > 0.55) S.sawCake = true;
+    S.awayTime = 0;
+  } else if (S.sawCake) {
+    S.awayTime = (S.awayTime || 0) + dt;
+    if (S.awayTime < 0.14) return;
+    S.candles--;
+    S.sawCake = false;
+    S.events.push({ type: 'wish' });
+  }
+}
+
+// The last picture belongs to her. The player can step away at any time.
+export function inPlace(S) {
+  const [x, z] = S.level.mark;
+  const granny = S.props.find((p) => p.kind === 'granny');
+  return Math.hypot(S.x - x, S.z - z) < 1.05 && Math.hypot(S.vx, S.vz) < 0.12
+    && Math.cos(S.yaw - Math.atan2(granny.x - S.x, S.z - granny.z)) > 0.9 && Math.abs(S.pitch) < 0.6;
+}
+
 export const STORY = [
   {
     id: 'chair', sky: ['mon', 0.12, 0.42, 34], start: [0, 2.4, 0], radius: 11, gentle: true, tint: CAT, lucky: 0.42,
@@ -179,29 +220,75 @@ export const STORY = [
     },
   },
   {
+    id: 'birthday', sky: ['thu', 0.84, 1.06, -24], start: [0, 5.8, 0], radius: 12, tint: CAT, glass: 0.55, gentle: true,
+    props: [['cake', 0, -1.2, { color: 'red', s: 1.42 }], ['tree', 6, -8, { color: 'blue' }], ['house', -6.2, -7.6, { color: 'yellow', turn: 22 }], ['chair', 4, 3, { color: 'red', turn: -36 }]],
+    spots: [[-3.6, 1.3, { first: ['cat', 'yellow'], still: true, turn: 26 }], [5.8, -3], [-4.8, 6.4], [1.2, 9]],
+    pool: ['radio', 'clock', 'hen', 'thermos', 'lamp'],
+    asks: [{ is: 'shown', kind: 'cake', size: 0.22 }, { is: 'wish' }, { is: 'share', of: ['cake', 'cat'] }],
+    after: { 0: (S) => { S.candles = 3; S.sawCake = true; }, 1: (S) => { S.candles = 1; } },
+    tide: birthday,
+    says: {
+      0: [['near', (v) => see(v, 'cake')], ['cake', () => true]],
+      1: [['again', (v, S) => S.candles > 1], ['last', () => true]],
+      2: [['alone', (v) => see(v, 'cake')], ['hungry', (v) => see(v, 'cat')]],
+    },
+  },
+  {
+    id: 'moving', sky: ['sat', 0.46, 0.83, 36], start: [0, 0, 0], radius: 12, tint: CAT, gentle: true,
+    props: [['house', -5.8, -8.8, { color: 'red', turn: 18 }], ['tree', 6.2, -8.2, { color: 'yellow' }], ['boat', 2.4, 8.6, { color: 'white', turn: -12 }]],
+    spots: movingDay(), pool: HOUSEHOLD.map(([kind]) => kind),
+    asks: [{ is: 'pack' }, { is: 'pack' }, { is: 'pack' }],
+    says: Object.fromEntries([0, 1, 2].map((i) => [i, [
+      ['kept', (v, S) => toys(v).some((o) => Math.abs(o.X) < 0.25 && S.packed?.some(([k]) => k === o.kind))],
+      ['near', (v) => toys(v).length], ['empty', () => true],
+    ]])),
+    after: Object.fromEntries([0, 1, 2].map((i) => [i, (S, who) => {
+      if (!who) return;
+      const o = who[0];
+      (S.packed ||= []).push([o.kind, o.color]);
+      o.t.spot.fate = 'vanish';
+      o.t.packed = true;
+      o.t.pinned = false;
+    }])),
+  },
+  {
     id: 'shore', sky: ['sat', 0.80, 1.02, 14], start: [0, 5.4, 0], radius: 12, tint: CAT, quiet: true, door: 'red', gentle: true,
     props: [['chair', 0, -1.2, { color: 'red', turn: 28 }]],
     spots: [[0, -1.2, { first: ['sitter', 'blue'], turn: 28, still: true }], [-1.7, -0.7, { first: ['cat', 'yellow'], turn: 24, still: true }]],
     kept: [[-3.4, -2.6], [2.3, -2.4], [3.9, -1.2]],
     pool: ['lamp', 'cat', 'clock', 'cactus', 'hen', 'radio'],
     asks: [{ is: 'shown', kind: 'sitter', size: 0.13 }, { is: 'shown', kind: 'door', size: 0.16 }],
+    tide(S) { if (S.asks[0].done && !S.visitorGone && S.away({ x: 16, z: -18 })) S.visitorGone = true; },
     after: {
       /** she is on the last photograph now. Everything that isn't will be gone once you look away */
       0: (S) => { for (const s of S.spots) if (s.t) { s.still = false; s.fate = 'vanish'; } const q = S.behind(), s = S.addSpot({ x: q.x, z: q.z, fate: 'door', first: ['door', 'red'], turn: (Math.atan2(S.x - q.x, S.z - q.z) * 180) / Math.PI, s: 1.12 }); s.t.fresh = true; S.homeward = s; S.events.push({ type: 'door', t: s.t }); },
       /** the way out is on it now. Is she? */
-      1: (S, who) => { const s = S.homeward, t = s.t; S.both = S.spots.some((q) => q.t?.kind === 'sitter' && q.t.visible && q.t.o?.in > 0.3); s.t = null; s.empty = true; S.door = S.put(['door', t.x, t.z, { color: 'red', s: 1.12 }]); Object.assign(S.door, { yaw: t.yaw, open: true, solid: 0, born: S.time, exit: true }); S.events.push({ type: 'open', t: S.door }); },
+      1: (S, who) => { const s = S.homeward, t = s.t; S.both = !!who && S.spots.some((q) => q.t?.kind === 'sitter' && q.t.visible && q.t.o?.in > 0.3); s.t = null; s.empty = true; S.door = S.put(['door', t.x, t.z, { color: 'red', s: 1.12 }]); Object.assign(S.door, { yaw: t.yaw, open: true, solid: 0, born: S.time, exit: true }); S.events.push({ type: 'open', t: S.door }); },
     },
     says: {
       0: [['far', (v) => v.some((o) => o.kind === 'sitter' && o.in > 0.5)], ['me', () => true]],
       1: [],
     },
   },
+  {
+    id: 'herturn', sky: ['fri', 0.22, 0.54, -32], start: [0, 4.3, 0], radius: 11, tint: CAT, gentle: true,
+    mark: [0.55, 1.65],
+    props: [['granny', 0, -3.8, { color: 'blue', turn: 6 }], ['chair', -1.18, 1.65, { color: 'red', turn: 200 }],
+      ['tree', 5.3, 9, { color: 'red' }], ['house', -6.5, 9.1, { color: 'red', turn: 156 }]],
+    spots: [[2.45, 1.84, { first: ['cat', 'yellow'], still: true, turn: 195 }]], pool: ['cat'],
+    asks: [{ is: 'shown', kind: 'granny', size: 0.13 }, { is: 'smile' }],
+    tide(S, dt) {
+      if (!S.asks[0].done || S.asks[1].done || S.hush > S.time) return;
+      S.pose = inPlace(S) ? (S.pose || 0) + dt : 0;
+    },
+    says: { 0: [['near', (v) => see(v, 'granny')], ['over', () => true]], 1: [] },
+  },
 ];
 export const pageIndex = (id) => STORY.findIndex((l) => l.id === id);
 export const PHOTOS = STORY.reduce((n, l) => n + l.asks.length, 0);
 
 /** a page, with what the family carried out of the village standing about on the last ones */
-export function pageFor(i, { kept = null, answer = null } = {}) {
+export function pageFor(i, { kept = null, answer = null, packed = null } = {}) {
   const L = STORY[i], out = { ...L, story: true, steps: true, page: i, scale: { cat: 0.8, ...L.scale } };
   if (L.id === 'letter') {
     out.answer = Object.hasOwn(LETTER, answer) ? answer : 'home';
@@ -209,6 +296,8 @@ export function pageFor(i, { kept = null, answer = null } = {}) {
     out.spots = [...L.spots, [2.1, -5.6, { first: [kind, color], turn: 0, s, still: true }]];
     out.asks = [{ ...L.asks[0], a: kind, ink: color }, ...L.asks.slice(1)];
   }
-  if (L.kept && kept) out.spots = [...L.spots, ...kept.filter(([kind]) => kind !== 'cat').map(([kind, color], k) => [...L.kept[k], { first: [kind, color], still: true }])];
+  if (L.id === 'moving') out.spots = movingDay(kept);
+  const luggage = packed?.length ? packed : kept;
+  if (L.kept && luggage) out.spots = [...L.spots, ...luggage.filter(([kind]) => kind !== 'cat').map(([kind, color], k) => [...L.kept[k], { first: [kind, color], still: true }])];
   return out;
 }

@@ -42,7 +42,7 @@ function print(x, im, text, cx, y, w, h, { rot = 0, size = 26, gap = 20 } = {}) 
 }
 const caption = (d, k) => (d?.pics[k] ? d.lines[k] || '……' : tale().blank);
 async function letters() {
-  const t = tale(), D = save.story.done, all = STORY.map((l) => t.pages[l.id].name + (D[l.id]?.lines || []).join('')).join('') + t.album + t.blank + t.both + t.alone + t.end + t.pageN(123456789);
+  const t = tale(), D = save.story.done, all = STORY.map((l) => t.pages[l.id].name + (D[l.id]?.lines || []).join('')).join('') + t.album + t.blank + Object.values(t.endings).flat().join('') + t.end + t.pageN(123456789);
   try { await Promise.all([document.fonts.load('500 30px Hand', all), document.fonts.load('900 40px Round', T().title + all)]); } catch { /* system fonts then */ }
 }
 function canvas(W, H) { const c = document.createElement('canvas'); c.width = W; c.height = H; return [c, c.getContext('2d')]; }
@@ -53,9 +53,9 @@ export async function drawPage(i, foot) {
   await letters(); card(x, W, H);
   x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.fillStyle = '#ffcb2b'; x.font = `900 30px ${ROUND}`; x.fillText(t.pageN(i + 1), W / 2, 88);
   x.fillStyle = INK; x.font = `500 66px ${HAND}`; x.fillText(t.pages[L.id].name, W / 2, 166);
-  const big = n > 2 ? n - 1 : 0, y = 958;                      // on the last page she is the big one
+  const big = n > 2 || L.id === 'herturn' ? n - 1 : 0, y = 958;
   print(x, ims[big], caption(d, big), W / 2, 218, 720, 580, { rot: -0.008, size: 38, gap: 26 });
-  if (n > 2) { print(x, ims[0], caption(d, 0), W * 0.27, y, 400, 322, { rot: 0.012, size: 27 }); print(x, ims[1], caption(d, 1), W * 0.73, y, 400, 322, { rot: -0.014, size: 27 }); } else print(x, ims[1], caption(d, 1), W / 2, y, 400, 322, { rot: 0.01, size: 27 });
+  if (n > 2) { print(x, ims[0], caption(d, 0), W * 0.27, y, 400, 322, { rot: 0.012, size: 27 }); print(x, ims[1], caption(d, 1), W * 0.73, y, 400, 322, { rot: -0.014, size: 27 }); } else print(x, ims[1 - big], caption(d, 1 - big), W / 2, y, 400, 322, { rot: 0.01, size: 27 });
   x.fillStyle = DIM; x.font = `600 21px ${ROUND}`; x.fillText(`${T().title}　${foot}`.replace('　', lang.id === 'zh' ? '　' : '   '), W / 2, H - 26);
   return c;
 }
@@ -73,7 +73,7 @@ export async function drawBook(foot) {
     for (let k = 0; k < n; k++) print(x, ims[k], caption(d, k), n > 2 ? 200 + k * 340 : 370 + k * 340, y + 30, 296, 239, { rot: [0.006, -0.008, 0.007][k], size: 24, gap: 14 });
   }
   const y = top + row * STORY.length;
-  x.textAlign = 'center'; x.fillStyle = INK; x.font = `500 34px ${HAND}`; x.fillText(save.story.both ? t.both : t.alone, W / 2, y + 40);
+  x.textAlign = 'center'; x.fillStyle = INK; x.font = `500 34px ${HAND}`; x.fillText(t.endings[save.story.ending]?.[0] || t.ready, W / 2, y + 40);
   x.fillStyle = DIM; x.font = `600 24px ${ROUND}`; x.fillText(foot, W / 2, y + 150);
   return c;
 }

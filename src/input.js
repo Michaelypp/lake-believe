@@ -77,7 +77,7 @@ export class Look {
     try { const p = this.el.requestPointerLock(); if (p && p.catch) p.catch(refused); } catch { refused(); }
   }
   /** the mouse should be ours but isn't yet */
-  get waiting() { return this.wantLock && !this.locked && !this.noLock && !this.touch && !!this.el.requestPointerLock; }
+  get waiting() { return !this.pad && this.wantLock && !this.locked && !this.noLock && !this.touch && !!this.el.requestPointerLock; }
   unlock() { this.wantLock = false; if (document.pointerLockElement) document.exitPointerLock(); }
 
   /** on foot you can also look at the ground and the sky */
@@ -87,7 +87,36 @@ export class Look {
     const k = (...a) => a.some((x) => this.keys.has(x)), s = this.stick;
     let right = (k('d') ? 1 : 0) - (k('a') ? 1 : 0), ahead = (k('w', 'arrowup') ? 1 : 0) - (k('s', 'arrowdown') ? 1 : 0);
     if (s) { const dx = s.x - s.sx, dy = s.y - s.sy, d = Math.hypot(dx, dy), f = clamp((d - 6) / 44) / (d || 1); right += dx * f; ahead -= dy * f; }
-    return { right, ahead, speed: k('shift') ? 4.6 : 2.9 };
+    if (this.pad) { right += this.pad.x; ahead -= this.pad.y; }
+    return { right, ahead, speed: k('shift') || this.pad?.run ? 4.6 : 2.9 };
+  }
+
+  pollPad(state) {
+    let pad;
+    try {
+      if (!document.hidden && document.hasFocus()) pad = Array.from(navigator.getGamepads?.() || []).find((p) => p?.mapping === 'standard');
+    } catch { /* embedded pages may deny gamepad access */ }
+    this.readPad(pad, state);
+  }
+
+  readPad(pad, state) {
+    this.pad = null;
+    if (!pad) { this.buttons = []; return; }
+    const down = pad.buttons.map((b) => b.pressed), pressed = (i) => down[i] && !this.buttons?.[i];
+    const menu = pressed(9), take = pressed(0), sit = pressed(3);
+    this.buttons = down;
+    if (menu) { this.onKey?.('p'); return; }
+    if (take && (state === 'title' || state === 'end')) { this.advance?.(); return; }
+    if (!this.on) { if (take) this.onKey?.('enter'); return; }
+    const stick = (i) => {
+      const x = pad.axes[i] || 0, y = pad.axes[i + 1] || 0, d = Math.hypot(x, y);
+      const f = clamp((d - 0.16) / 0.84) / (d || 1);
+      return [x * f, y * f];
+    };
+    const [x, y] = stick(0), [yaw, pitch] = stick(2);
+    this.pad = { x, y, yaw, pitch, run: down[10], zoom: (pad.buttons[7]?.value || 0) - (pad.buttons[6]?.value || 0) };
+    if (sit && state === 'walk') this.onKey?.('f');
+    else if (take) this.shoot();
   }
 
   scale() { return (this.fov / this.width / (this.walk ? this.zoom : 1)) * this.set.sens; }
@@ -152,7 +181,7 @@ export class Look {
     const k = /^Key[A-Z]$/.test(e.code || '') && !e.ctrlKey && !e.metaKey && !e.altKey ? e.code[3].toLowerCase() : (e.key || '').toLowerCase();      // letters by where they are, so that WASD stays together on every keyboard
     if (down && !e.repeat && this.onKey?.(k, e)) { e.preventDefault(); return; }
     if (!this.on) return;
-    if (['arrowleft', 'arrowright', 'a', 'd'].includes(k) || (this.walk && ['w', 's', 'q', 'e', 'arrowup', 'arrowdown', 'shift'].includes(k))) { down ? this.keys.add(k) : this.keys.delete(k); e.preventDefault(); }
+    if (['arrowleft', 'arrowright', 'a', 'd'].includes(k) || (this.walk && ['w', 's', 'i', 'k', 'q', 'e', 'arrowup', 'arrowdown', 'shift'].includes(k))) { down ? this.keys.add(k) : this.keys.delete(k); e.preventDefault(); }
     if (down && !e.repeat && (k === ' ' || k === 'enter')) { e.preventDefault(); this.shoot(); }
   }
 
@@ -177,7 +206,7 @@ export class Look {
         const a = e.alpha * Math.PI / 180, b = e.beta * Math.PI / 180, g = e.gamma * Math.PI / 180;
         const x = -Math.cos(a) * Math.sin(g) - Math.sin(a) * Math.sin(b) * Math.cos(g), y = -Math.sin(a) * Math.sin(g) + Math.cos(a) * Math.sin(b) * Math.cos(g);
         const head = Math.atan2(x, y), lift = Math.asin(clamp(-Math.cos(b) * Math.cos(g), -1, 1));
-        if (last !== null && this.on) { this.pend += clamp(wrap(head - last), -0.6, 0.6) * (this.flip || 1); this.pitchPend += clamp(lift - high, -0.2, 0.2) * 0.6; }
+        if (last !== null && this.on) this.turn(clamp(wrap(head - last), -0.6, 0.6), clamp(lift - high, -0.2, 0.2) * 0.6);
         last = head; high = lift;
       };
       window.addEventListener('deviceorientation', this.gyro);
@@ -191,22 +220,26 @@ export class Look {
     dt = Math.min(dt, 1 / 24);
     if (dt <= 0) return 0;
     if (this.walk && (this.keys.has('e') || this.keys.has('q'))) this.lens(this.zoom * Math.exp((this.keys.has('e') ? 1.3 : -1.3) * dt));
-    let dir = 0;
+    if (this.walk && this.pad?.zoom) this.lens(this.zoom * Math.exp(this.pad.zoom * 1.3 * dt));
+    let dir = this.pad?.yaw || 0;
     if (this.keys.has('arrowleft') || (!this.walk && this.keys.has('a'))) dir -= 1;
     if (this.keys.has('arrowright') || (!this.walk && this.keys.has('d'))) dir += 1;
     // Ramp up for fine aiming. Keys never feed the mouse smoothing queue:
     // release stops here, and reversing never carries momentum the wrong way.
-    const speed = dir * (this.flip || 1) * 2.1 * this.set.sens / (this.walk ? this.zoom : 1);
+    const rate = (this.flip || 1) * this.set.sens / (this.walk ? this.zoom : 1);
+    const speed = clamp(dir, -1, 1) * 2.1 * rate;
     if (speed * this.kv <= 0) this.kv = 0;
     this.kv = damp(this.kv, speed, 10, dt);
     const key = this.kv * dt;
-    const k = Math.min(1 - Math.exp(-48 * dt), Math.max(0, 0.20 - Math.abs(key)) / Math.max(1e-6, Math.hypot(this.pend, this.pitchPend)));
+    const tilt = clamp(+this.keys.has('i') - this.keys.has('k') - (this.pad?.pitch || 0), -1, 1) * rate * 1.35 * dt;
+    const inertia = this.set.inertia ?? 0.3;
+    const k = Math.min(inertia ? 1 - Math.exp(-14.4 * dt / inertia) : 1, Math.max(0, 0.20 - Math.abs(key)) / Math.max(1e-6, Math.hypot(this.pend, this.pitchPend)));
     const d = this.pend * k, p = this.pitchPend * k;
     this.pend -= d;
     this.pitchPend -= p;
-    this.pitch = clamp(this.pitch + p, this.low, this.high);
+    this.pitch = clamp(this.pitch + p + tilt, this.low, this.high);
     return key + d;
   }
   resetPointer() { this.steady.reset(); this.pend = 0; this.pitchPend = 0; this.drag = null; this.pinch = null; }
-  stop() { this.resetPointer(); this.kv = 0; this.keys.clear(); this.stick = null; this.onStick?.(null); }
+  stop() { this.resetPointer(); this.pad = null; this.kv = 0; this.keys.clear(); this.stick = null; this.onStick?.(null); }
 }

@@ -21,6 +21,7 @@ import { makePhoto, decode } from './album.js';
 import { Film } from './film.js';
 import { Walker } from './walker.js';
 import { Story } from './story.js';
+import { decorate } from './atmosphere.js';
 import { Saying } from './saying.js';
 import { unpackSaying, sayingsIn } from './core/sayings.js';
 import { STORY } from './core/story.js';
@@ -59,6 +60,9 @@ export class Game {
     this.look.shoot = () => this.press();
     this.look.tap = () => { if (this.state === 'dawn' || this.state === 'card') $('.dawn')?.click(); };        // a captured mouse can't reach the card by itself
     this.look.onKey = (k) => this.key(k);
+    this.look.advance = () => {
+      if (!$('.sheet')) $('.title .btn.main, .book:not(.whole) .btn.main, .dawn.ready')?.click();
+    };
     // the mouse was let go (Esc). Wait a moment first: if it was let go because of another tab, leave() deals with it
     this.look.onLock = (on) => { if (!on) setTimeout(() => { if (!document.hidden && !this.look.locked && (this.state === 'day' || this.state === 'walk') && !this.look.noLock && this.look.wantLock) this.pause(); }, 80); };
     this.hud.shutter.addEventListener('pointerdown', (e) => { e.preventDefault(); this.press(); });
@@ -104,6 +108,7 @@ export class Game {
   startToday() { const n = today(); this.pictures ||= {}; return this.walk.same(() => (this.pictures[n] ||= dailyPicture(n, MESH_INFO)), { day: n }); }
 
   applySettings() {
+    this.hud.root.classList.toggle('guides', !!save.set.grid);
     document.documentElement.lang = lang.id === 'zh' ? 'zh-CN' : 'en';
     document.title = T().title;
     this.sound.musicOn = save.set.music; this.sound.sfxOn = save.set.sfx; this.sound.applyMix();
@@ -355,6 +360,8 @@ export class Game {
   paintAgain() { const L = this.lake, d = this.week.day, t = T(), q = this.week.request; this.hud.last = {}; this.hud.note(q && !q.done ? this.mail() : null, q?.pay); this.hud.day(this.mode === 'daily' ? t.ui.daily : d <= DAYS ? t.days[d] : t.dayN(d), L.weather, () => this.pause()); this.hud.gear([...this.week.gear]); this.hud.film(L.films, this.shots); }
 
   key(k) {
+    if (this.state === 'paused' && k === 'p') { $('.sheet .panel.small .btn.main')?.click(); return true; }
+    if (k === 'f' && this.state === 'walk' && this.walker?.level.id === 'shore') { this.walker.sit(); return true; }
     if (this.state === 'count' && (k === ' ' || k === 'enter')) { this.speed = 6; return true; }
     if ((this.state === 'dawn' || this.state === 'card') && (k === ' ' || k === 'enter')) { $('.dawn')?.click(); return true; }
     if ((k === 'escape' || k === 'p') && ['day', 'walk', 'stroll'].includes(this.state)) { this.pause(); return true; }
@@ -609,6 +616,7 @@ export class Game {
     if (f.haze === 1) sc.mist = this.walker?.sim?.mist || [2.6, 8.2];
     if (this.walker?.level.clear) sc.front = true;
     sc.glass = this.walker?.level.glass || 0;
+    if (this.walker?.tale && this.walker.sim) decorate(sc, this.walker.sim, save.set.calm, this.R.meshes);
     if (!still && this.live && this.lake) sc.links = this.stage.arcs(this.live.list, this.live.links, w, h, { upto: this.live.upto ?? this.live.links.length, alpha: this.state === 'count' ? 0.85 : 0.62 });
     return sc;
   }
@@ -634,6 +642,7 @@ export class Game {
   }
 
   frame(now) {
+    this.look?.pollPad(this.state);
     requestAnimationFrame((t) => this.frame(t));
     let dt = (now - this.last) / 1000;
     this.last = now;

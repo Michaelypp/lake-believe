@@ -2,13 +2,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Walk, TALL, SEAT, HEAD, HOOK, AGES } from '../src/core/walk.js';
-import { STORY, PHOTOS, LETTER, pageFor, pageIndex } from '../src/core/story.js';
+import { STORY, PHOTOS, LETTER, pageFor, pageIndex, endingFor } from '../src/core/story.js';
 import { ASKS } from '../src/core/asks.js';
 import { Rng } from '../src/core/rng.js';
 import { MESH_INFO } from '../src/gfx/meshes.js';
 import { T, lang } from '../src/ui/i18n.js';
 import { TALE, tale, words, pageText } from '../src/ui/tale.js';
 import { solvePage } from '../tools/sim/pages.mjs';
+import { decorate } from '../src/atmosphere.js';
 import { rate } from '../tools/sim/spots.mjs';
 import { sunOf } from '../tools/sim/solve.mjs';
 
@@ -18,8 +19,81 @@ const turn = (S, deg, dt = 1 / 60) => { const n = Math.max(1, Math.ceil(Math.abs
 const rest = (S, secs, go = {}) => { for (let t = 0; t < secs; t += 1 / 60) S.step(1 / 60, { yaw: S.yaw, pitch: S.pitch, ...go }); };
 const look = (S, t) => { S.yaw = Math.atan2(t.x - S.x, S.z - t.z); S.pitch = 0; S.look(1 / 60); };
 
+test('a candle only goes out after a full look away, and cannot go below one', () => {
+  const s = page('birthday');
+  s.z = 3.4; look(s, s.props[0]); rest(s, 0.2);
+  assert.equal(s.shoot().hit.length, 1);
+  turn(s, 10); rest(s, 0.6); assert.equal(s.candles, 3);
+  turn(s, 170); rest(s, 5); assert.equal(s.candles, 2);
+  turn(s, 180); rest(s, 0.3); assert.equal(s.ready().length, 0);
+  turn(s, 360); rest(s, 0.3); turn(s, 360); rest(s, 0.3);
+  assert.equal(s.candles, 1);
+  assert.equal(s.shoot().hit[0].is, 'wish');
+});
+
+test('packing selects three distinct objects and brings them to the shore', () => {
+  const s = page('moving');
+  for (const kind of ['clock', 'cat', 'radio']) {
+    const item = s.spots.find((p) => p.t?.kind === kind);
+    look(s, item.t); rest(s, 0.4);
+    assert.equal(s.shoot().hit.length, 1);
+    assert.equal(s.shoot().hit.length, 0);
+    turn(s, 180); rest(s, 0.3);
+    assert.equal(item.t, null);
+  }
+  assert.deepEqual(s.packed.map(([kind]) => kind), ['clock', 'cat', 'radio']);
+  const shore = pageFor(pageIndex('shore'), { packed: s.packed, kept: KEPT });
+  assert.deepEqual(shore.spots.map((p) => p[2].first[0]), ['sitter', 'cat', 'clock', 'radio']);
+});
+
+test('the song, the memories and the door give four distinct endings', () => {
+  const packed = [['cat'], ['radio'], ['clock']];
+  assert.equal(endingFor({}), 'goodbye');
+  assert.equal(endingFor({ both: true, packed: packed.slice(0, 2) }), 'together');
+  assert.equal(endingFor({ both: true, packed }), 'remember');
+  assert.equal(endingFor({ stayed: true, packed }), 'tomorrow');
+});
+
+test('her shutter waits for three uninterrupted seconds facing her by the chair', () => {
+  const s = page('herturn');
+  s.z = 2.65; look(s, s.props[0]); rest(s, 0.3);
+  assert.equal(s.shoot().hit[0].kind, 'granny');
+  [s.x, s.z] = s.level.mark;
+  rest(s, 2.8); assert.equal(s.ready().length, 0);
+  turn(s, 90); assert.equal(s.pose, 0);
+  turn(s, -90); rest(s, 3.1);
+  assert.equal(s.shoot().hit[0].is, 'smile');
+});
+
+test('old albums retain pictures and their ending when the three extra pages arrive', async (t) => {
+  const old = globalThis.localStorage;
+  t.after(() => { if (old === undefined) delete globalThis.localStorage; else globalThis.localStorage = old; });
+  for (const both of [true, false]) {
+    const story = { through: true, both, done: { shore: { pics: ['print'] } }, answer: 'boat', at: 10 };
+    globalThis.localStorage = { getItem: () => JSON.stringify({ story, set: { sens: 1.2 } }) };
+    const { save } = await import('../src/save.js?legacy=' + both);
+    assert.equal(save.story.ending, both ? 'together' : 'goodbye');
+    assert.ok(save.story.endings[save.story.ending]);
+    assert.deepEqual(save.story.done, story.done);
+    assert.equal(save.story.answer, 'boat');
+    assert.equal(STORY[save.story.at].id, 'birthday');
+    assert.equal(save.set.sens, 1.2); assert.equal(save.set.inertia, 0.3);
+  }
+});
+
+test('the standing mark stays visible with reduced motion and cannot accumulate across frames', () => {
+  const s = page('herturn'), dots = [];
+  s.skip();
+  for (let i = 0; i < 5; i++) {
+    const scene = { dots, things: [] };
+    decorate(scene, s, true, {});
+    assert.ok(scene.dots.length > 0);
+    assert.equal(dots.length, 0);
+  }
+});
+
 test('every page has its words in both languages, and a model for everything on it', () => {
-  assert.equal(PHOTOS, 32);
+  assert.equal(PHOTOS, 40);
   for (const id of ['zh', 'en']) {
     lang.id = id;
     const t = tale(), other = TALE[id === 'zh' ? 'en' : 'zh'];

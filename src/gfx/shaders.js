@@ -248,6 +248,7 @@ void main() {
 
 export const THING_FS = HEAD + COMMON + SKY + `
 in vec3 vW; in vec3 vN; in vec3 vL; in float vAO; flat in int vRole;
+uniform float uCandles;
 out vec4 o;
 uniform vec3 uEye, uColor;
 uniform float uNight, uKind, uSignal, uFade, uClip, uFar, uFlash, uDark, uRainbow, uGold, uGhost, uGray, uHot, uAlpha;
@@ -255,6 +256,8 @@ uniform float uNight, uKind, uSignal, uFade, uClip, uFar, uFlash, uDark, uRainbo
 vec3 hue(float h) { return clamp(abs(fract(h + vec3(0., .667, .333)) * 6. - 3.) - 1., 0., 1.); }
 void main() {
   if (vW.y < 0. && uClip > .5) discard;
+  // Above the icing, the three separate sticks sit at x = -.21, 0, .21.
+  if (vL.y > 1.37 && ((uCandles < 2.5 && vL.x > .1) || (uCandles < 1.5 && vL.x < -.1))) discard;
   if (uFade < 1.) {                    // dissolve
     float n = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711056, .00583715))));
     if (n > uFade) discard;

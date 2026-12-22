@@ -2,9 +2,9 @@
 import { el, fill } from './dom.js';
 import { T, lang } from './i18n.js';
 import { tale } from './tale.js';
-import { STORY } from '../core/story.js';
+import { STORY, pageIndex } from '../core/story.js';
 import { save } from '../save.js';
-import { saveCanvas } from '../album.js';
+import { saveCanvas, save as saveFile } from '../album.js';
 import { drawPage, drawBook } from '../book.js';
 
 const said = (line) => line || '……';
@@ -32,13 +32,37 @@ export function page(walker, onGo) {
 }
 
 /** a photograph glued to black card */
-const glued = (src, line, onclick, i = 0) => el(`button.glued${src ? '' : '.none'}`, { onclick, style: { animationDelay: `${0.15 + i * 0.16}s` } }, el('div.pic', el('b'), src ? el('img', { src, alt: '' }) : null), el('span.hand', { text: src ? said(line) : tale().blank }));
+const glued = (src, line, onclick, i = 0) => el(`button.glued${src ? '' : '.none'}`, { onclick, disabled: !src, style: { animationDelay: `${0.15 + i * 0.16}s` } }, el('div.pic', el('b'), src ? el('img', { src, alt: '' }) : null), el('span.hand', { text: src ? said(line) : tale().blank }));
+
+function viewPrint(screens, src, line, after) {
+  if (!src) return;
+  const t = tale(), u = T().ui;
+  const turn = () => {
+    const back = paper.classList.toggle('turned');
+    flip.textContent = back ? t.front : t.flip;
+    paper.setAttribute('aria-label', flip.textContent);
+    paper.querySelector('.face').setAttribute('aria-hidden', String(back));
+    paper.querySelector('.ink').setAttribute('aria-hidden', String(!back));
+    screens.g.sound.play('swish', { gain: 0.2 });
+  };
+  const paper = el('button.paper.hand', { onclick: turn, 'aria-label': t.flip },
+    el('span.face', el('img', { src, alt: said(line) })),
+    el('span.ink', { 'aria-hidden': 'true' }, el('small', t.ink), el('span', { text: after || t.unwritten })));
+  const flip = el('button.btn.main', { onclick: turn }, t.flip);
+  const close = screens.sheet(el('div.printview', paper, el('p.hand', { text: said(line) }),
+    el('div.row', flip, el('button.btn.light', { onclick: async () => {
+      const result = await saveFile(await (await fetch(src)).blob(), 'lake-believe.jpg');
+      screens.hud.toast(result === 'no' ? u.cantSave : u.saved);
+    } }, u.savePhoto), el('button.btn.ghost', { onclick: () => close() }, u.close))));
+  flip.focus();
+}
 
 export function pageEnd(r) {
-  const g = this.g, t = tale(), u = T().ui, P = t.pages[r.level.id], next = STORY[r.i + 1];
+  const g = this.g, t = tale(), u = T().ui, P = t.pages[r.level.id];
   return this.hud.screen(el('div.screen.placeend.book', el('div.wrap',
     el('p.num', { text: t.pageN(r.i + 1) }), el('h2.hand', { text: P.name }),
-    el('div.leaf3', r.photos.map((p, i) => glued(p?.thumb, r.lines[i], () => p && this.big(p, p.words), i))),
+    el('div.leaf3', r.photos.map((p, i) => glued(p?.keep || p?.thumb, r.lines[i], () => viewPrint(this, p?.url || p?.keep, r.lines[i], p?.after), i))),
+    r.photos.some(Boolean) && el('p.printnote', t.note),
     el('div.row', el('button.btn.main', { onclick: () => g.story.page(r.i + 1) }, r.i + 2 === STORY.length ? t.last : t.next)),
     el('div.row', el('button.btn.light', { onclick: async () => { const k = await saveCanvas(await drawPage(r.i, g.address()), `lake-believe-page-${r.i + 1}.jpg`); this.hud.toast(k === 'no' ? u.cantSave : u.saved); } }, t.savePage), el('button.btn.ghost', { onclick: () => g.story.page(r.i) }, t.again), el('button.btn.ghost', { onclick: () => g.toTitle() }, u.quit)))));
 }
@@ -46,7 +70,8 @@ export function pageEnd(r) {
 /** one sentence. Then everything she remembered */
 export function ending(r) {
   const g = this.g, t = tale(), k = g.token;
-  const s = this.hud.screen(el('div.screen.dawn.ready', el('p.hand', { text: t.ready })));
+  const [title, line] = t.endings[save.story.ending] || [t.ready, t.end];
+  const s = this.hud.screen(el('div.screen.dawn.ready', el('h2.hand', title), el('p.hand', line)));
   g.sound.quiet?.(1); setTimeout(() => k === g.token && g.sound.lullaby?.(), 900);
   const go = () => { if (k !== g.token || !s.isConnected) return; this.book(r); };
   const timer = setTimeout(go, 6800);
@@ -57,12 +82,21 @@ export function ending(r) {
 /** the whole album, one page under the other */
 export function book(r) {
   const g = this.g, t = tale(), u = T().ui, D = save.story.done;
-  // An older album can already have its ending, with the two new pages still empty.
-  const missing = STORY.findIndex((l) => (l.id === 'letter' || l.id === 'portrait') && !D[l.id]);
+  // An older album can already have its ending, with the new pages still empty.
+  const missing = STORY.findIndex((l, i) => i >= pageIndex('letter') && (!D[l.id] || (l.id === 'shore' && !D.herturn && save.story.at === i)));
+  const found = Object.keys(t.endings).filter((id) => save.story.endings[id]);
+  const current = t.endings[save.story.ending];
   const resume = !r && missing >= 0 && el('div.row', el('button.btn.main', { onclick: () => g.story.page(missing) }, t.goOn(missing + 1, t.pages[STORY[missing].id].name)));
-  const leaf = (L, i) => { const d = D[L.id], P = t.pages[L.id]; return el('section', el('header', el('b', { text: i + 1 }), el('h3.hand', { text: P.name })), el('div.leaf3', L.asks.map((a, k) => glued(d?.pics[k], d?.lines[k], () => {}, 0)))); };
-  const s = this.hud.screen(el('div.screen.placeend.book.whole', el('div.wrap', el('h2.hand', { text: t.album }), resume, STORY.map(leaf),
-    el('footer', el('p.hand', { text: save.story.both ? t.both : t.alone }), el('p.hand.end', { text: t.end }), el('p.credit', { text: u.credit }),
+  const leaf = (L, i) => {
+    const d = D[L.id], P = t.pages[L.id];
+    return el('section', el('header', el('b', { text: i + 1 }), el('h3.hand', { text: P.name })),
+      el('div.leaf3', L.asks.map((a, k) => glued(d?.pics[k], d?.lines[k], () => viewPrint(this, d.pics[k], d.lines[k], d.after?.[k])))));
+  };
+  const s = this.hud.screen(el('div.screen.placeend.book.whole', el('div.wrap', el('h2.hand', { text: t.album }), resume, el('p.printnote', t.note), STORY.map(leaf),
+    el('footer', current && el('p.hand', { text: current.join('　') }), el('p.hand.end', { text: t.ready }),
+      el('p.credit', { text: t.endingsLabel + '  ' + found.length + ' / 4　' + found.map((id) => t.endings[id][0]).join(' · ') }),
+      el('div.row', ['moving', 'shore'].map((id) => el('button.btn.ghost', { onclick: () => g.story.page(pageIndex(id)) }, t.goOn(pageIndex(id) + 1, t.pages[id].name)))),
+      el('p.credit', { text: u.credit }),
       el('div.row', el('button.btn.main', { onclick: async () => { const c = await drawBook(g.address()), k = await saveCanvas(c, 'lake-believe-album.jpg'); this.hud.toast(k === 'no' ? u.cantSave : u.saved); } }, t.saveAll), el('button.btn', { onclick: () => g.toTitle() }, u.quit))))));
   if (r) g.sound.play('swish', { gain: 0.2 });
   return s;

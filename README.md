@@ -10,7 +10,11 @@ You are out on a lake with a camera. Whatever you can’t see changes: behind yo
 
 ## How to play
 
-**Grandma’s album** has eleven pages and thirty-two photographs. She gives you a sentence for each picture. What you photograph in the fog on page eight goes on the envelope in *A reply*. On page ten she wants a picture of all four of you. You’re alone on the lake.
+**Grandma’s album** has fourteen pages and forty photographs. She gives you a sentence for each picture. What you photograph in the fog on page eight goes on the envelope in *A reply*. On page ten she wants a picture of all four of you. You’re alone on the lake.
+
+In [Birthday, page eleven](https://michaelypp.github.io/lake-believe/#page-11), turn your back on the cake and count the candles again. In *Moving day* there’s room for just three things in the box. On the shore you can look for the door or step closer to Grandma and press F or tap the button to sit with her. In *My turn* she takes the last picture.
+
+What you pack and what you do on the shore lead to four endings. The album remembers each one you find. Open a print and turn it over to read what Grandma wrote. Pictures and progress stay in this browser. Earlier albums can pick up at the new pages.
 
 **All places** also has twelve short lists. Each one asks for three photographs. Take them, and a door opens behind you.
 
@@ -19,6 +23,8 @@ You are out on a lake with a camera. Whatever you can’t see changes: behind yo
 - **Every place has its own trouble.** Rabbits that multiply whenever you look back, fog, whales that jump together once they have been photographed together, ghosts that can’t stand being stared at, a day when everything is upside down, and somebody else with a camera.
 
 WASD to walk, mouse to look, left and right arrows to turn, wheel to zoom, click or Space to shoot. On a phone the left thumb walks, the right thumb looks and two fingers zoom.
+
+Use I / K to look up or down and Q / E to zoom out or in. Press P to pause for a hint, adjust sensitivity and inertia separately or turn on a rule of thirds grid. On a standard gamepad, move with the left stick, look with the right and zoom with the triggers. A takes a picture, Y sits down and Menu pauses.
 
 | | |
 | --- | --- |
@@ -36,7 +42,7 @@ The rule doesn’t stop at the edge of the window. Try looking at another tab.
 
 ## How it is made
 
-No engine, no libraries, no downloaded art or sound. The whole thing is about 6,500 lines of plain JavaScript and some tools.
+No engine, no libraries, no downloaded art or sound. The game and its tools use plain JavaScript.
 
 | Part | How |
 | --- | --- |
@@ -60,7 +66,7 @@ The reasoning behind the design is in [docs/DESIGN.md](docs/DESIGN.md).
 ```sh
 npm start         # serves the folder on localhost:8123
 npm test          # controls, story, places, words and models
-node tools/sim/onfoot.mjs 9-10 --story --runs 5  # walk through the two new pages
+node tools/sim/onfoot.mjs 11-14 --story --runs 5  # walk from Birthday through My turn
 npm run places    # the test player walks through every place 20 times
 npm run balance   # bots play 200 weeks of the seven days
 ```

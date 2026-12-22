@@ -18,6 +18,27 @@ function aim() {
 const key = (l, key, down) => l.key({ key, preventDefault() {} }, down);
 const turn = (l, n) => Array.from({ length: n }, () => l.step(1 / 60)).reduce((a, b) => a + b, 0);
 
+test('gamepad ignores drift, fires once per press and stops when disconnected', () => {
+  const l = aim(), pad = { axes: [0, 0.1, 0.1, 0], buttons: Array.from({ length: 16 }, () => ({ pressed: false, value: 0 })) };
+  let shots = 0;
+  l.shoot = () => shots++;
+  l.readPad(pad, 'walk'); assert.equal(turn(l, 1), 0); assert.equal(l.go().ahead, 0);
+  pad.axes = [0, -1, 0.6, -0.4]; pad.buttons[0].pressed = true;
+  pad.buttons[7].value = 1;
+  l.readPad(pad, 'walk'); l.readPad(pad, 'walk');
+  assert.ok(turn(l, 5) > 0 && l.pitch > 0 && l.zoom > 1);
+  assert.equal(l.go().ahead, 1); assert.equal(shots, 1);
+  l.readPad(null, 'walk'); assert.equal(turn(l, 1), 0); assert.equal(l.go().ahead, 0);
+});
+
+test('pitch keys and mouse inertia use separate controls', () => {
+  const l = aim();
+  key(l, 'i', true); turn(l, 5); key(l, 'i', false); assert.ok(l.pitch > 0);
+  l.set.inertia = 1; l.turn(0.05, 0); assert.ok(l.step(1 / 60) < 0.02);
+  l.stop(); l.set.inertia = 0; l.turn(0.05, 0);
+  assert.equal(l.step(1 / 60), 0.05); assert.equal(l.step(1 / 60), 0);
+});
+
 test('arrows stop on release, reverse immediately and slow down with the zoom', () => {
   const l = aim();
   key(l, 'ArrowRight', true);

@@ -441,7 +441,7 @@ export class Walk {
     this.shots++;
     for (const t of this.all()) t.pinned = false;
     const list = v.filter((o) => (o.in > 0.3 || (o.mirror > 0.6 && !this.level.mirrorless)) && o.open > 0.4 && this.onFilm(o));
-    for (const o of list) if (!o.prop) o.t.pinned = true;
+    for (const o of list) if (!o.prop && !o.t.packed) o.t.pinned = true;
     if (this.level.sync) { const w = list.map((o) => o.t).filter((t) => t.kind === 'whale'), up = w.find((t) => t.air) || w[0]; for (const t of w) t.phase = up.phase; }      // photographed together, they jump together
     for (const h of hit) { h.ask.done = true; this.luck = this.time; h.ask.who = h.who; this.level.after?.[h.ask.i]?.(this, h.who); }
     return { list, hit: hit.map((h) => h.ask), all: this.asks.every((a) => a.done) };

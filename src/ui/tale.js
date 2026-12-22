@@ -4,9 +4,20 @@ import { lang } from './i18n.js';
 
 const zh = {
   start: '开始', goOn: (n, name) => `接着拍　第 ${n} 页　${name}`, look: '翻开相册', pageN: (n) => `第 ${n} 页`, next: '翻到下一页', last: '翻到最后', again: '重拍这一页', savePage: '保存这一页', saveAll: '保存整本相册', album: '外婆的相册',
-  albumSub: '十一页，三十二张。', lists: '十二张小单子', listsSub: '没有故事，单子上写什么就拍什么。', skip: '先跳过这一张', skipped: '想不起来就算了。', blank: '想不起来了', lost: '看过的照片不会丢，随时可以翻开重拍。',
+  albumSub: '十四页，四十张。', lists: '十二张小单子', listsSub: '没有故事，单子上写什么就拍什么。', skip: '先跳过这一张', skipped: '想不起来就算了。', blank: '想不起来了', lost: '看过的照片不会丢，随时可以翻开重拍。',
+  flip: '翻到背面', front: '看照片', ink: '外婆的字', note: '点开照片，翻过来看看。', unwritten: '这张背面没有写字。',
+  settle: '放下相机，坐一会儿', resting: '听她唱完这首歌，走动就能起身。', stayed: '今天不赶路了。', sits: '你没走，我就多唱了一遍。',
+  endings: {
+    goodbye: ['再见', '门关上了。走出好远，我还听得见她叫我把门带上。'],
+    together: ['一起回家', '我给她留了半张照片的位置。她往边上挪了挪，给猫也留了点。'],
+    remember: ['我记得你', '收音机报了六点。猫跳上钟，拨慢了五分钟。她忽然叫出了我的小名。'],
+    tomorrow: ['明天见', '天黑了，她唱错了两句。我接了下去。她说，明天还坐这儿。'],
+  },
+  candles: (n) => '还剩 ' + n + ' 根', packed: (n) => '已装好 ' + n + ' / 3', secrets: (n) => '童年的微光  ' + n + ' / 3',
+  stand: '站到红椅子旁的光圈里', face: '看着外婆，站稳', cheese: '笑一个。', hers: '外婆拍的', turns: '外婆把相机接了过去。',
+  pad: '左摇杆走，右摇杆看，扳机变焦，A 拍照，Y 坐下，菜单键暂停。', inertia: '镜头惯性', grid: '三分构图线', angle: 'I / K 抬头、低头', hint: '看提示', endingsLabel: '已收集的结局',
   before: ['外婆开始忘事了。', '她说，东西都在湖里，让我去拍。', '可是湖里的东西，一转眼就变了。', '只有最后一张照片里的，留得住。'],
-  ready: '外婆，照片洗好了。', end: '完', both: '最后一张里有门，也有她。', alone: '最后一张里，只有门。',
+  ready: '外婆，照片洗好了。', end: '完', both: '这张里有门，也有她。', alone: '这张里，只有门。',
   // an old rowing song; every child knows how it goes on
   song: ['摇啊摇，摇到外婆桥……', '外婆叫我好宝宝。'],
   held: '照片也留不住他们。', think: '不对，我再想想。', nothing: ['拍的什么呀，都是水。', '空的。'], seen: ['这张看过了。', '看过了，看过了。'], what: ['这个叫什么来着？', '这是什么？', '摇啊摇，摇到外婆桥……后面是什么来着？', '……我见过的。'],
@@ -112,11 +123,32 @@ const zh = {
       ],
       says: { far: '站那么远，叫我怎么看。', yellow: '拿相机的，穿黄衣服。', old: '这个长大了。小的在水里。', part: '小雨衣，别把袖子剪了。', turn: '不许偷看。背过身去，我就来。', half: '还有两个小的，在水里呢。', one: '往后退退，给我也留个地方。', here: '在这儿呢。黄衣服旁边。' },
     },
+    birthday: {
+      name: '生日', cover: '我问外婆多大了。她说，看蛋糕。', asks: [
+        ['先数数，蛋糕上有几根蜡烛？', '三根。你三岁那年死活不肯吹，说吹了就黑了。', '靠近红蛋糕，把蜡烛和盘子一起拍全。'],
+        ['等剩一根的时候，替我拍下来。', '你留了一根，说是给我照路的。', '转身背对蛋糕，再回来看它。每次少一根，剩一根时拍下蛋糕。'],
+        ['分一半给馋嘴的那个。', '它舔掉了奶油。你说不算，给它又切了一块。', '往后退，把黄猫和蛋糕一起拍全。'],
+      ], says: { near: '再近一点，要数得清。', cake: '蛋糕还没端来？', again: '你转过身，我吹一根。', last: '留那一根就够了。', alone: '盘子边上少了谁？', hungry: '给它吃什么呢？' },
+    },
+    moving: {
+      name: '搬家', cover: '小时候从水里带出来的东西，这回轮到我挑了。', asks: [
+        ['箱子不大。先挑一样，放在正中间。', '头一样是{a}。', '把想带走的东西对准画面中心，拍一样算一样。'],
+        ['再挑一样，换个方向找找。', '还有{a}。', '转头看周围，选一样没拍过的。金色萤火虫还认得童年的东西。'],
+        ['还放得下一样。想好了？', '最后是{a}。好，咱们走。', '第三样选好就封箱。猫、收音机和钟，各藏着一段童年的事。'],
+      ], says: { kept: '这个已经装进去了。', near: '再往正中间挪一点。', empty: '你脚边那一圈，都是咱家的。' },
+      memories: { cat: '猫没装箱。它自己钻进去的。', radio: '你小时候，非要打开后盖，给唱歌的人送水。', clock: '你把钟拨慢五分钟，说这样我就能多抱你一会儿。' },
+    },
+    herturn: {
+      name: '换我来拍', cover: '洗到最后，胶卷上还剩两格。那天，她把手伸向我。', asks: [
+        ['怎么每一张都是我？再拍一张，相机就给我。', '去，站到红椅子旁边。', '拍清楚蓝衣服的外婆，把相机交给她。'],
+        ['看着我。站好，笑一个。', '你三岁的时候，我就是这么看你的。', '走进红椅子旁的金色光圈，面向外婆站稳三秒。她会按快门。'],
+      ], says: { near: '近一点，我接不着。', over: '在这边。相机给我。' },
+    },
     shore: {
       name: '岸上', cover: '她说，今天走到岸边就好。',
       asks: [
         ['给我也拍一张吧。', '拍好了？那回去吧，天要黑了。', '走近一点。'],
-        ['', '', '门也会变。拍下来，它才留得住。'],
+        ['', '', '门也会变。拍下来，它才留得住。或者走到外婆身边，陪她坐一会儿。'],
       ],
       says: { far: '近一点，我又不咬人。', me: '拍我，拍我。', both: '还看我做什么。走吧。' },
     },
@@ -131,9 +163,20 @@ const zh = {
 
 const en = {
   start: 'Start', goOn: (n, name) => `Go on. Page ${n}, ${name}`, look: 'Open the album', pageN: (n) => `Page ${n}`, next: 'Turn the page', last: 'To the last page', again: 'Take this page again', savePage: 'Save this page', saveAll: 'Save the whole album', album: 'Grandma’s album',
-  albumSub: 'Eleven pages, thirty-two pictures.', lists: 'Twelve short lists', listsSub: 'No story. Photograph what it says on the slip.', skip: 'Skip this picture', skipped: 'Never mind, if it won’t come back.', blank: 'Can’t remember', lost: 'Pictures you took are kept. Any page can be taken again.',
+  albumSub: 'Fourteen pages, forty pictures.', lists: 'Twelve short lists', listsSub: 'No story. Photograph what it says on the slip.', skip: 'Skip this picture', skipped: 'Never mind, if it won’t come back.', blank: 'Can’t remember', lost: 'Pictures you took are kept. Any page can be taken again.',
+  flip: 'Turn over', front: 'See the photo', ink: 'In her handwriting', note: 'Open a print and turn it over.', unwritten: 'Nothing written on this one.',
+  settle: 'Put the camera down and sit', resting: 'Listen to the end of her song. Move to get up.', stayed: 'We had time to sit.', sits: 'You stayed. So I sang it again.',
+  endings: {
+    goodbye: ['Goodbye', 'The door clicked shut. Halfway down the road I could still hear her telling me to close it.'],
+    together: ['Home together', 'I saved her half the picture. She moved over to make room for the cat.'],
+    remember: ['I remember you', 'Six on the radio. The cat set the clock back five minutes. She called me by my childhood name.'],
+    tomorrow: ['See you tomorrow', 'It got dark. She lost two lines and I sang them for her. Same place tomorrow, she said.'],
+  },
+  candles: (n) => n === 1 ? 'One candle left' : n + ' candles left', packed: (n) => 'Packed  ' + n + ' / 3', secrets: (n) => 'Firefly memories  ' + n + ' / 3',
+  stand: 'Find the circle by the red chair', face: 'Face Grandma and stand still', cheese: 'Smile.', hers: 'Taken by Grandma', turns: 'She took the camera from my hands.',
+  pad: 'Left stick to walk, right to look, triggers to zoom, A to shoot, Y to sit, Menu to pause.', inertia: 'Camera inertia', grid: 'Rule of thirds grid', angle: 'I / K to look up or down', hint: 'Show hint', endingsLabel: 'Endings found',
   before: ['My grandma has started to forget things.', 'It’s all still in the lake, she says. Go and take pictures.', 'But nothing in the lake stays what it is. Look away, and it’s something else.', 'Only what is on my last photograph stays.'],
-  ready: 'Grandma, the pictures are ready.', end: 'The end', both: 'The door is on the last one, and so is she.', alone: 'There is only the door on the last one.',
+  ready: 'Grandma, the pictures are ready.', end: 'The end', both: 'The door is in the picture, and so is she.', alone: 'Only the door is in the picture.',
   song: ['Row, row, row your boat, gently down the stream…', 'Life is but a dream.'],
   held: 'The photograph doesn’t hold them.', think: 'No, wait. Let me think.', nothing: ['What’s this? It’s all water.', 'There’s nothing on it.'], seen: ['You showed me that one.', 'I’ve seen that one.'], what: ['What do you call this again?', 'What is that?', 'Row, row, row your boat… how does it go on?', '…I’ve seen that before.'],
   names: { fullmoon: 'full moon', hen: 'hen', sewing: 'sewing machine', radio: 'radio', thermos: 'thermos flask', helmet: 'helmet', kid: 'you', granny: 'Grandma', sitter: 'Grandma', girl: 'girl', boy: 'brother', soldier: 'brother', angler: 'brother', grandpa: 'grandfather', table: 'table', boat: 'boat', house: 'house', tree: 'tree', stairs: 'stairs', plinth: 'stone', wick: 'candle', hat: 'helmet' },
@@ -238,11 +281,32 @@ const en = {
       ],
       says: { far: 'How can I see you from here?', yellow: 'The one in yellow with the camera.', old: 'That one’s grown up. Look in the water.', part: 'Mind you don’t cut the sleeves off.', turn: 'No peeking. Turn your back and I’ll come over.', half: 'You’ve left the little ones in the water.', one: 'Back up a bit. Leave room for me.', here: 'Here I am. Next to the one in yellow.' },
     },
+    birthday: {
+      name: 'Birthday', cover: 'I asked her how old she was. Count the candles, she said.', asks: [
+        ['How many candles are on that cake?', 'Three. You wouldn’t blow them out when you turned three. You said it would get dark.', 'Move closer. Include the whole red cake, from the candles to the plate.'],
+        ['Take one when there’s just one left.', 'You saved me one to light the way home.', 'Turn your back on the cake, then look again. Each time one goes out. Photograph the last one.'],
+        ['Half for our greedy little friend.', 'It licked off all the cream. You said that didn’t count and cut it another slice.', 'Step back until both the yellow cat and the cake fit in the picture.'],
+      ], says: { near: 'Closer. I need to count them.', cake: 'Where’s my cake?', again: 'Turn around and I’ll blow one out.', last: 'One is enough.', alone: 'Who’s missing by the plate?', hungry: 'What are you going to feed it?' },
+    },
+    moving: {
+      name: 'Moving day', cover: 'The things she carried out of the flood. My turn to choose what to keep.', asks: [
+        ['It’s a small case. Put one thing in the middle.', 'The {a} goes in first.', 'Centre one thing and photograph it to pack it.'],
+        ['Something else. Look around.', 'And the {a}.', 'Look for something new. Fireflies remember things from your childhood.'],
+        ['Room for one more. Are you sure?', 'The {a} goes on top. Ready.', 'Choose the last thing. The cat, radio and clock each hold a childhood memory.'],
+      ], says: { kept: 'That’s packed already.', near: 'A little nearer the middle.', empty: 'Everything around you was ours.' },
+      memories: { cat: 'Nobody packed the cat. It climbed in by itself.', radio: 'You tried to open the back to give the singer a drink of water.', clock: 'You set it back five minutes so I could hold you a little longer.' },
+    },
+    herturn: {
+      name: 'My turn', cover: 'Two frames left on the roll. I remembered her holding out her hand.', asks: [
+        ['All these pictures of me. One more, then give me the camera.', 'Go and stand by the red chair.', 'Photograph Grandma in blue to hand over the camera.'],
+        ['Look at me. Stand still. Smile.', 'That’s how I saw you when you were three.', 'Stand in the gold circle by the red chair. Face Grandma for three seconds and she’ll take the picture.'],
+      ], says: { near: 'Closer. I can’t reach it.', over: 'Over here. Let me have the camera.' },
+    },
     shore: {
       name: 'On the shore', cover: 'Just as far as the shore today, she said.',
       asks: [
         ['Take one of me, too.', 'Got it? Then off you go, before it gets dark.', 'A little closer.'],
-        ['', '', 'Doors change as well. It only stays if it’s on your photograph.'],
+        ['', '', 'Doors change as well. Photograph the door to keep it, or step close to Grandma and sit with her.'],
       ],
       says: { far: 'Closer. I don’t bite.', me: 'Me. Take one of me.', both: 'What are you looking at me for? Go on.' },
     },

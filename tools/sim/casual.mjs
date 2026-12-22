@@ -2,7 +2,7 @@
 // keeps what looks useful, walks towards things, and when two things should meet it takes a few steps and sees
 // whether that made it better or worse. Where this one gets stuck, people do too.
 //   node tools/sim/casual.mjs [place or 1-12] [--runs 10] [--phone] [--log]
-//   node tools/sim/casual.mjs [page or 1-11] --story …
+//   node tools/sim/casual.mjs [page or 1-14] --story …
 import { LEVELS, levelFor, levelIndex } from '../../src/core/levels.js';
 import { STORY, pageFor, pageIndex } from '../../src/core/story.js';
 import { SEAT, wrap } from '../../src/core/walk.js';
@@ -79,7 +79,17 @@ export class Casual extends Player {
   }
   do(ask) {
     const S = this.S, R = this.R, near = (t, lo, hi) => { const d = this.dist(t), r = R.range(lo, hi); if (d > hi || d < lo) this.walk(t.x + (S.x - t.x) / d * r, t.z + (S.z - t.z) / d * r, () => t); };
-    if (ask.is === 'on' && !ask.b) {                                      // anything on anything
+    if (ask.is === 'smile') {
+      this.walk(...this.L.mark); this.face(this.to(S.props[0])); this.rest(3.5);
+    } else if (ask.is === 'wish') {
+      const t = this.prop('cake'); this.face(this.to(t) + 2.8); this.rest(0.3); this.face(this.to(t)); this.rest(0.3);
+      if (S.candles <= 1) near(t, 2, 4);
+    } else if (ask.is === 'share') {
+      this.walk(0, 8); this.face(-0.25, -0.1); this.rest(0.3);
+    } else if (ask.is === 'pack') {
+      const t = R.pick(S.spots.map((s) => s.t).filter((t) => t && !S.packed?.some(([kind]) => kind === t.kind)));
+      this.face(this.to(t), -0.18); this.rest(0.3);
+    } else if (ask.is === 'on' && !ask.b) {                                      // anything on anything
       const D = this.duo, a = D && S.list.find((o) => o.t === D.a), b = D && S.list.find((o) => o.t === D.b);
       if (a && b && a.in > 0.4 && b.in > 0.4 && D.n++ < 24) { this.meet(() => ASKS.on.gap({ a: a.kind, b: b.kind }, S.list, S), D.b); return; }
       const near1 = S.list.filter((o) => SEAT[o.kind] && o.in > 0.6 && o.t.y < 0.4), far1 = this.good.filter((o) => near1.some((p) => p.t !== o.t && o.d > p.d * 1.15));
@@ -178,7 +188,7 @@ export class Casual extends Player {
       const p = this.prop(ask.b); near(p, 3.4, 8); this.face(this.to(p) + R.range(-0.4, 0.4), R.range(-0.16, 0.02)); this.rest(0.3); if (S.ready().length) return; if (R.chance(0.5)) { this.face(S.yaw + 2.4); this.rest(0.2); } else { const a = R.next() * 6.283, d = R.range(4, 8); this.walk(p.x + Math.sin(a) * d, p.z + Math.cos(a) * d, () => p); }
     } else if (ask.is === 'stare') { for (let i = 0; i < 30 && !S.ready().length; i++) { const d = wrap(this.to(S.actors[0]) - S.yaw), dt = 1 / 60; for (let j = 0; j < 6; j++) this.tick({ yaw: S.yaw + Math.max(-2.6 * dt, Math.min(2.6 * dt, d * 0.12)) }); } } else if (ask.is === 'born') {
       const o = this.good.find((q) => q.kind === ask.of || q.kind === ask.kind); if (!o) { this.about(); return; } this.face(this.to(o.t)); this.rest(R.range(2, 8));
-    } else if (ask.is === 'shown') { const t = S.homeward?.t || S.spots.map((s) => s.t).find((q) => q?.kind === ask.kind); if (t) { this.face(this.to(t)); near(t, 1.8, 4); } else this.about(); } else if (ask.is === 'someone') this.follow([ask]); else this.other(ask);
+    } else if (ask.is === 'shown') { const t = S.homeward?.t || S.spots.map((s) => s.t).find((q) => q?.kind === ask.kind) || this.prop(ask.kind); if (t) { this.face(this.to(t)); near(t, 1.8, 4); } else this.about(); } else if (ask.is === 'someone') this.follow([ask]); else this.other(ask);
   }
   /** everything that is only about what turns up: look around, keep the useful ones, press when it fits */
   other(ask) {

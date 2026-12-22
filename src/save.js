@@ -2,12 +2,16 @@
 import { dayNumber } from './core/daily.js';
 
 const KEY = 'lake-believe.v1';
-const fresh = () => ({ runs: 0, wins: 0, best: 0, bestPhoto: 0, bestDay: 0, letters: 0, tutored: false, seenKinds: {}, seenGear: {}, camera: 'simple', unlocked: { simple: true }, daily: {}, walk: { at: 0, done: {} }, story: { told: false, at: 0, done: {}, kept: null, answer: null, both: false, through: false }, same: {}, say: {}, sayTold: false, walkTold: false, zoomTold: false, framed: false, set: { music: true, sfx: true, sens: 1, lang: null, calm: false, gyro: false } });
+const fresh = () => ({ runs: 0, wins: 0, best: 0, bestPhoto: 0, bestDay: 0, letters: 0, tutored: false, seenKinds: {}, seenGear: {}, camera: 'simple', unlocked: { simple: true }, daily: {}, walk: { at: 0, done: {} }, story: { told: false, at: 0, done: {}, kept: null, packed: [], ending: null, endings: {}, answer: null, both: false, through: false }, same: {}, say: {}, sayTold: false, walkTold: false, zoomTold: false, framed: false, set: { music: true, sfx: true, sens: 1, inertia: 0.3, grid: false, lang: null, calm: false, gyro: false } });
 export const save = fresh();
 try {
   const d = JSON.parse(localStorage.getItem(KEY) || 'null');
   if (d) for (const k in save) if (d[k] !== undefined) save[k] = typeof save[k] === 'object' && save[k] ? Object.assign(save[k], d[k]) : d[k];
 } catch { /* private window */ }
+if (save.story.through && !save.story.ending && save.story.done.shore) {
+  save.story.ending = save.story.both ? 'together' : 'goodbye';
+  save.story.endings[save.story.ending] = true;
+}
 export function keep() { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { /* fine */ } }
 
 // a week in progress, kept in the darkroom between two days

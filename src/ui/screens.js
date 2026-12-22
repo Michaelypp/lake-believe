@@ -248,7 +248,7 @@ export class Screens {
 
   settings(inGame, news) {
     const g = this.g, u = T().ui, S = save.set, w = inGame && g.walker, foot = w && w.sim && !w.level.free, copy = foot && w.level.same, told = foot && w.level.story, says = foot && w.level.saying, P = foot && !copy && !told && !says && T().places[w.level.id], open = told && w.sim.asks.find((a) => !a.done);
-    const hints = told ? (open && w.lines[open.i] && w.since > 45 ? [[w.lines[open.i], pageText(w.level).asks[open.i][2]]] : []) : says ? [[phrase(says), w.secs > 12 ? wordsNow()[says][2] : wordsNow().other]] : copy ? u.sameHelp.map((h) => [null, h]) : foot ? w.sim.asks.filter((a) => !a.done && w.sim.live(a)).map((a) => [P[2][a.i], P[3][a.i]]) : [];
+    const hints = told ? (open ? [[w.lines[open.i] || tale().hint, pageText(w.level).asks[open.i][2]]] : []) : says ? [[phrase(says), w.secs > 12 ? wordsNow()[says][2] : wordsNow().other]] : copy ? u.sameHelp.map((h) => [null, h]) : foot ? w.sim.asks.filter((a) => !a.done && w.sim.live(a)).map((a) => [P[2][a.i], P[3][a.i]]) : [];
     let close = () => {}, sure = false, leaving = false;                 // however the sheet is closed, the game goes on
     const pair = (label, key, opts, on) => { const box = el('div.opts'); const paint = () => fill(box, opts.map(([v, name]) => el('button', { 'aria-pressed': String((key === 'lang' ? lang.id : S[key]) === v), onclick: () => { S[key] = v; keep(); on?.(v); paint(); g.sound.play('wood', { gain: 0.35 }); } }, name))); paint(); return el('div.set', label, box); };
     const onoff = [[true, u.on], [false, u.off]];
@@ -263,6 +263,9 @@ export class Screens {
       foot && el('dl.howto', [...hints, [null, g.look.touch ? u.walkTouch : u.walkKeys]].map(([name, how]) => [name && el('dt.hand', { text: name }), el('dd', { text: how })])),
       pair(u.music, 'music', onoff, () => g.applySettings()), pair(u.sound, 'sfx', onoff, () => g.applySettings()),
       el('div.set', u.sens, el('input', { type: 'range', min: 0.4, max: 2.2, step: 0.1, value: S.sens, 'aria-label': u.sens, oninput: (e) => { S.sens = +e.target.value; keep(); } })),
+      el('div.set', tale().inertia, el('input', { type: 'range', min: 0, max: 1, step: 0.05, value: S.inertia, 'aria-label': tale().inertia, oninput: (e) => { S.inertia = +e.target.value; keep(); } })),
+      pair(tale().grid, 'grid', onoff, () => g.applySettings()),
+      !g.look.touch && el('p.sub', { text: tale().angle + ' · ' + tale().pad }),
       'DeviceOrientationEvent' in window && matchMedia('(pointer: coarse)').matches && pair(u.gyro, 'gyro', onoff, (v) => g.setGyro(v)),
       document.fullscreenEnabled && fullscreen(u),
       pair(u.motion, 'calm', onoff),

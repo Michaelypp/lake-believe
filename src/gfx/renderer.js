@@ -166,7 +166,7 @@ export class Renderer {
         uScale: t.mesh.scale, uBone: this.bones, uModel: m, uColor: t.color, uFade: t.fade ?? 1,
         uJelly: [t.jelly || 0, scene.time * 17 + (t.phase || 0), t.squash || 1, t.melt || 0],
         uDark: t.dark ? 1 : 0, uRainbow: t.rainbow ? 1 : 0, uGold: t.gold || 0, uGhost: t.ghost ? 1 : 0, uHot: t.hot || 0, uFar: t.far || 0,
-        uFlash: t.flash || 0, uSignal: t.signal ?? 2,
+        uFlash: t.flash || 0, uSignal: t.signal ?? 2, uCandles: t.candles ?? 3,
       });
       gl.bindVertexArray(t.mesh.vao);
       gl.drawElements(gl.TRIANGLES, t.mesh.count, gl.UNSIGNED_SHORT, 0);
@@ -359,7 +359,7 @@ export class Renderer {
     pose(this.bones, m, 1.4, 0);
     boneMatrix(this.model, 0, [0, 0, 0], [0, 1, 0], 0);
     this.thing.use().set(NEUTRAL).set({
-      uVP: this.VP, uEye: eye, uScale: m.scale, uBone: this.bones, uModel: this.model, uJelly: [0, 0, 1, 0], uColor: color, uFade: 1, uSignal: 2, uClip: 0, uFlash: 0, uGold: 0, uHot: 0, uFar: 0, uGray: 0,
+      uVP: this.VP, uEye: eye, uScale: m.scale, uBone: this.bones, uModel: this.model, uJelly: [0, 0, 1, 0], uColor: color, uFade: 1, uSignal: 2, uCandles: 3, uClip: 0, uFlash: 0, uGold: 0, uHot: 0, uFar: 0, uGray: 0,
       uRainbow: rainbow ? 1 : 0, uDark: dark ? 1 : 0, uGhost: ghost ? 1 : 0, uNight: night, uCloudTex: [0, this.black], uTime: 1.2, uAlpha: 1,
     });
     gl.bindVertexArray(m.vao);

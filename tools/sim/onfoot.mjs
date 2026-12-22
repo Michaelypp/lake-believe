@@ -1,7 +1,7 @@
 // A test player for the twelve places. It turns and walks at human speed, only uses what it has seen, and decides
 // the way people do: is there somewhere to stand from which this would work? If not, hold on to what helps and look away.
 //   node tools/sim/onfoot.mjs [place or 1-12] [--runs 20] [--phone] [--log]
-//   node tools/sim/onfoot.mjs [page or 1-11] --story …     the album instead of the twelve places
+//   node tools/sim/onfoot.mjs [page or 1-14] --story …     the album instead of the twelve places
 import { LEVELS, levelFor, levelIndex } from '../../src/core/levels.js';
 import { ASKS } from '../../src/core/asks.js';
 import { Walk, wrap, fovFor } from '../../src/core/walk.js';
@@ -98,6 +98,8 @@ export class Player {
       if (S.ready().length) { this.shoot(); continue; }
       if (S.homeward?.t) { this.face(this.to(S.homeward.t)); if (S.homeward.t.kind !== 'door') { this.face(S.yaw + 2.6); continue; } if (!S.ready().length) this.walk(S.homeward.t.x, S.homeward.t.z - 0.1, () => S.homeward.t); continue; }
       const open = S.asks.filter((a) => !a.done && S.live(a)), ask = open[0], whales = S.spots.map((s) => s.t).filter((t) => t?.kind === 'whale');
+      if (ask.is === 'smile') { this.walk(...this.L.mark); this.face(this.to(S.props[0])); this.rest(3.5); continue; }
+      if (ask.is === 'wish' && S.candles > 1) { const w = this.to(S.props[0]); this.face(w + 2.8); this.rest(0.3); this.face(w); this.rest(0.3); continue; }
       const sure = new Set(S.spots.map((s) => s.t).filter((t) => t && (t.pinned || S.keeps(t) || (t.visible && t.o?.in > 0.2 && t.o.open > 0.4))));
       if (this.L.visitor) { this.follow(open); continue; }                // somebody else is here: keep an eye on them
       let plan = null;

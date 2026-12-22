@@ -25,6 +25,45 @@ h1, h2, h3, p { margin: 0; }
 .play #lake { cursor: crosshair; }
 #over { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
 #over > * { position: absolute; }
+
+/* After the handover the viewfinder belongs to her. */
+.guides.walk:not(.handed, .sitting) #over::before, .guides.play #over::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(to right, #fff6 1px, transparent 1px) 50% 0 / 33.3333% 100%,
+              linear-gradient(to bottom, #fff6 1px, transparent 1px) 0 50% / 100% 33.3333%;
+}
+.storycue { top: calc(24px + var(--sat)); right: calc(94px + var(--sar)); max-width: 48%; color: #fff4d1; background: #211a2fc9; border: 1px solid #ffdf924d; border-radius: 20px; padding: 8px 16px; font-size: 17px; line-height: 1.3; text-align: center; text-wrap: balance; }
+.storycue:empty { display: none; }
+.btn.seat { position: absolute; width: max-content; z-index: 4; bottom: calc(20% + var(--sab)); left: 50%; transform: translateX(-50%); max-width: 84%; white-space: normal; background: var(--yellow); color: var(--ink); }
+.walk.sitting :is(.slip, .lastpic, .way, .marks, #shutter, .corner), .walk.handed :is(#shutter, .corner, .lastpic), .walk.printed :is(.slip, .storycue, .marks) { visibility: hidden; }
+.herprint { left: 50%; top: 45%; width: min(72%, 66vh, 540px); padding: 12px; background: #fff7e8; color: #4b3533; box-shadow: 0 16px 50px #22172a66; transform: translate(-50%, -50%) rotate(-3deg); animation: emerge 1.1s both; }
+.herprint img { width: 100%; display: block; } .herprint p { text-align: center; font-size: 25px; margin: 10px 0 0; }
+@keyframes emerge { from { opacity: 0; filter: brightness(2.2); translate: 0 32px; } }
+.book .glued:not(.none) { cursor: pointer; }
+.book .glued:not(.none) .pic::after, .herprint::before { content: ""; position: absolute; top: -10px; left: 35%; width: 30%; height: 19px; background: repeating-linear-gradient(92deg, #ebd6a6aa 0 3px, #f9efd3aa 3px 5px); transform: rotate(-4deg); box-shadow: 0 1px 1px #271a2626; }
+.book .glued:nth-child(2n) .pic::after { transform: rotate(3deg); }
+.book .printnote { text-align: center; color: #ecdbbf; font-size: 15px; margin: 12px 0; }
+.printview { display: grid; justify-items: center; gap: 16px; perspective: 1400px; color: var(--paper); width: min(100%, 880px); text-align: center; }
+.printview > p.hand { font-size: clamp(19px, 3vh, 28px); text-wrap: balance; }
+.printview .row { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.printview .paper { position: relative; width: min(100%, 78vh, 720px); aspect-ratio: 1.24; transform-style: preserve-3d; transition: transform .55s cubic-bezier(.2,.7,.3,1); }
+.printview .turned { transform: rotateY(180deg); }
+.paper .face, .paper .ink { position: absolute; inset: 0; background: #fff9eb; color: #4a3841; border: 10px solid #fff9eb; backface-visibility: hidden; box-shadow: 0 14px 44px #160d2188; }
+.paper img { width: 100%; height: 100%; object-fit: contain; }
+.paper .ink { display: grid; place-content: center; transform: rotateY(180deg); background: repeating-linear-gradient(transparent 0 calc(1.6em - 1px), #bfa57d52 calc(1.6em - 1px) 1.6em) center / 100% 1.6em, radial-gradient(ellipse, #fffaf0, #f6ebd2); padding: 6%; font-size: clamp(20px, min(5vw, 5vh), 36px); line-height: 1.6; text-wrap: balance; }
+.ink small { color: #9c6847; font-size: .67em; }
+.dawn.ready h2.hand { color: var(--yellow); margin-bottom: 16px; }
+.dawn.ready p.hand { max-width: 25em; font-size: clamp(22px, 3vw, 36px); line-height: 1.6; text-wrap: balance; }
+@media (max-width: 640px) {
+  .storycue { top: calc(70px + var(--sat)); right: 12px; padding: 7px 10px; font-size: 14px; max-width: 46%; }
+  .walk .slip.tale .riddle:not(.done) { width: 40vw; }
+  .walk .slip.tale .riddle.done { display: none; }
+  .btn.seat { bottom: calc(30% + var(--sab)); font-size: 16px; }
+  .printview .btn { font-size: 16px; padding: 10px 16px; min-width: 0; }
+  .printview .paper { width: min(100%, 68vh); }
+}
+@media (max-height: 520px) { .printview .paper { width: 57vh; } .printview { gap: 8px; } .paper .ink { font-size: 16px; } }
+@media (prefers-reduced-motion: reduce) { .printview .paper { transition: none; } .herprint { animation: none; } }
 .corner { width: 26px; height: 26px; border: 3px solid #fff; opacity: .55; }
 .corner:nth-child(1) { left: 16px; top: 16px; border-right: 0; border-bottom: 0; border-top-left-radius: 9px; }
 .corner:nth-child(2) { right: 16px; top: 16px; border-left: 0; border-bottom: 0; border-top-right-radius: 9px; }

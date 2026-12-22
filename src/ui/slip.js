@@ -4,6 +4,7 @@ import { el, $, fill, restart } from './dom.js';
 import { UI_ICON } from './icons.js';
 import { T, lang } from './i18n.js';
 import { clamp } from '../gfx/math.js';
+import { tale } from './tale.js';
 import { ASKS } from '../core/asks.js';
 
 const NS = 'http://www.w3.org/2000/svg';
@@ -38,6 +39,11 @@ export function sketch(g, ask) {
 
 /** the same for the album, where it only comes up after a while */
 function riddle(q, I, sun) {
+  if (q.is === 'wish' || q.kind === 'cake') return I('cake', 'white', 50, 12, 65);
+  if (q.is === 'share') return [I('cake', 'white', 30, 10, 47), I('cat', 'yellow', 70, 16, 37)];
+  if (q.is === 'pack') return I(['cat', 'radio', 'clock'][q.i], ['yellow', 'blue', 'red'][q.i], 50, 14, 58);
+  if (q.is === 'smile') return [I('chair', 'red', 30, 8, 60), I('kid', 'yellow', 70, 8, 54)];
+  if (q.is === 'shown' && q.kind === 'granny') return I('granny', 'blue', 50, 2, 72);
   const two = { boy: [['boy', 'blue', 42, -4, 60], ['moon', 'yellow', 66, 62, 34]], chair: [['chair', 'red', 50, 0, 62], [q.a, 'yellow', q.a === 'moon' ? 52 : 50, 34, q.a === 'moon' ? 38 : 34, { z: 3 }]], helmet: [['tree', 'white', 50, 26, 66], ['helmet', 'white', 50, -2, 56, { z: 3 }]], house: [['house', 'red', 50, -30, 80], ['cat', 'yellow', 50, 48, 30, { z: 3 }]], boat: [['boat', 'red', 50, -4, 86, { z: 3 }], ['elephant', 'blue', 50, 20, 52]], phone: [['phone', 'white', 50, 0, 64], ['rabbit', 'white', 48, 42, 34, { z: 3 }]] };
   if (q.is === 'count' || q.is === 'last') return I(q.kind, q.kind === 'cat' ? 'yellow' : q.kind === 'rabbit' ? 'white' : 'red', 50, 8, 62);
   if (q.is === 'on' && !q.b) return [I('sewing', 'blue', 50, 0, 58), I('whale', 'red', 50, 48, 44, { z: 2 }), el('i.haze')];
@@ -118,7 +124,24 @@ export class WalkHud {
     const S = this.w.sim, w = Math.min(1, S.lens.tx / S.tx), h = Math.min(1, S.lens.ty / S.ty);
     if (w !== this.fw || h !== this.fh) { this.fw = w; this.fh = h; Object.assign(this.film.style, { width: `${w * 100}%`, height: `${h * 100}%`, left: `${50 - w * 50}%`, top: `${50 - h * 50}%` }); }
   }
-  hide() { for (const n of [this.bits, this.film, this.her, this.svg, ...this.dots, this.markBox, this.slip, this.lastBox, this.wayBox, this.pause, this.ring, this.lens]) n?.remove(); }
+  guide(label, seat, sitting) {
+    if (!this.cue) this.cue = el('div.storycue', { role: 'status' });
+    if (!this.cue.isConnected) this.h.over.append(this.cue);
+    if (this.cue.textContent !== label) this.cue.textContent = label;
+    if (seat && !this.seat?.isConnected) {
+      this.seat = el('button.btn.seat', { onclick: () => this.w.sit() }, (this.g.look.touch ? '' : 'F · ') + tale().settle);
+      this.h.root.append(this.seat);
+    }
+    if (!seat) this.seat?.remove();
+    this.h.root.classList.toggle('sitting', sitting);
+  }
+  handoff() { this.h.root.classList.add('handed'); }
+  reveal(p) {
+    this.print = el('div.herprint.hand', el('img', { src: p.keep, alt: p.words }), el('p', { text: tale().hers }));
+    this.h.over.append(this.print);
+    this.h.root.classList.add('printed');
+  }
+  hide() { this.h.root.classList.remove('handed', 'printed', 'sitting'); for (const n of [this.cue, this.seat, this.print, this.bits, this.film, this.her, this.svg, ...this.dots, this.markBox, this.slip, this.lastBox, this.wayBox, this.pause, this.ring, this.lens]) n?.remove(); }
 
   /* sayings: the words themselves, and which of them are true already */
   words(bits) {

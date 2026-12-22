@@ -19,6 +19,16 @@ export function solvePage(i, k, [aspect, fov], { tries = 60000, seed = 1, answer
   for (let j = 0; j < k; j++) { S.asks[j].done = true; }
   if (i === 3 && k > 0) for (const p of S.props) if (p.sinks) p.sunk = p.sinks;
   if (L.id === 'shore' && k === 1) L.after[0](S);
+  if (q.is === 'wish') {
+    L.after[0](S);
+    for (let i = 0; i < 2; i++) {
+      S.step(0.2, { yaw: Math.PI }); S.step(0.2, { yaw: 0 }); S.step(0.05, { yaw: 0 });
+    }
+  }
+  if (q.is === 'pack') for (let j = 0; j < k; j++) {
+    const t = S.spots[j].t;
+    L.after[j](S, [{ t, kind: t.kind, color: t.color }]);
+  }
   if (L.id === 'chair') L.after[0](S);
   if (q.is === 'portrait') S.step(1 / 60, { yaw: Math.PI });
   if (L.fogs) S.sight = L.fogs[k];
@@ -44,6 +54,7 @@ export function solvePage(i, k, [aspect, fov], { tries = 60000, seed = 1, answer
     S.pitch = q.is === 'mirror' ? rng.range(-1.1, -0.2) : q.is === 'hook' || q.is === 'both' ? rng.range(-0.5, 0.1) : rng.chance(0.4) ? rng.range(-0.1, 0.12) : rng.range(-0.6, 0.45);
     for (const c of S.actors) if (c.far) { c.x = 0.6; c.z = Math.min(-11, S.z - c.far); }
     if (Math.hypot(S.x, S.z) > R || [...S.all()].some((t) => t.solid && Math.hypot(t.x - S.x, t.z - S.z) < t.solid + 0.33)) continue;
+    if (q.is === 'smile') { S.pose = 0; L.tide(S, 3.1); }
     const who = ASKS[q.is].test(ask, S.frame(), S);
     if (!who || (q.is === 'answer' && answer && who.answer !== answer)) continue;
     hits++;

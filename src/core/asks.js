@@ -256,6 +256,25 @@ export const ASKS = {
   shown: {
     test(q, v) { const a = v.find((o) => is(o, q) && whole(o, q.in || 0.86) && free(o, v) > 0.72 && Math.max(o.h, o.w) >= (q.size || 0.1)); return a ? [a] : null; },
   },
+  wish: {
+    test(q, v, S) { return S.candles === 1 ? ASKS.shown.test({ kind: 'cake', size: 0.19 }, v) : null; },
+  },
+  share: {
+    test(q, v) {
+      const who = q.of.map((kind) => v.find((o) => o.kind === kind && whole(o, 0.82) && free(o, v) > 0.65));
+      return who.every(Boolean) ? who : null;
+    },
+  },
+  pack: {
+    test(q, v, S) {
+      const pick = toys(v).filter((o) => whole(o, 0.8) && Math.abs(o.X) < 0.26 && Math.abs(o.Y) < 0.64
+        && !S.packed?.some(([kind]) => kind === o.kind)).sort((a, b) => Math.abs(a.X) - Math.abs(b.X));
+      return pick.length ? [pick[0]] : null;
+    },
+  },
+  smile: {
+    test(q, v, S) { return S.pose >= 3 ? [] : null; },
+  },
   /** one of several answers, and none of the others */
   answer: {
     test(q, v) {

@@ -24,6 +24,14 @@ What is on your last photograph doesn’t change. That is the whole inventory: o
 
 The zoom follows from the same sentence. A longer lens sees less, and what it doesn’t see changes, so zooming in is a way of looking away from everything but one thing.
 
+## Grandma’s album
+
+Fourteen pages hold forty prints. A photograph answers a request, then the words she says about it go on the back. The eighth page chooses the subject of the letter. On Moving day a second choice narrows the things brought out of the flood to what will fit in one box.
+
+On the shore, staying to hear the song takes precedence over everything in the box. Otherwise the three childhood objects unlock a memory. Without them, the ending depends on whether Grandma is still in the photograph of the door. A new trip can replace the prints while keeping the endings found so far.
+
+On the last page she takes the camera. A second camera looks back from her position for the print. The player keeps control of their view throughout the countdown.
+
 ## Twelve places, one idea each
 
 Every place takes one more consequence of the rule and asks for three photographs that need it.
