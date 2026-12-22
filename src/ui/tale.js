@@ -4,7 +4,7 @@ import { lang } from './i18n.js';
 
 const zh = {
   start: '开始', goOn: (n, name) => `接着拍　第 ${n} 页　${name}`, look: '翻开相册', pageN: (n) => `第 ${n} 页`, next: '翻到下一页', last: '翻到最后', again: '重拍这一页', savePage: '保存这一页', saveAll: '保存整本相册', album: '外婆的相册',
-  albumSub: '九页，二十六张。', lists: '十二张小单子', listsSub: '没有故事，单子上写什么就拍什么。', skip: '先跳过这一张', skipped: '想不起来就算了。', blank: '想不起来了', lost: '看过的照片不会丢，随时可以翻开重拍。',
+  albumSub: '十一页，三十二张。', lists: '十二张小单子', listsSub: '没有故事，单子上写什么就拍什么。', skip: '先跳过这一张', skipped: '想不起来就算了。', blank: '想不起来了', lost: '看过的照片不会丢，随时可以翻开重拍。',
   before: ['外婆开始忘事了。', '她说，东西都在湖里，让我去拍。', '可是湖里的东西，一转眼就变了。', '只有最后一张照片里的，留得住。'],
   ready: '外婆，照片洗好了。', end: '完', both: '最后一张里有门，也有她。', alone: '最后一张里，只有门。',
   // an old rowing song; every child knows how it goes on
@@ -89,6 +89,29 @@ const zh = {
       answers: { home: '……回来就好。饭还热着。', boat: '……船慢。不急，我等着。', helmet: '……嗯。我知道的。', moon: '……那么远啊。看得见我吗？' },
       says: { two: '谁坐在谁上面来着……', one: '还有一个，在它下面。', none: '就在嘴边，说不出来。', old: '这个老太太我不认识。我说水里那个。', part: '再往下，在水里。', which: '到底是哪个？', far: '看不清，走近点。', you: '我问的是你。' },
     },
+    letter: {
+      name: '回信', cover: '她把照片翻过来。“替我给哥哥回封信。”',
+      asks: [
+        ['信封上，给我画上老房子。', '门口那块砖是松的。他知道底下放着钥匙。', '往左走几步，把房子装进红框里。'],
+        ['翻个面。把我和哥哥也装进去。', '那年照相要钱。我们俩就照过这一张。', '走到红框另一边，回头看。让两个孩子一起站在框里。'],
+        ['还差一张邮票。圆的，烫手的。', '贴好了。趁天没黑，快寄吧。', '回到有孩子的这一边，对着太阳，让它落在红框里。'],
+      ],
+      replies: {
+        boat: ['信封上，给我画条小船。', '船头朝这边。他回来就不绕路了。', '往左走几步，把船装进红框里。'],
+        helmet: ['信封上，画他那顶帽子。', '里面缝着我的名字。那时候我刚学会写。', '往左走几步，把白帽子装进红框里。'],
+        moon: ['信封上，画他那个月亮。', '他看见了，就知道是水里那个寄的。', '往左走几步，把月亮装进红框里。'],
+      },
+      says: { apart: '再挪挪，别画到信封外头去。', bare: '红框是信封。上面还空着。', frame: '信封呢？红的那个。', almost: '往中间站站。两个人都要拍全。', pair: '在红框那头拍，才装得下。', back: '翻个面呀。走到框那头去。', near: '再挪一点，别把邮票贴歪了。', stamp: '太阳下山，今天就寄不成了。' },
+    },
+    portrait: {
+      name: '合影', cover: '她把相册从头翻了一遍。你长大以后的照片呢？',
+      asks: [
+        ['穿黄衣服、拿相机的那个，走近点。', '怎么老躲在相机后头。', '走近黄衣服的摄影师，把人拍全。'],
+        ['低头。你那件小雨衣还穿得下吗？', '袖子是我放长的。你转过去，我也理理头发。', '走到摄影师跟前，低头，只拍水里的孩子。'],
+        ['转过去数一声，再回来。四个人，拍全了。', '这回好了。我小时候也跟你玩过了。', '背对摄影师再转回来。往后退，稍微低头，把两个人和两个倒影都拍全。'],
+      ],
+      says: { far: '站那么远，叫我怎么看。', yellow: '拿相机的，穿黄衣服。', old: '这个长大了。小的在水里。', part: '小雨衣，别把袖子剪了。', turn: '不许偷看。背过身去，我就来。', half: '还有两个小的，在水里呢。', one: '往后退退，给我也留个地方。', here: '在这儿呢。黄衣服旁边。' },
+    },
     shore: {
       name: '岸上', cover: '她说，今天走到岸边就好。',
       asks: [
@@ -108,7 +131,7 @@ const zh = {
 
 const en = {
   start: 'Start', goOn: (n, name) => `Go on. Page ${n}, ${name}`, look: 'Open the album', pageN: (n) => `Page ${n}`, next: 'Turn the page', last: 'To the last page', again: 'Take this page again', savePage: 'Save this page', saveAll: 'Save the whole album', album: 'Grandma’s album',
-  albumSub: 'Nine pages, twenty-six pictures.', lists: 'Twelve short lists', listsSub: 'No story. Photograph what it says on the slip.', skip: 'Skip this picture', skipped: 'Never mind, if it won’t come back.', blank: 'Can’t remember', lost: 'Pictures you took are kept. Any page can be taken again.',
+  albumSub: 'Eleven pages, thirty-two pictures.', lists: 'Twelve short lists', listsSub: 'No story. Photograph what it says on the slip.', skip: 'Skip this picture', skipped: 'Never mind, if it won’t come back.', blank: 'Can’t remember', lost: 'Pictures you took are kept. Any page can be taken again.',
   before: ['My grandma has started to forget things.', 'It’s all still in the lake, she says. Go and take pictures.', 'But nothing in the lake stays what it is. Look away, and it’s something else.', 'Only what is on my last photograph stays.'],
   ready: 'Grandma, the pictures are ready.', end: 'The end', both: 'The door is on the last one, and so is she.', alone: 'There is only the door on the last one.',
   song: ['Row, row, row your boat, gently down the stream…', 'Life is but a dream.'],
@@ -192,6 +215,29 @@ const en = {
       answers: { home: '…You’re home. Good. Dinner’s still warm.', boat: '…It’s a slow boat. No hurry. I’ll wait.', helmet: '…Yes. I know.', moon: '…That far. Can you see me from there?' },
       says: { two: 'Which one was on top of which…', one: 'There was another one, under it.', none: 'It’s on the tip of my tongue.', old: 'I don’t know that old woman. I mean the one in the water.', part: 'Further down, in the water.', which: 'Well, which is it?', far: 'I can’t make it out. Go closer.', you: 'I’m asking about you.' },
     },
+    letter: {
+      name: 'A reply', cover: 'She turned the print over. “Write back to my brother for me.”',
+      asks: [
+        ['Draw our old house on the envelope.', 'That loose brick by the door. He knows we keep the key under it.', 'Step left until the house fits inside the red frame.'],
+        ['Turn it over. Put my brother and me on the back.', 'Pictures cost money then. We only ever had this one.', 'Walk through the frame and look back. Get both children inside it.'],
+        ['We need a stamp. A round one, hot to the touch.', 'There. Hurry and post it before dark.', 'Go back to the children’s side. Catch the sun inside the red frame.'],
+      ],
+      replies: {
+        boat: ['Draw a little boat on the envelope.', 'Point the bow this way. He’ll know the short way home.', 'Step left until the boat fits inside the red frame.'],
+        helmet: ['Draw his helmet on the envelope.', 'I stitched my name inside. I’d just learnt to write it.', 'Step left until the white helmet fits inside the red frame.'],
+        moon: ['Draw his moon on the envelope.', 'He’ll know it came from the one in the water.', 'Step left until the moon fits inside the red frame.'],
+      },
+      says: { apart: 'A little to the side. You’re drawing off the edge.', bare: 'The red frame is the envelope. Still blank.', frame: 'Where’s the envelope? The red one.', almost: 'Move over a bit. We both have to fit.', pair: 'Try taking it from the other side of the frame.', back: 'Turn it over. Walk through to the other side.', near: 'A little further. Mind the stamp goes on straight.', stamp: 'If the sun goes down we’ll miss the post.' },
+    },
+    portrait: {
+      name: 'All four of us', cover: 'She went through the whole album. Where are the pictures of you all grown up?',
+      asks: [
+        ['You in yellow, with the camera. Come closer.', 'Always hiding behind that thing.', 'Walk up to the photographer in yellow. Keep the whole person in view.'],
+        ['Look down. Does that little raincoat still fit?', 'I let the sleeves out. Turn around while I fix my hair.', 'Stand near the photographer and look down. Only the child in the water.'],
+        ['Turn away, count to one, look back. Get all four of us.', 'There. I got to play with you when I was little, too.', 'Turn your back on the photographer, then look again. Step back and tilt down a little. Include both people and both reflections.'],
+      ],
+      says: { far: 'How can I see you from here?', yellow: 'The one in yellow with the camera.', old: 'That one’s grown up. Look in the water.', part: 'Mind you don’t cut the sleeves off.', turn: 'No peeking. Turn your back and I’ll come over.', half: 'You’ve left the little ones in the water.', one: 'Back up a bit. Leave room for me.', here: 'Here I am. Next to the one in yellow.' },
+    },
     shore: {
       name: 'On the shore', cover: 'Just as far as the shore today, she said.',
       asks: [
@@ -212,5 +258,9 @@ const en = {
 const dots = (x) => (typeof x === 'string' ? x.replace(/…/g, '...') : typeof x === 'function' ? x : Array.isArray(x) ? x.map(dots) : Object.fromEntries(Object.entries(x).map(([k, v]) => [k, dots(v)])));
 export const TALE = { zh, en: dots(en) };
 export const tale = () => TALE[lang.id];
+export function pageText(level) {
+  const page = tale().pages[level.id], reply = page.replies?.[level.answer];
+  return reply ? { ...page, asks: [reply, ...page.asks.slice(1)] } : page;
+}
 /** puts the names of things into a line */
 export const words = (line, w) => (w ? line.replace(/\{(\w)\}/g, (_, k) => w[k] ?? '') : line);

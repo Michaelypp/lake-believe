@@ -2,7 +2,7 @@
 // keeps what looks useful, walks towards things, and when two things should meet it takes a few steps and sees
 // whether that made it better or worse. Where this one gets stuck, people do too.
 //   node tools/sim/casual.mjs [place or 1-12] [--runs 10] [--phone] [--log]
-//   node tools/sim/casual.mjs [page or 1-9] --story …
+//   node tools/sim/casual.mjs [page or 1-11] --story …
 import { LEVELS, levelFor, levelIndex } from '../../src/core/levels.js';
 import { STORY, pageFor, pageIndex } from '../../src/core/story.js';
 import { SEAT, wrap } from '../../src/core/walk.js';

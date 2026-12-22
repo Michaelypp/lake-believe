@@ -268,17 +268,40 @@ export class Walker {
   }
 
   /** a print: the whole picture, and a small one cut around what matters */
-  develop(cv, who = []) {
+  develop(cv, who = [], ask) {
     const W = cv.width, H = cv.height, ar = 1.24, px = (o) => [(o.x0 * 0.5 + 0.5) * W, (0.5 - (o.e ?? 1) * 0.5) * H, (o.x1 * 0.5 + 0.5) * W, (0.5 - (o.b ?? -1) * 0.5) * H];
     let b = [W * 0.08, H * 0.08, W * 0.92, H * 0.92];
-    if (who.length) { b = [1e9, 1e9, -1e9, -1e9]; for (const o of who) { const q = px(this.level.asks.some((a) => a.is === 'mirror' || a.is === 'both') && o.m0 !== undefined ? { ...o, b: Math.min(o.b, o.m0), e: Math.max(Math.min(o.e, 1), o.m1) } : o); b = [Math.min(b[0], q[0]), Math.min(b[1], q[1]), Math.max(b[2], q[2]), Math.max(b[3], q[3])]; } }
+    if (who.length) {
+      b = [W, H, 0, 0];
+      const both = ask ? ['both', 'portrait', 'hook'].includes(ask.is) : this.level.asks.some((a) => a.is === 'mirror' || a.is === 'both');
+      for (const o of who) {
+        const wet = ask?.is === 'mirror' || (ask?.is === 'hook' && o.kind === ask.a);
+        const q = px(wet ? { ...o, b: o.m0, e: o.m1 } : both && o.m0 !== undefined ? { ...o, b: Math.min(o.b, o.m0), e: Math.max(o.e, o.m1) } : o);
+        b = [Math.min(b[0], q[0]), Math.min(b[1], q[1]), Math.max(b[2], q[2]), Math.max(b[3], q[3])];
+      }
+    }
     b = [clamp(b[0], 0, W), clamp(b[1], 0, H), clamp(b[2], 0, W), clamp(b[3], 0, H)];
     let w = Math.max((b[2] - b[0]) * 1.32, W * 0.3), h = Math.max((b[3] - b[1]) * 1.3, w / ar);
     w = Math.min(W, Math.max(w, h * ar)); h = Math.min(H, w / ar); w = h * ar;
-    const x = clamp((b[0] + b[2]) / 2 - w / 2, 0, W - w), y = clamp((b[1] + b[3]) / 2 - h / 2, 0, H - h), c = document.createElement('canvas');
-    c.width = 372; c.height = 300;
-    c.getContext('2d').drawImage(cv, x, y, w, h, 0, 0, c.width, c.height);
-    return { url: cv.toDataURL('image/jpeg', 0.88), thumb: c.toDataURL('image/jpeg', 0.82), w: W, h: H, crop: [x, y, w, h] };
+    // On an upright phone, a whole person can be taller than the paper.
+    // Keep the complete subject and give the print a paper margin instead.
+    if (ask) {
+      h = Math.min(H, Math.max(h, (b[3] - b[1]) * 1.08));
+      w = Math.min(W, Math.max(w, (b[2] - b[0]) * 1.08));
+    }
+    const x = clamp((b[0] + b[2]) / 2 - w / 2, 0, W - w), y = clamp((b[1] + b[3]) / 2 - h / 2, 0, H - h);
+    const crop = [x, y, w, h];
+    return { url: cv.toDataURL('image/jpeg', 0.88), thumb: this.print(cv, crop, 372, 300, 0.82), w: W, h: H, crop };
+  }
+
+  print(cv, crop, width, height, quality) {
+    const c = document.createElement('canvas'), scale = Math.min(width / crop[2], height / crop[3]);
+    const w = crop[2] * scale, h = crop[3] * scale;
+    c.width = width; c.height = height;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#f8f7f4'; ctx.fillRect(0, 0, width, height);
+    ctx.drawImage(cv, ...crop, (width - w) / 2, (height - h) / 2, w, h);
+    return c.toDataURL('image/jpeg', quality);
   }
 
   /* the way out ------------------------------------------------------------------------------------ */

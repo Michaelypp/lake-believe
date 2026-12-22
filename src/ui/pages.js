@@ -57,8 +57,11 @@ export function ending(r) {
 /** the whole album, one page under the other */
 export function book(r) {
   const g = this.g, t = tale(), u = T().ui, D = save.story.done;
+  // An older album can already have its ending, with the two new pages still empty.
+  const missing = STORY.findIndex((l) => (l.id === 'letter' || l.id === 'portrait') && !D[l.id]);
+  const resume = !r && missing >= 0 && el('div.row', el('button.btn.main', { onclick: () => g.story.page(missing) }, t.goOn(missing + 1, t.pages[STORY[missing].id].name)));
   const leaf = (L, i) => { const d = D[L.id], P = t.pages[L.id]; return el('section', el('header', el('b', { text: i + 1 }), el('h3.hand', { text: P.name })), el('div.leaf3', L.asks.map((a, k) => glued(d?.pics[k], d?.lines[k], () => {}, 0)))); };
-  const s = this.hud.screen(el('div.screen.placeend.book.whole', el('div.wrap', el('h2.hand', { text: t.album }), STORY.map(leaf),
+  const s = this.hud.screen(el('div.screen.placeend.book.whole', el('div.wrap', el('h2.hand', { text: t.album }), resume, STORY.map(leaf),
     el('footer', el('p.hand', { text: save.story.both ? t.both : t.alone }), el('p.hand.end', { text: t.end }), el('p.credit', { text: u.credit }),
       el('div.row', el('button.btn.main', { onclick: async () => { const c = await drawBook(g.address()), k = await saveCanvas(c, 'lake-believe-album.jpg'); this.hud.toast(k === 'no' ? u.cantSave : u.saved); } }, t.saveAll), el('button.btn', { onclick: () => g.toTitle() }, u.quit))))));
   if (r) g.sound.play('swish', { gain: 0.2 });

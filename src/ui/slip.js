@@ -46,6 +46,14 @@ function riddle(q, I, sun) {
   if (q.is === 'hook') return [I('angler', 'blue', 44, 30, 90), I('moon', 'yellow', 87, 4, 26, { flip: true })];
   if (q.is === 'size') return q.a === 'soldier' ? [I('soldier', 'blue', 72, 34, 16), I('cat', 'yellow', 34, 4, 62)] : q.b === 'cat' ? [I('kid', 'yellow', 30, 8, 48), I('cat', 'yellow', 70, 8, 48)] : [I('granny', 'blue', 28, 8, 40), I('kid', 'yellow', 68, 2, 66)];
   if (q.is === 'face') return [I('grandpa', 'white', 50, -22, 92), I('fullmoon', 'yellow', 50, 48, 46, { z: 3 })];
+  if (q.is === 'framed') return [
+    ...(q.also ? [I(q.a, 'blue', 61, 22, 31), I(q.also, 'red', 39, 22, 26)] : [I(q.a, q.ink, 50, 21, 43)]),
+    I('frame', 'red', 50, 2, 80, { z: 2 }),
+  ];
+  if (q.is === 'sun' && q.through) return [sun(50, 25, 31), I('frame', 'red', 50, 2, 80, { z: 2 })];
+  if (q.is === 'shown' && q.kind === 'photographer') return I('photographer', 'yellow', 50, 0, 72);
+  if (q.is === 'mirror' && q.kind === 'photographer') return [I('kid', 'yellow', 50, 6, 68, { flip: true }), el('i.waves')];
+  if (q.is === 'portrait') return [I('granny', 'blue', 30, 44, 39), I('photographer', 'yellow', 70, 44, 43), I('girl', 'red', 30, 9, 35, { flip: true }), I('kid', 'yellow', 70, 5, 39, { flip: true })];
   if (q.is === 'sun') return [I('wick', 'white', 50, -4, 66), sun(50, 52, 30)];
   if (q.is === 'with') return [I('boat', 'yellow', 50, 4, 84, { z: 3 }), I('sewing', 'blue', 22, 34, 32), I('hen', 'white', 50, 36, 30), I('radio', 'red', 79, 34, 30)];
   if (q.is === 'each') return [0, 1, 2, 3].flatMap((i) => [I('chair', 'red', 15 + i * 23.5, 34, 27), I('rabbit', ['white', 'yellow', 'blue', 'red'][i], 15 + i * 23.5, 6, 24, { z: 2 })]);
@@ -165,7 +173,7 @@ export class WalkHud {
       const o = who[i];
       m.classList.toggle('on', !!o);
       if (!o) return;
-      const wet = ready.some((r) => r.ask.is === 'mirror'), lo = wet ? o.m0 : o.b, hi = wet ? o.m1 : o.e, x0 = clamp(o.x0, -0.99, 0.99), x1 = clamp(o.x1, -0.99, 0.99), b = clamp(lo, -0.99, 0.99), e = clamp(hi, -0.99, 0.99);
+      const wet = ready.some((r) => r.ask.is === 'mirror'), both = ready.some((r) => r.ask.is === 'portrait'), lo = wet || both ? o.m0 : o.b, hi = wet ? o.m1 : o.e, x0 = clamp(o.x0, -0.99, 0.99), x1 = clamp(o.x1, -0.99, 0.99), b = clamp(lo, -0.99, 0.99), e = clamp(hi, -0.99, 0.99);
       Object.assign(m.style, { left: `${(x0 * 0.5 + 0.5) * 100}%`, width: `${(x1 - x0) * 50}%`, top: `${(0.5 - e * 0.5) * 100}%`, height: `${(e - b) * 50}%` });
     });
   }

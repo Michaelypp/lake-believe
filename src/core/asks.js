@@ -95,12 +95,16 @@ export const ASKS = {
       for (const b of some(v, { kind: q.b || 'frame' })) {
         const h = S.hole(v.cam, b.t);
         if (!h || b.in < 0.6) continue;
-        const a = toys(v).find((o) => is(o, { kind: q.a, color: q.color }) && o.d > b.d + 0.6 && o.open > 0.6 && o.x0 > h.x0 - o.w * 0.12 && o.x1 < h.x1 + o.w * 0.12 && o.e < h.e + o.h * 0.1 && o.b > h.b - o.h * 0.3 && o.h > (h.e - h.b) / 2 * (q.fill || 0.36));
-        if (a) return [a, b];
+        const inside = (kind) => toys(v).find((o) => is(o, { kind, color: q.color }) && o.d > b.d + 0.6 && o.open > 0.6 && o.x0 > h.x0 - o.w * 0.12 && o.x1 < h.x1 + o.w * 0.12 && o.e < h.e + o.h * 0.1 && o.b > h.b - o.h * 0.3 && o.h > (h.e - h.b) / 2 * (q.fill || 0.36));
+        const a = inside(q.a);
+        if (!a) continue;
+        if (!q.also) return [a, b];
+        const other = inside(q.also);
+        if (other && whole(a) && whole(other)) return [a, other, b];
       }
       return null;
     },
-    wants: (q) => [{ kind: q.a, color: q.color }],
+    wants: (q) => q.also ? [{ kind: q.a }, { kind: q.also }] : [{ kind: q.a, color: q.color }],
   },
   /** colours or kinds in this order; with nothing in between, unless it's loose */
   row: {
@@ -162,6 +166,14 @@ export const ASKS = {
   both: {
     test(q, v) { const a = toys(v).find((o) => is(o, q) && o.in > (q.ease || 0.97) && o.mirror > (q.ease || 0.97) && free(o, v) > 0.7 && wet(o, v) > 0.6 && Math.max(o.h, o.w) > (q.size || 0.13)); return a ? [a] : null; },
     wants: (q) => [{ kind: q.kind }],
+  },
+  /** Two people on the shore and the two children the water remembers. */
+  portrait: {
+    test(q, v) {
+      const pair = q.of.map((kind) => v.find((o) => o.kind === kind && o.t.twin && whole(o, 0.9)
+        && o.mirror > 0.88 && wet(o, v) > 0.65 && o.h > 0.10));
+      return pair.every(Boolean) ? pair : null;
+    },
   },
   /** as big as each other, by standing in the right place */
   even: {

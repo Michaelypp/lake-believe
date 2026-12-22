@@ -1,4 +1,4 @@
-// Nine pages of an album. Somebody's grandmother is starting to forget; she says everything is still in the lake.
+// Somebody's grandmother is starting to forget. She says everything is still in the lake.
 // Every photograph is asked for in one of her sentences, and there is one way (or a few) to make it come true.
 // The places work like those in levels.js; what is new:
 //   after    what happens once a photograph is taken, by its number
@@ -18,6 +18,12 @@ const on = (b, not) => (v, S) => { const r = ASKS.on.test({ is: 'on', b }, v, S)
 const mask = (b, kind) => try_('face', { a: kind, b });
 
 const CAT = { cat: 'yellow', moon: 'yellow', fullmoon: 'yellow', ghost: 'white', hen: 'white', kid: 'yellow' };      // it's always the same cat
+
+// What went on the envelope depends on the photograph taken in the fog.
+export const LETTER = {
+  home: ['house', 'red', 0.77], boat: ['boat', 'yellow', 1.18],
+  helmet: ['helmet', 'white', 1.7], moon: ['moon', 'yellow', 0.78],
+};
 
 export const STORY = [
   {
@@ -139,6 +145,40 @@ export const STORY = [
     },
   },
   {
+    id: 'letter', sky: ['sat', 0.84, 0.86, 0], clear: true, start: [0, 3.8, 0], radius: 13, tint: CAT, lift: { moon: 0.76 },
+    props: [['frame', 0, 0, { color: 'red', s: 1.12 }], ['tree', -7, -7, { color: 'white' }], ['tree', 8, 8, { color: 'red' }]],
+    spots: [[-0.86, 6.4, { first: ['boy', 'blue'], turn: 172, still: true }], [0.86, 6.4, { first: ['girl', 'red'], turn: 188, still: true }], [-6.4, 2.4], [7.2, -2.4]],
+    pool: ['cat', 'thermos', 'radio', 'hen', 'clock'],
+    asks: [{ is: 'framed', a: 'house', b: 'frame', fill: 0.12 }, { is: 'framed', a: 'boy', also: 'girl', b: 'frame', fill: 0.18 }, { is: 'sun', b: 'frame', through: true }],
+    says: {
+      0: [['apart', (v, S) => see(v, 'frame') && see(v, S.asks[0].a)], ['bare', (v) => see(v, 'frame')], ['frame', () => true]],
+      1: [['almost', (v) => see(v, 'frame') && see(v, 'boy') && see(v, 'girl')], ['pair', (v) => see(v, 'boy') || see(v, 'girl')], ['back', () => true]],
+      2: [['near', (v, S) => see(v, 'frame') && Math.abs(S.sunAt(v.cam)?.X) < 1], ['stamp', () => true]],
+    },
+  },
+  {
+    id: 'portrait', sky: ['fri', 0.46, 0.77, -32], start: [0, 6.6, 0], radius: 13, glass: 0.7, tint: CAT,
+    props: [['photographer', 0.95, -1.6, { color: 'yellow', turn: -8, twin: 'kid' }], ['chair', -4.6, -2.8, { color: 'red', turn: 28 }], ['house', 7.6, -7.6, { color: 'red', turn: -30 }], ['tree', -8.6, -8.4, { color: 'red' }]],
+    spots: [[-6.6, 3.6], [6.2, 4.6], [3.4, 9.6], [-4.2, 8.6]],
+    pool: ['cat', 'cake', 'lamp', 'clock', 'radio', 'hen'],
+    asks: [{ is: 'shown', kind: 'photographer', size: 0.32 }, { is: 'mirror', kind: 'photographer', prop: true, far: 5 }, { is: 'portrait', of: ['granny', 'photographer'] }],
+    // She steps in only once both places are out of sight. Never move the player.
+    tide(S) {
+      if (!S.asks[1].done || S.joined || S.asks[2].done) return;
+      const here = { x: -0.95, z: -1.6 };
+      const photographer = S.props.find((p) => p.kind === 'photographer');
+      if (!S.away(here) || !S.away(photographer) || Math.hypot(S.x - here.x, S.z - here.z) < 1.6) return;
+      S.joined = S.put(['granny', here.x, here.z, { color: 'blue', turn: 8, twin: 'girl' }]);
+      S.props.push(S.joined);
+      S.events.push({ type: 'join', t: S.joined });
+    },
+    says: {
+      0: [['far', (v) => see(v, 'photographer')], ['yellow', () => true]],
+      1: [['old', (v) => see(v, 'photographer', 0.38)], ['part', () => true]],
+      2: [['turn', (v, S) => !S.joined], ['half', (v) => see(v, 'granny') && see(v, 'photographer')], ['one', (v) => see(v, 'granny') || see(v, 'photographer')], ['here', () => true]],
+    },
+  },
+  {
     id: 'shore', sky: ['sat', 0.80, 1.02, 14], start: [0, 5.4, 0], radius: 12, tint: CAT, quiet: true, door: 'red', gentle: true,
     props: [['chair', 0, -1.2, { color: 'red', turn: 28 }]],
     spots: [[0, -1.2, { first: ['sitter', 'blue'], turn: 28, still: true }], [-1.7, -0.7, { first: ['cat', 'yellow'], turn: 24, still: true }]],
@@ -161,8 +201,14 @@ export const pageIndex = (id) => STORY.findIndex((l) => l.id === id);
 export const PHOTOS = STORY.reduce((n, l) => n + l.asks.length, 0);
 
 /** a page, with what the family carried out of the village standing about on the last ones */
-export function pageFor(i, { kept = null } = {}) {
+export function pageFor(i, { kept = null, answer = null } = {}) {
   const L = STORY[i], out = { ...L, story: true, steps: true, page: i, scale: { cat: 0.8, ...L.scale } };
+  if (L.id === 'letter') {
+    out.answer = Object.hasOwn(LETTER, answer) ? answer : 'home';
+    const [kind, color, s] = LETTER[out.answer];
+    out.spots = [...L.spots, [2.1, -5.6, { first: [kind, color], turn: 0, s, still: true }]];
+    out.asks = [{ ...L.asks[0], a: kind, ink: color }, ...L.asks.slice(1)];
+  }
   if (L.kept && kept) out.spots = [...L.spots, ...kept.filter(([kind]) => kind !== 'cat').map(([kind, color], k) => [...L.kept[k], { first: [kind, color], still: true }])];
   return out;
 }

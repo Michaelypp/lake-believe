@@ -1,7 +1,7 @@
 // A test player for the twelve places. It turns and walks at human speed, only uses what it has seen, and decides
 // the way people do: is there somewhere to stand from which this would work? If not, hold on to what helps and look away.
 //   node tools/sim/onfoot.mjs [place or 1-12] [--runs 20] [--phone] [--log]
-//   node tools/sim/onfoot.mjs [page or 1-9] --story …     the album instead of the twelve places
+//   node tools/sim/onfoot.mjs [page or 1-11] --story …     the album instead of the twelve places
 import { LEVELS, levelFor, levelIndex } from '../../src/core/levels.js';
 import { ASKS } from '../../src/core/asks.js';
 import { Walk, wrap, fovFor } from '../../src/core/walk.js';

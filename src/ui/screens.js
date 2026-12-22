@@ -15,7 +15,7 @@ import { drawSlip, drawPair, drawRoll } from '../album.js';
 import * as pages from './pages.js';
 import * as sayings from './sayings.js';
 import { wordsNow, phrase } from './words.js';
-import { tale } from './tale.js';
+import { tale, pageText } from './tale.js';
 import { STORY } from '../core/story.js';
 
 const icon = (html) => el('span', { html });
@@ -126,7 +126,7 @@ export class Screens {
       return el(`button.shotframe${open ? '' : '.shut'}`, { disabled: !open, title: open ? P[1] : u.lockedPlace, onclick: () => { close(); g.walk.enter(i); } },
         el('div.pic', d?.pic ? el('img', { src: d.pic, alt: '' }) : open ? sketch(g, L.asks[L.asks.length - 1]) : null), el('b', { text: i + 1 }), el('span', { text: open ? P[0] : '' }), d && el('i', { 'aria-label': `${d.stars} ${u.stars}` }, [0, 1, 2].map((k) => el(`em${k < d.stars ? '.on' : ''}`, { html: UI_ICON.star }))));
     });
-    const tl = tale(), st = save.story, album = STORY.map((L, i) => { const d = st.done[L.id], open = d || (st.told && i <= st.at), pic = d?.pics.find(Boolean);
+    const tl = tale(), st = save.story, album = STORY.map((L, i) => { const d = st.done[L.id], open = d || st.through || (st.told && i <= st.at), pic = d?.pics.find(Boolean);
       return el(`button.shotframe.leafy${open ? '' : '.shut'}`, { disabled: !open, title: open ? tl.pages[L.id].cover : u.lockedPlace, onclick: () => { close(); g.story.page(i); } }, el('div.pic', d?.pics[L.asks.length - 1] || pic ? el('img', { src: d.pics[L.asks.length - 1] || pic, alt: '' }) : null), el('b', { text: i + 1 }), el('span', { text: open ? tl.pages[L.id].name : '' })); });
     close = this.sheet(el('div.panel.rollsheet', el('header', el('div', el('h2', { text: u.roll })), el('button.x', { html: UI_ICON.close, 'aria-label': u.close, onclick: () => close() })), el('div.scroll', el('h3', { text: tl.album }), el('p.sub', { text: tl.albumSub }), el('div.filmroll.leaves', album), st.through && el('div', { style: { margin: '14px 0 4px' } }, el('button.btn.light', { onclick: () => { close(); g.openBook(); } }, tl.look)), el('h3', { text: tl.lists }), el('p.sub', { text: tl.listsSub }), el('div.filmroll', frames), LEVELS.every((l) => W.done[l.id]) && el('div', { style: { marginTop: '18px' } }, el('button.btn.light', { onclick: () => this.keepRoll() }, u.saveRoll)))));
   }
@@ -248,7 +248,7 @@ export class Screens {
 
   settings(inGame, news) {
     const g = this.g, u = T().ui, S = save.set, w = inGame && g.walker, foot = w && w.sim && !w.level.free, copy = foot && w.level.same, told = foot && w.level.story, says = foot && w.level.saying, P = foot && !copy && !told && !says && T().places[w.level.id], open = told && w.sim.asks.find((a) => !a.done);
-    const hints = told ? (open && w.lines[open.i] && w.since > 45 ? [[w.lines[open.i], tale().pages[w.level.id].asks[open.i][2]]] : []) : says ? [[phrase(says), w.secs > 12 ? wordsNow()[says][2] : wordsNow().other]] : copy ? u.sameHelp.map((h) => [null, h]) : foot ? w.sim.asks.filter((a) => !a.done && w.sim.live(a)).map((a) => [P[2][a.i], P[3][a.i]]) : [];
+    const hints = told ? (open && w.lines[open.i] && w.since > 45 ? [[w.lines[open.i], pageText(w.level).asks[open.i][2]]] : []) : says ? [[phrase(says), w.secs > 12 ? wordsNow()[says][2] : wordsNow().other]] : copy ? u.sameHelp.map((h) => [null, h]) : foot ? w.sim.asks.filter((a) => !a.done && w.sim.live(a)).map((a) => [P[2][a.i], P[3][a.i]]) : [];
     let close = () => {}, sure = false, leaving = false;                 // however the sheet is closed, the game goes on
     const pair = (label, key, opts, on) => { const box = el('div.opts'); const paint = () => fill(box, opts.map(([v, name]) => el('button', { 'aria-pressed': String((key === 'lang' ? lang.id : S[key]) === v), onclick: () => { S[key] = v; keep(); on?.(v); paint(); g.sound.play('wood', { gain: 0.35 }); } }, name))); paint(); return el('div.set', label, box); };
     const onoff = [[true, u.on], [false, u.off]];

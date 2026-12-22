@@ -69,7 +69,7 @@ export async function drawBook(foot) {
   for (const [i, L] of STORY.entries()) {
     const d = D[L.id], y = top + i * row, ims = await Promise.all((d?.pics || []).map(load)), n = L.asks.length;
     x.textAlign = 'left'; x.textBaseline = 'alphabetic'; x.fillStyle = '#ffcb2b'; x.font = `900 27px ${ROUND}`; x.fillText(String(i + 1), 48, y);
-    x.fillStyle = INK; x.font = `500 34px ${HAND}`; x.fillText(t.pages[L.id].name, 78, y + 1);
+    x.fillStyle = INK; x.font = `500 34px ${HAND}`; x.fillText(t.pages[L.id].name, i >= 9 ? 96 : 78, y + 1);
     for (let k = 0; k < n; k++) print(x, ims[k], caption(d, k), n > 2 ? 200 + k * 340 : 370 + k * 340, y + 30, 296, 239, { rot: [0.006, -0.008, 0.007][k], size: 24, gap: 14 });
   }
   const y = top + row * STORY.length;

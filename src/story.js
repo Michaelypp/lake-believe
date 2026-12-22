@@ -1,4 +1,4 @@
-// The album: nine pages on foot, asked for in somebody's own words. She has something to say about every picture.
+// The album, asked for in somebody's own words. She has something to say about every picture.
 import { Walker } from './walker.js';
 import { STORY, PHOTOS, pageFor } from './core/story.js';
 import { MESH_INFO } from './gfx/meshes.js';
@@ -6,7 +6,7 @@ import { skyAt } from './gfx/sky.js';
 import { clamp, damp, lerp, smooth } from './gfx/math.js';
 import { LIN } from './stage.js';
 import { T, lang } from './ui/i18n.js';
-import { tale, words } from './ui/tale.js';
+import { tale, pageText, words } from './ui/tale.js';
 import { save, keep } from './save.js';
 
 const FIRST = STORY.map((_, i) => STORY.slice(0, i).reduce((n, l) => n + l.asks.length, 0));      // the number of a page's first photograph
@@ -23,7 +23,7 @@ export class Story extends Walker {
     g.look.on = false; g.look.unlock();
     await g.shut();
     if (k !== g.token) return;
-    this.i = i; this.world = { level: i }; this.level = pageFor(i, { kept: save.story.kept });
+    this.i = i; this.world = { level: i }; this.level = pageFor(i, save.story);
     this.build();
     g.state = 'card';
     g.screens.page(this, () => { if (g.state === 'card' && k === g.token) this.begin(); });
@@ -35,7 +35,7 @@ export class Story extends Walker {
     if (L.rain) { Object.assign(g.fx, { rain: 1, wash: 0.22, gray: 0.55 }); g.sound.setMood('rain'); g.sound.bed('rain', 0.12); }
     if (L.war) { g.sound.setMood('sun'); g.sound.bed('gale', 0.07); }
     if (L.id === 'names') g.sound.setMood('thu');
-    this.lines = L.asks.map((_, k) => tale().pages[L.id].asks[k][0]); this.since = 0; this.voice = ''; this.lastWord = ''; this.gone = false; this.dusk = 0; this.flare = 0; this.sung = 0; this.wait = 0; this.warm = false; this.rumble = 6; this.next = null;
+    this.lines = pageText(L).asks.map(([line]) => line); this.since = 0; this.voice = ''; this.lastWord = ''; this.gone = false; this.dusk = 0; this.flare = 0; this.sung = 0; this.wait = 0; this.warm = false; this.rumble = 6; this.next = null;
   }
   begin() {
     super.begin();
@@ -82,7 +82,7 @@ export class Story extends Walker {
   helpOut(dt) {
     this.idle = (this.idle || 0) + dt;
     if (this.idle < CLEAR + 8 || this.g.sayUntil > this.g.clock || this.talk) return;
-    const S = this.sim, a = S.asks.find((q) => !q.done), P = tale().pages[this.level.id];
+    const S = this.sim, a = S.asks.find((q) => !q.done), P = pageText(this.level);
     if (!a) return;
     this.say(P.asks[a.i][2], 6.5);
     this.helped = (this.helped || 0) + 1; this.idle = CLEAR - 14;
@@ -95,6 +95,7 @@ export class Story extends Walker {
       if (f.kind === 'sitter') { this.gone = true; g.sound.quiet?.(0); g.sound.play('drip', { gain: 0.14, wet: 0.9 }); }
       return;
     }
+    if (e.type === 'join') { st.ripple(t.x, t.z, 1); g.sound.play('plop', { gain: 0.25, wet: 0.8 }); return; }
     if (e.type === 'grow') { g.sound.play('swish', { gain: 0.12, rate: 1.5, wet: 0.6 }); return; }
     if (e.type === 'again') { this.speak(tale().think, 3); return; }
     if (e.type === 'open') { g.sound.play('shimmer', { gain: 0.2, wet: 0.7 }); return; }
@@ -129,7 +130,7 @@ export class Story extends Walker {
     g.sound.play('shutter', { gain: 0.8, wet: 0.15 }); g.lens.dim = 0;
     if (g.sound.sfxOn && g.look.touch) navigator.vibrate?.(S.ready().length ? [14, 60, 22] : 14);
     const v = S.frame(), a = S.asks.find((q) => !q.done), ready = S.ready(v), line = ready.length ? '' : S.hush > S.time ? null : this.remark(v, a);
-    const canvas = this.capture(), shot = S.shoot(), photo = { ...this.develop(canvas, ready.flatMap((r) => r.who)), words: '' };
+    const canvas = this.capture(), shot = S.shoot(), photo = { ...this.develop(canvas, ready.flatMap((r) => r.who), ready[0]?.ask), words: '' };
     this.last = photo;
     setTimeout(() => { g.lens.flash = 0.55; g.sound.play('wind', { gain: 0.35 }); }, 90);
     for (const o of shot.list) if (!o.prop) g.stage.view(o.t).bounce = Math.max(g.stage.view(o.t).bounce, 0.7);
@@ -139,7 +140,7 @@ export class Story extends Walker {
 
   /** this is the one she meant */
   got(a, photo) {
-    const g = this.g, S = this.sim, L = this.level, P = tale().pages[L.id], who = S.asks[a.i].who || [];
+    const g = this.g, S = this.sim, L = this.level, P = pageText(L), who = S.asks[a.i].who || [];
     let after = P.asks[a.i][1], w = null;
     if (L.id === 'water' && a.i === 0) { w = { a: S.kept[0][0], b: S.kept[1][0], c: S.kept[2][0] }; save.story.kept = S.kept; if (S.kept.some((k) => k[0] === 'cat')) this.lines[1] = P.cat; }
     if (L.id === 'names' && a.i === 0) w = { a: who[0].kind, b: who[1].kind };
@@ -163,7 +164,7 @@ export class Story extends Walker {
     if (L.id === 'shore' && !S.asks[1].done) this.next.at += 0.6;
   }
   /** another language, in the middle of a page */
-  translate() { const S = this.sim, P = tale().pages[this.level.id]; this.lines = this.lines.map((_, i) => (this.level.id === 'water' && i === 1 && S.kept?.some((k) => k[0] === 'cat') ? P.cat : P.asks[i][0])); const a = S.asks.find((q) => !q.done); if (a && !this.next) this.hud.riddle(this.lines[a.i], a); this.hud.speak(''); }
+  translate() { const S = this.sim, P = pageText(this.level); this.lines = this.lines.map((_, i) => (this.level.id === 'water' && i === 1 && S.kept?.some((k) => k[0] === 'cat') ? P.cat : P.asks[i][0])); const a = S.asks.find((q) => !q.done); if (a && !this.next) this.hud.riddle(this.lines[a.i], a); this.hud.speak(''); }
   /** she can't remember this one */
   pass() { const S = this.sim, a = S?.skip(); if (!a) return; this.photos[a.i] = null; this.hud.done(a.i, null); this.speak(tale().skipped, 3); this.moveOn(1.6); }
 
@@ -187,11 +188,9 @@ export class Story extends Walker {
   }
   /** as it goes into the album: smaller, or a visit would fill the browser's memory */
   small(p) { return p.keep || p.thumb; }
-  develop(cv, who = []) {
-    const p = super.develop(cv, who), [x, y, w, h] = p.crop, c = document.createElement('canvas');
-    c.width = 496; c.height = 400;
-    c.getContext('2d').drawImage(cv, x, y, w, h, 0, 0, c.width, c.height);
-    p.keep = c.toDataURL('image/jpeg', 0.8);
+  develop(cv, who, ask) {
+    const p = super.develop(cv, who, ask);
+    p.keep = this.print(cv, p.crop, 496, 400, 0.8);
     return p;
   }
 
@@ -202,7 +201,7 @@ export class Story extends Walker {
       const m = out.find((q) => q.of === p);
       if (!m) continue;
       m.only = 'world';
-      out.push({ ...m, mesh: g.R.meshes[p.twin], scale: S.size(p.twin), color: LIN.red, only: 'mirror', base: 0 });
+      out.push({ ...m, mesh: g.R.meshes[p.twin], scale: S.size(p.twin), color: p.twin === 'kid' ? LIN.yellow : LIN.red, only: 'mirror', base: 0 });
     }
     return out;
   }

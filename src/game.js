@@ -91,7 +91,7 @@ export class Game {
     if (decode(h)) { this.openPhoto(); return true; }
     const go = (f) => { this.clearHash(); if (this.state === 'boot') this.state = 'title'; f(); return true; };
     if (place && LEVELS[place[1] - 1]) return go(() => this.walk.enter(place[1] - 1));
-    const page = /^#page-(\d)$/.exec(h);
+    const page = /^#page-(\d+)$/.exec(h);
     if (page && STORY[page[1] - 1]) return go(() => this.story.page(page[1] - 1));
     if (same) return go(() => this.walk.same(same, { code: h.slice(1) }));
     const riddle = unpackSaying(h), say = /^#say(?:-([a-z]+))?$/.exec(h);

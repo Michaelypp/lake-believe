@@ -1,13 +1,13 @@
-// The album: nine pages, their words, and whether every photograph she asks for can be taken.
+// The album, its words, and whether every photograph she asks for can be taken.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Walk, TALL, SEAT, HEAD, HOOK, AGES } from '../src/core/walk.js';
-import { STORY, PHOTOS, pageFor, pageIndex } from '../src/core/story.js';
+import { STORY, PHOTOS, LETTER, pageFor, pageIndex } from '../src/core/story.js';
 import { ASKS } from '../src/core/asks.js';
 import { Rng } from '../src/core/rng.js';
 import { MESH_INFO } from '../src/gfx/meshes.js';
 import { T, lang } from '../src/ui/i18n.js';
-import { TALE, tale, words } from '../src/ui/tale.js';
+import { TALE, tale, words, pageText } from '../src/ui/tale.js';
 import { solvePage } from '../tools/sim/pages.mjs';
 import { rate } from '../tools/sim/spots.mjs';
 import { sunOf } from '../tools/sim/solve.mjs';
@@ -19,7 +19,7 @@ const rest = (S, secs, go = {}) => { for (let t = 0; t < secs; t += 1 / 60) S.st
 const look = (S, t) => { S.yaw = Math.atan2(t.x - S.x, S.z - t.z); S.pitch = 0; S.look(1 / 60); };
 
 test('every page has its words in both languages, and a model for everything on it', () => {
-  assert.equal(PHOTOS, 26);
+  assert.equal(PHOTOS, 32);
   for (const id of ['zh', 'en']) {
     lang.id = id;
     const t = tale(), other = TALE[id === 'zh' ? 'en' : 'zh'];
@@ -52,6 +52,51 @@ test('every photograph in the album can be taken, on wide screens and on phones'
   for (const [i, L] of STORY.entries()) for (const [k, a] of L.asks.entries()) for (const shape of [WIDE, PHONE]) for (const answer of a.is === 'answer' ? Object.keys(a.of) : [null]) {
     const r = solvePage(i, k, shape, { seed: 3, answer, enough: 3 });
     assert.ok(r.hits > 2, `${L.id} ${k + 1} ${answer || ''} at ${shape[0]}: ${r.hits}`);
+  }
+});
+
+test('all four answers in the fog can be posted on both sides of the frame', () => {
+  const i = pageIndex('letter');
+  assert.deepEqual(Object.keys(LETTER), Object.keys(STORY[pageIndex('names')].asks[2].of));
+  assert.equal(pageFor(i).answer, 'home');
+  for (const id of ['zh', 'en']) {
+    lang.id = id;
+    const lines = Object.keys(LETTER).map((answer) => pageText(pageFor(i, { answer })).asks[0]);
+    for (const k of [0, 1, 2]) assert.equal(new Set(lines.map((l) => l[k])).size, 4);
+  }
+  lang.id = 'zh';
+  for (const [answer, [kind]] of Object.entries(LETTER)) for (const [aspect, fov] of [WIDE, PHONE]) {
+    const L = pageFor(i, { answer }), S = new Walk(L, { rng: new Rng(8), info: MESH_INFO, aspect, hfov: fov * DEG, sun: sunOf(L) });
+    const take = (x, z, yaw, pitch) => {
+      S.x = x; S.z = z; S.step(1 / 60, { yaw, pitch });
+      return S.shoot().hit[0]?.who.map((o) => o.sun ? 'sun' : o.kind);
+    };
+    assert.deepEqual(take(-1.62, 4.3, 0.36, 0), [kind, 'frame']);
+    assert.equal(take(0, 3.8, Math.PI, 0), undefined, 'the children alone need a frame');
+    assert.deepEqual(take(0, -4.4, Math.PI, 0), ['boy', 'girl', 'frame']);
+    assert.deepEqual(take(0, 3.55, 0, 0.055), ['frame', 'sun']);
+  }
+});
+
+test('Grandma joins off camera just once, and both childhood reflections must fit', () => {
+  for (const shape of [WIDE, PHONE]) {
+    const S = page('portrait', 3, shape), phone = shape === PHONE;
+    S.x = 0.95; S.z = phone ? 0.08 : 2.7;
+    S.step(1 / 60, { pitch: phone ? -0.31 : -0.13 });
+    assert.equal(S.shoot().hit[0]?.i, 0);
+    turn(S, 360); assert.ok(!S.joined);
+    S.z = 2.65; S.step(1 / 60, { pitch: phone ? -1.05 : -0.71 });
+    assert.equal(S.shoot().hit[0]?.i, 1);
+    rest(S, 1); assert.ok(!S.joined, 'looking down is not turning away');
+    turn(S, 180); assert.equal(S.joined?.twin, 'girl');
+    turn(S, 540); assert.equal(S.props.filter((p) => p.kind === 'granny').length, 1);
+    S.x = 0; S.z = phone ? 3.45 : 5.1;
+    S.step(1 / 60, { pitch: phone ? 0.42 : 0.1 });
+    assert.equal(S.ready().length, 0, 'the people without their reflections are not enough');
+    S.step(1 / 60, { pitch: phone ? -0.28 : -0.2 });
+    const shot = S.shoot();
+    assert.ok(shot.all);
+    assert.deepEqual(shot.hit[0].who.map((o) => o.t.twin), ['girl', 'kid']);
   }
 });
 

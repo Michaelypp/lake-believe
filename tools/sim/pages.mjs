@@ -13,14 +13,14 @@ const KEPT = [['elephant', 'blue'], ['phone', 'white'], ['cake', 'red']];
 
 /** fill the places with what a request needs and look for somewhere to stand */
 export function solvePage(i, k, [aspect, fov], { tries = 60000, seed = 1, answer = null, enough = 300 } = {}) {
-  const L = pageFor(i, { kept: KEPT }), rng = new Rng(seed), S = new Walk(L, { rng, info: MESH_INFO, aspect, hfov: fov * DEG, sun: sunOf(L) });
+  const L = pageFor(i, { kept: KEPT, answer }), rng = new Rng(seed), S = new Walk(L, { rng, info: MESH_INFO, aspect, hfov: fov * DEG, sun: sunOf(L) });
   const q = L.asks[k], R = L.radius - 0.3;
   let ask = { ...q, i: k }, hits = 0, best = null, n = 0;
-  if (answer) ask.of = q.of;
   for (let j = 0; j < k; j++) { S.asks[j].done = true; }
   if (i === 3 && k > 0) for (const p of S.props) if (p.sinks) p.sunk = p.sinks;
   if (L.id === 'shore' && k === 1) L.after[0](S);
   if (L.id === 'chair') L.after[0](S);
+  if (q.is === 'portrait') S.step(1 / 60, { yaw: Math.PI });
   if (L.fogs) S.sight = L.fogs[k];
   const set = S.spots.length;
   for (; n < tries; n++) {
@@ -45,7 +45,7 @@ export function solvePage(i, k, [aspect, fov], { tries = 60000, seed = 1, answer
     for (const c of S.actors) if (c.far) { c.x = 0.6; c.z = Math.min(-11, S.z - c.far); }
     if (Math.hypot(S.x, S.z) > R || [...S.all()].some((t) => t.solid && Math.hypot(t.x - S.x, t.z - S.z) < t.solid + 0.33)) continue;
     const who = ASKS[q.is].test(ask, S.frame(), S);
-    if (!who || (answer && who.answer !== answer)) continue;
+    if (!who || (q.is === 'answer' && answer && who.answer !== answer)) continue;
     hits++;
     let mid = who.length ? Math.max(...who.map((o) => Math.hypot(o.X, o.Y))) : 0;
     if (!best || mid < best.mid) for (const [a, b, c] of [[0.05, 0, 0], [-0.05, 0, 0], [0, 0.05, 0], [0, -0.05, 0], [0, 0, 0.05], [0, 0, -0.05]]) { const was = [S.x, S.yaw, S.pitch]; S.x += c; S.yaw += a; S.pitch += b; if (!ASKS[q.is].test(ask, S.frame(), S)) mid += 1; [S.x, S.yaw, S.pitch] = was; }      // a place that leaves some room makes a better example
