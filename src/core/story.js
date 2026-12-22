@@ -1,0 +1,163 @@
+// Nine pages of an album. Somebody's grandmother is starting to forget; she says everything is still in the lake.
+// Every photograph is asked for in one of her sentences, and there is one way (or a few) to make it come true.
+// The places work like those in levels.js; what is new:
+//   after    what happens once a photograph is taken, by its number
+//   says     what she says to pictures that aren't it yet: [name of the line, when]. The first that fits is said
+//   tide     something that goes on by itself
+//   lift, scale   how high things hang here, and how big they are
+import { ASKS } from './asks.js';
+
+/** is this in the picture, more or less? */
+const see = (v, kind, k = 0.5) => v.find((o) => o.kind === kind && o.in > k && o.open > 0.4);
+const toys = (v) => v.filter((o) => !o.prop && o.in > 0.4 && (o.clear ?? o.open) > 0.4);
+const many = (v, kind) => v.filter((o) => o.kind === kind && o.in > 0.14 && o.open > 0.3).length;
+const try_ = (is, q) => (v, S) => ASKS[is].test({ is, ...q }, v, S);
+/** something else sits on it: which kind? */
+const on = (b, not) => (v, S) => { const r = ASKS.on.test({ is: 'on', b }, v, S); return r && r[0].kind !== not && { a: r[0].kind }; };
+/** the wrong thing in front of his face */
+const mask = (b, kind) => try_('face', { a: kind, b });
+
+const CAT = { cat: 'yellow', moon: 'yellow', fullmoon: 'yellow', ghost: 'white', hen: 'white', kid: 'yellow' };      // it's always the same cat
+
+export const STORY = [
+  {
+    id: 'chair', sky: ['mon', 0.12, 0.42, 34], start: [0, 2.4, 0], radius: 11, gentle: true, tint: CAT, lucky: 0.42,
+    props: [['tree', 7.2, -8.4, { color: 'red', s: 0.95 }], ['house', -7.6, -8.2, { color: 'red', turn: 30, s: 0.95 }]],
+    spots: [[0, -1.5, { first: ['chair', 'red'], still: true, turn: 118 }]],
+    /** the lake fills up once you have your first picture */
+    after: { 0: (S) => { for (const [x, z] of [[-3.1, -5.0], [2.9, -5.6], [0.3, -6.8], [-3.8, 4.4], [3.9, 4.0]]) S.addSpot({ x, z, wait: true }); } },
+    pool: [['cat', 1.7], 'lamp', 'thermos', 'cactus', 'radio', 'hen'],
+    asks: [{ is: 'count', kind: 'chair' }, { is: 'count', kind: 'cat' }, { is: 'on', a: 'cat', b: 'chair' }],
+    says: {
+      1: [['nocat', (v) => !toys(v).some((o) => o.kind !== 'chair')], ['notcat', (v) => { const o = toys(v).find((q) => q.kind !== 'chair'); return o && { a: o.kind }; }]],
+      2: [['other', on('chair', 'cat')], ['back', (v, S) => { const c = see(v, 'chair'); return c && see(v, 'cat') && Math.abs(S.facing(v.cam, c.t)) > 0.7; }], ['apart', (v) => see(v, 'chair') && see(v, 'cat')], ['nochair', (v) => see(v, 'cat')], ['empty', (v) => see(v, 'chair')]],
+    },
+  },
+  {
+    id: 'moons', sky: ['thu', 1.10, 1.18, 200], night: true, glass: 0.4, start: [0, 6.4, 0], radius: 14, tint: CAT, lucky: 0.4, lift: { moon: 1.85 }, scale: { moon: 0.85 },
+    props: [['boy', -3.0, 0.2, { color: 'blue', turn: 6 }], ['angler', 2.7, 1.0, { color: 'blue', turn: -4 }], ['house', 8.2, -8.8, { color: 'red', turn: -26, s: 0.95 }], ['tree', -9.4, -7.6, { color: 'blue' }]],
+    spots: [[-1.7, -5.2], [3.6, -6.4], [-6.0, -4.4], [7.2, -3.4], [1.0, -9.6], [-7.8, 3.6], [6.6, 7.0]],
+    pool: [['moon', 2.1], 'candle', 'owl', 'cat', 'streetlamp', 'lamp'],
+    where: { moon: [0, 1, 2, 4, 5] },
+    asks: [{ is: 'both', kind: 'moon' }, { is: 'on', a: 'moon', b: 'boy' }, { is: 'hook', a: 'moon', b: 'angler' }],
+    says: {
+      0: [['half', (v) => { const m = v.find((o) => o.kind === 'moon' && o.in > 0.6); return m && m.mirror < 0.97; }], ['one', (v) => v.some((o) => o.kind === 'moon')]],
+      1: [['other', on('boy', 'moon')], ['almost', (v) => see(v, 'boy') && see(v, 'moon')], ['noboy', (v) => see(v, 'moon')], ['nomoon', (v) => see(v, 'boy')]],
+      2: [['sky', (v) => see(v, 'angler') && v.some((o) => o.kind === 'moon' && o.in > 0.4)], ['bare', (v) => see(v, 'angler')], ['nobody', (v) => v.some((o) => o.kind === 'moon')]],
+    },
+  },
+  {
+    id: 'helmet', sky: ['ash', 0.50, 0.80, -38], start: [0, 5.2, 0], radius: 13, tint: CAT, lucky: 0.4, lift: { moon: -0.20 }, scale: { moon: 0.80 }, war: true,
+    leaver: { kind: 'soldier', color: 'blue', x: 0.6, z: -11, far: 13.5, most: 34 },
+    props: [['chair', -2.7, -0.4, { color: 'red', turn: 118 }], ['plinth', 2.5, 0.9, { color: 'white', s: 0.5, turn: 12 }], ['helmet', 2.5, 0.9, { turn: 20, y: 0.51 }], ['tree', 4.6, -8.2, { color: 'white', s: 0.92 }], ['hat', -7.4, -5.2, { turn: 40 }], ['hat', -5.8, -8.6, { turn: -30 }], ['hat', 8.4, -3.0, { turn: 80 }], ['hat', -9.4, 1.0, { turn: 10 }], ['hat', 9.4, 3.4, { turn: 200 }]],
+    spots: [[-4.6, -5.0], [0.4, -4.4], [-7.4, -1.6], [6.8, -6.0], [-3.6, 6.2], [5.8, 5.6], [-0.8, -8.2]],
+    pool: [['cat', 1.5], ['moon', 1.6], 'lamp', 'hen', 'clock', 'radio'],
+    where: { moon: [0, 1, 4, 6] },
+    asks: [{ is: 'size', a: 'soldier', b: 'cat', hi: 0.86 }, { is: 'on', a: 'moon', b: 'chair' }, { is: 'on', a: 'tree', b: 'helmet' }],
+    says: {
+      0: [['bigger', (v) => see(v, 'soldier') && see(v, 'cat')], ['alone', (v) => see(v, 'soldier')], ['stayed', (v) => see(v, 'cat')]],
+      1: [['other', on('chair', 'moon')], ['back', (v, S) => { const c = see(v, 'chair'); return c && see(v, 'moon') && Math.abs(S.facing(v.cam, c.t)) > 0.7; }], ['almost', (v) => see(v, 'chair') && see(v, 'moon')], ['empty', (v) => see(v, 'chair')], ['nochair', (v) => see(v, 'moon')]],
+      2: [['other2', on('helmet', 'tree')], ['apart', (v) => see(v, 'helmet') && see(v, 'tree', 0.3)], ['bare', (v) => see(v, 'helmet')], ['where', (v) => see(v, 'tree', 0.3)], ['hats', (v) => see(v, 'hat')]],
+    },
+  },
+  {
+    id: 'water', sky: ['mon', 0.24, 0.60, -30], rain: true, glass: 0.34, start: [0, 6.2, 0], radius: 13, tint: CAT, lucky: 0.34,
+    props: [['house', -3.7, -3.0, { color: 'red', turn: 24, sinks: 1.62 }], ['house', 4.4, -5.6, { color: 'blue', turn: -20, s: 0.95, sinks: 1.50 }], ['house', -9.2, -9.4, { color: 'yellow', turn: 40, s: 0.95, sinks: 1.5 }], ['streetlamp', 0.6, -7.2, { color: 'blue', sinks: 1.9 }], ['tree', 9.4, -8.8, { color: 'white', sinks: 1.9 }],
+      ['stairs', 7.0, 2.4, { color: 'white', turn: -40 }], ['boat', 0.2, 1.0, { color: 'yellow', turn: 10, s: 1.15 }]],
+    spots: [[-2.5, 0.6], [2.7, -0.7], [-0.7, -2.8], [-6.6, 0.8], [1.9, -9.6], [-6.8, -7.2], [6.4, 7.0], [-5.6, 6.6], [7.6, -9.6], [-3.6, -9.8]],
+    pool: [['cat', 1.7], 'sewing', 'hen', 'radio', 'thermos', 'clock', ['elephant', 0.7], ['cake', 0.6], 'lamp', ['octopus', 0.5]],
+    where: { cat: [0, 1, 2, 3, 4, 5, 7, 8, 9] },
+    asks: [{ is: 'with', b: 'boat', n: 3 }, { is: 'on', a: 'cat', b: 'house' }, { is: 'mirror', kind: 'stairs', prop: true, size: 0.26 }],
+    after: { 0: (S, who) => { S.water = 1; if (who) S.kept = who.filter((o) => !o.prop).map((o) => [o.kind, o.color]); } },
+    /** the water comes: slowly at first, faster once the boat is full. Houses go down to their roofs */
+    tide(S, dt) { S.rise = (S.rise || 0) + dt; for (const p of S.props) if (p.sinks) { const to = p.sinks * (S.water ? 1 : Math.min(0.36, S.rise / 200)); p.sunk = Math.min(to, (p.sunk || 0) + dt * (S.water ? 0.085 : 0.02)); } },
+    says: {
+      0: [['noboat', (v) => !see(v, 'boat')], ['toomany', (v) => toys(v).length > 3], ['more', (v) => toys(v).length < 3], ['half', () => true]],
+      1: [['other', on('house', 'cat')], ['roof', (v) => see(v, 'cat') && v.some((o) => o.kind === 'house' && o.in > 0.4)], ['low', (v) => see(v, 'cat')], ['nocat', (v) => v.some((o) => o.kind === 'house' && o.in > 0.4)]],
+      2: [['up', (v) => v.some((o) => o.kind === 'stairs' && o.in > 0.2)], ['part', (v) => v.some((o) => o.kind === 'stairs' && o.mirror > 0.1)], ['house', (v) => v.some((o) => o.kind === 'house' && o.in > 0.3)]],
+    },
+  },
+  {
+    id: 'grandpa', sky: ['sat', 0.805, 0.845, 0], start: [2.6, 6.4, -14], radius: 14, tint: CAT, lucky: 0.42, lift: { fullmoon: 1.08, moon: 0.4 }, scale: { moon: 0.72 }, clear: true,
+    props: [['boat', -3.0, 1.0, { color: 'red', turn: 8, s: 1.15 }], ['grandpa', 3.7, -0.8, { color: 'white', turn: -8 }], ['wick', -6.6, 2.6, { color: 'white', s: 1.5 }], ['tree', -10, -7.6, { color: 'blue', s: 1.1 }]],
+    spots: [[-6.8, -5.4], [-2.4, -7.8], [1.3, 1.5], [6.4, 1.7], [2.2, -5.4], [6.9, -3.9], [-9.6, 0.6], [-3.2, 6.4], [7.6, 5.0], [0.8, 10.8]],
+    pool: [['elephant', 1.35], ['fullmoon', 1.5], ['moon', 0.7], 'clock', 'lamp', 'flamingo', 'whale', 'egg', 'octopus', 'snowman'],
+    where: { fullmoon: [2, 3, 4, 5], elephant: [0, 1, 2, 3, 4, 6, 7, 8, 9] },
+    asks: [{ is: 'on', a: 'elephant', b: 'boat' }, { is: 'face', a: 'fullmoon', b: 'grandpa' }, { is: 'sun', b: 'wick', flame: true }],
+    says: {
+      0: [...['flamingo', 'snowman', 'cat', 'whale', 'octopus', 'clock', 'egg', 'lamp', 'moon', 'fullmoon'].map((k) => [`in_${k}`, try_('on', { a: k, b: 'boat' })]), ['almost', (v) => see(v, 'boat') && see(v, 'elephant')], ['empty', (v) => see(v, 'boat')], ['noboat', (v) => see(v, 'elephant')], ['him', (v) => see(v, 'grandpa')]],
+      1: [...['moon', 'clock', 'lamp', 'egg', 'snowman', 'elephant', 'octopus', 'whale'].map((k) => [`as_${k}`, mask('grandpa', k)]), ['face', (v) => see(v, 'grandpa') && see(v, 'fullmoon')], ['dark', (v) => see(v, 'grandpa')], ['nohim', (v) => see(v, 'fullmoon')]],
+      2: [['near', (v, S) => see(v, 'wick') && S.sunAt(v.cam) && Math.abs(S.sunAt(v.cam).X) < 1.1], ['unlit', (v) => see(v, 'wick')], ['sun', (v, S) => { const s = S.sunAt(v.cam); return s && Math.abs(s.X) < 0.9 && Math.abs(s.Y) < 0.9; }]],
+    },
+  },
+  {
+    id: 'dinner', sky: ['fri', 0.10, 0.56, 28], start: [0, 6.6, 0], radius: 13, tint: CAT, breeds: true, most: 9,
+    props: [['table', 0, -2.2, { color: 'red' }], ['chair', -3.5, -1.0, { color: 'red', turn: 118 }], ['chair', -2.0, -3.6, { color: 'red', turn: 70 }], ['chair', 2.0, -3.6, { color: 'red', turn: -14 }], ['chair', 3.5, -1.0, { color: 'red', turn: -62 }], ['house', -8.0, -8.0, { color: 'yellow', turn: 32 }], ['phone', -1.7, 2.5, { color: 'white', turn: 24, s: 0.84 }]],
+    spots: [[1.5, 0.4, { first: ['rabbit', 'white'] }], [-6.8, 3.0], [6.6, -6.2], [-2.8, 8.4]],
+    pool: ['hen', 'cat', 'thermos', 'lamp', 'cake', 'radio'],
+    asks: [{ is: 'each', a: 'rabbit', b: 'chair', least: 3 }, { is: 'last', kind: 'rabbit' }, { is: 'on', a: 'rabbit', b: 'phone' }],
+    after: {
+      /** they are all there. From now on there is one less each time */
+      0: (S, who) => { S.grown = true; S.phase = 'leave'; const at = new Set((who || []).map((o) => o.t)), all = S.spots.filter((s) => s.t?.kind === 'rabbit'); let n = 0; for (const s of all) if (!at.has(s.t) && (who || ++n > 4)) { if (s.t.visible) s.fate = 'vanish'; else { s.t = null; s.empty = true; } } S.home = S.spots.filter((s) => s.t?.kind === 'rabbit' && s.fate !== 'vanish'); S.counted = true; },
+      1: (S) => { S.phase = null; for (const s of S.spots) if (s.t?.kind === 'rabbit') s.still = true; },
+    },
+    /** nobody left: she thinks it over again from the beginning */
+    tide(S) { if (S.phase !== 'leave' || S.spots.some((s) => s.t?.kind === 'rabbit')) return (S.alone = 0); S.alone ||= S.time; if (S.time > S.alone + 1.6 && S.home.every((s) => S.away(s))) { for (const s of S.home) { s.empty = false; s.fate = undefined; S.make(s, ['rabbit', s.last?.[1] || 'white']); } S.counted = false; S.events.push({ type: 'again' }); } },
+    says: {
+      0: [['standing', (v) => many(v, 'rabbit') > many(v, 'chair') && many(v, 'chair') > 1], ['missing', (v) => many(v, 'chair') > many(v, 'rabbit') && many(v, 'rabbit') > 0], ['few', (v) => many(v, 'chair') > 0 && many(v, 'chair') < 3 && many(v, 'rabbit') === many(v, 'chair')], ['nobody', (v) => many(v, 'chair') > 1], ['kids', (v) => many(v, 'rabbit') > 0]],
+      1: [['notyet', (v) => many(v, 'rabbit') > 1], ['others', (v, S) => many(v, 'rabbit') === 1 && S.spots.filter((s) => s.t?.kind === 'rabbit').length > 1], ['gone', (v) => many(v, 'rabbit') === 0 && many(v, 'chair') > 1]],
+      2: [['other', on('phone', 'rabbit')], ['almost', (v) => see(v, 'phone') && see(v, 'rabbit')], ['silent', (v) => see(v, 'phone')], ['kid', (v) => see(v, 'rabbit')]],
+    },
+  },
+  {
+    id: 'you', sky: ['tue', 0.30, 0.76, -40], start: [0, 6.2, 0], radius: 12, tint: CAT, lucky: 0.42,
+    props: [['granny', -1.9, -1.4, { color: 'blue', turn: 8 }], ['house', -6.2, -6.6, { color: 'red', turn: 28 }], ['chair', -4.4, 0.4, { color: 'red', turn: 60 }], ['tree', 8.6, -7.4, { color: 'red' }]],
+    spots: [[1.2, -0.9, { fate: 'grow', first: ['kid', 'yellow'] }], [3.8, 1.6], [-5.6, 4.0], [0.4, -5.6], [5.6, -4.0], [-2.4, 7.4]],
+    pool: [['cat', 1.9], 'hen', 'radio', 'thermos', 'clock', 'cake'],
+    asks: [{ is: 'size', a: 'kid', b: 'cat', lo: 0.88, hi: 1.13 }, { is: 'size', a: 'kid', b: 'granny', lo: 1.12 }, { is: 'none', kind: 'kid', with: 'granny' }],
+    says: {
+      0: [['tall', (v, S) => try_('size', { a: 'kid', b: 'cat', lo: 1.13 })(v, S)], ['small', (v, S) => try_('size', { a: 'kid', b: 'cat', hi: 0.88 })(v, S)], ['nocat', (v) => see(v, 'kid')], ['nokid', (v) => see(v, 'cat')], ['her', (v) => see(v, 'granny')]],
+      1: [['notyet', (v, S) => try_('size', { a: 'kid', b: 'granny', hi: 1.12 })(v, S)], ['nome', (v) => see(v, 'kid')], ['gone', (v) => see(v, 'granny')]],
+      2: [['still', (v) => see(v, 'kid', 0.03)], ['where', () => true]],
+    },
+  },
+  {
+    id: 'names', sky: ['fog', 0.34, 0.52, 20], fog: true, sight: 8.3, mist: [3.8, 10.4], glass: 0.62, start: [0, 5.8, 0], radius: 13, tint: CAT, lucky: 0.3, lift: { moon: 0.9 },
+    props: [['boat', -3.2, 1.6, { color: 'yellow', turn: 12 }], ['granny', 2.5, 0.0, { color: 'blue', turn: -8, twin: 'girl' }], ['house', -7.4, -7.0, { color: 'red', turn: 34 }], ['plinth', 7.6, -5.4, { color: 'white', s: 0.5 }], ['helmet', 7.6, -5.4, { turn: 10, y: 0.51 }], ['tree', 9.3, -7.4, { color: 'white', s: 0.9 }], ['phone', 0.2, -3.6, { color: 'white', s: 0.84, turn: 14 }], ['moon', 0.4, 11.2, { color: 'yellow', turn: 180 }]],
+    spots: [[-1.2, -1.4], [-5.8, -1.6], [2.2, -6.6], [5.8, 2.8], [-6.6, 5.6], [-2.6, -9.0], [4.6, 7.4], [-9.6, 0.8]],
+    pool: ['elephant', ['cat', 1.2], 'hen', 'sewing', 'clock', 'whale', 'flamingo', 'octopus', 'lamp', 'snowman', 'cake'],
+    asks: [{ is: 'on' }, { is: 'mirror', kind: 'granny', prop: true, size: 0.3 }, { is: 'answer', of: { home: ['house'], boat: ['boat'], helmet: ['helmet', 'tree'], moon: ['moon'] } }],
+    says: {
+      0: [['two', (v) => toys(v).length > 1], ['one', (v) => toys(v).length === 1], ['none', () => true]],
+      1: [['old', (v) => v.some((o) => o.kind === 'granny' && o.in > 0.2)], ['part', (v) => v.some((o) => o.kind === 'granny' && o.mirror > 0.1)]],
+      2: [['which', (v) => ['house', 'boat', 'helmet', 'moon'].filter((k) => v.some((o) => o.kind === k && o.in > 0.2 && o.open > 0.3)).length > 1], ['far', (v) => v.some((o) => ['house', 'boat', 'helmet', 'moon', 'tree'].includes(o.kind) && o.open > 0.05)], ['you', () => true]],
+    },
+  },
+  {
+    id: 'shore', sky: ['sat', 0.80, 1.02, 14], start: [0, 5.4, 0], radius: 12, tint: CAT, quiet: true, door: 'red', gentle: true,
+    props: [['chair', 0, -1.2, { color: 'red', turn: 28 }]],
+    spots: [[0, -1.2, { first: ['sitter', 'blue'], turn: 28, still: true }], [-1.7, -0.7, { first: ['cat', 'yellow'], turn: 24, still: true }]],
+    kept: [[-3.4, -2.6], [2.3, -2.4], [3.9, -1.2]],
+    pool: ['lamp', 'cat', 'clock', 'cactus', 'hen', 'radio'],
+    asks: [{ is: 'shown', kind: 'sitter', size: 0.13 }, { is: 'shown', kind: 'door', size: 0.16 }],
+    after: {
+      /** she is on the last photograph now. Everything that isn't will be gone once you look away */
+      0: (S) => { for (const s of S.spots) if (s.t) { s.still = false; s.fate = 'vanish'; } const q = S.behind(), s = S.addSpot({ x: q.x, z: q.z, fate: 'door', first: ['door', 'red'], turn: (Math.atan2(S.x - q.x, S.z - q.z) * 180) / Math.PI, s: 1.12 }); s.t.fresh = true; S.homeward = s; S.events.push({ type: 'door', t: s.t }); },
+      /** the way out is on it now. Is she? */
+      1: (S, who) => { const s = S.homeward, t = s.t; S.both = S.spots.some((q) => q.t?.kind === 'sitter' && q.t.visible && q.t.o?.in > 0.3); s.t = null; s.empty = true; S.door = S.put(['door', t.x, t.z, { color: 'red', s: 1.12 }]); Object.assign(S.door, { yaw: t.yaw, open: true, solid: 0, born: S.time, exit: true }); S.events.push({ type: 'open', t: S.door }); },
+    },
+    says: {
+      0: [['far', (v) => v.some((o) => o.kind === 'sitter' && o.in > 0.5)], ['me', () => true]],
+      1: [],
+    },
+  },
+];
+export const pageIndex = (id) => STORY.findIndex((l) => l.id === id);
+export const PHOTOS = STORY.reduce((n, l) => n + l.asks.length, 0);
+
+/** a page, with what the family carried out of the village standing about on the last ones */
+export function pageFor(i, { kept = null } = {}) {
+  const L = STORY[i], out = { ...L, story: true, steps: true, page: i, scale: { cat: 0.8, ...L.scale } };
+  if (L.kept && kept) out.spots = [...L.spots, ...kept.filter(([kind]) => kind !== 'cat').map(([kind, color], k) => [...L.kept[k], { first: [kind, color], still: true }])];
+  return out;
+}

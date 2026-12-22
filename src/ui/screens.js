@@ -12,16 +12,20 @@ import { noteArt } from './hud.js';
 import { sketch } from './slip.js';
 import { LEVELS, levelFor } from '../core/levels.js';
 import { drawSlip, drawPair, drawRoll } from '../album.js';
+import * as pages from './pages.js';
+import { tale } from './tale.js';
+import { STORY } from '../core/story.js';
 
 const icon = (html) => el('span', { html });
 
 export class Screens {
-  constructor(game) { this.g = game; this.hud = game.hud; }
+  constructor(game) { this.g = game; this.hud = game.hud; Object.assign(this, pages); }
 
   /* title ------------------------------------------------------------------- */
   title() {
     const t = T(), g = this.g, u = t.ui;
-    const begun = Object.keys(save.walk.done).length > 0, left = LEVELS.findIndex((l) => !save.walk.done[l.id]), through = left < 0, here = Math.min(save.walk.at || 0, LEVELS.length - 1), at = !through && save.walk.done[LEVELS[here].id] ? left : here;      // the next one, or one that was skipped
+    const begun = Object.keys(save.walk.done).length > 0;
+    const st = save.story, tl = tale(), main = st.through ? el('button.btn.main', { onclick: () => g.openBook() }, tl.look) : el('button.btn.main', { onclick: () => g.story.open() }, st.told ? tl.goOn(st.at + 1, tl.pages[STORY[st.at].id].name) : tl.start);
     const picture = [u.picture, holiday(today()) ? el('span.fest', { text: t.holidays[holiday(today())][0] }) : save.same[today()] && el('span.fest', { text: `${save.same[today()].p}%` })];
     const s = el('div.screen.title', { 'aria-label': t.title },
       el('h1', { text: t.title }),
@@ -31,11 +35,10 @@ export class Screens {
         el('button.round', { html: UI_ICON.book, 'aria-label': u.book, title: u.book, onclick: () => this.guide() }),
         el('button.round', { html: UI_ICON.gear, 'aria-label': u.settings, title: u.settings, onclick: () => this.settings() })),
       el('p.line', { text: t.tagline }),
-      el('div.row',
-        through ? el('button.btn.main', { onclick: () => g.startToday() }, picture) : el('button.btn.main', { onclick: () => g.walk.enter(at) }, begun ? u.walkOn(at + 1, t.places[LEVELS[at].id][0]) : u.setOut)),
+      el('div.row', main),
       el('div.row.small',
-        begun && el('button.btn', { onclick: () => this.roll() }, u.roll),
-        !through && el('button.btn', { onclick: () => g.startToday() }, picture),
+        (begun || st.told) && el('button.btn', { onclick: () => this.roll() }, u.roll),
+        el('button.btn', { onclick: () => g.startToday() }, picture),
         el('button.btn', { onclick: () => g.startStroll() }, u.stroll),
         el('button.btn', { onclick: () => this.seven() }, u.seven)),
       g.look.touch && 'DeviceOrientationEvent' in window && window.isSecureContext && el('button.cam.stand', { 'aria-pressed': String(!!g.look.gyro), onclick: async (e) => { const b = e.currentTarget, on = !g.look.gyro; const ok = await g.setGyro(on); b.setAttribute('aria-pressed', String(!!g.look.gyro)); this.hud.toast(on ? (ok ? u.standOn : u.standNo) : u.lookTouch); } }, icon(UI_ICON.turn), u.stand),
@@ -120,7 +123,9 @@ export class Screens {
       return el(`button.shotframe${open ? '' : '.shut'}`, { disabled: !open, title: open ? P[1] : u.lockedPlace, onclick: () => { close(); g.walk.enter(i); } },
         el('div.pic', d?.pic ? el('img', { src: d.pic, alt: '' }) : open ? sketch(g, L.asks[L.asks.length - 1]) : null), el('b', { text: i + 1 }), el('span', { text: open ? P[0] : '' }), d && el('i', { 'aria-label': `${d.stars} ${u.stars}` }, [0, 1, 2].map((k) => el(`em${k < d.stars ? '.on' : ''}`, { html: UI_ICON.star }))));
     });
-    close = this.sheet(el('div.panel.rollsheet', el('header', el('div', el('h2', { text: u.roll }), el('p', { text: u.rollSub })), el('button.x', { html: UI_ICON.close, 'aria-label': u.close, onclick: () => close() })), el('div.scroll', el('div.filmroll', frames), LEVELS.every((l) => W.done[l.id]) && el('div', { style: { marginTop: '18px' } }, el('button.btn.light', { onclick: () => this.keepRoll() }, u.saveRoll)))));
+    const tl = tale(), st = save.story, album = STORY.map((L, i) => { const d = st.done[L.id], open = d || (st.told && i <= st.at), pic = d?.pics.find(Boolean);
+      return el(`button.shotframe.leafy${open ? '' : '.shut'}`, { disabled: !open, title: open ? tl.pages[L.id].cover : u.lockedPlace, onclick: () => { close(); g.story.page(i); } }, el('div.pic', d?.pics[L.asks.length - 1] || pic ? el('img', { src: d.pics[L.asks.length - 1] || pic, alt: '' }) : null), el('b', { text: i + 1 }), el('span', { text: open ? tl.pages[L.id].name : '' })); });
+    close = this.sheet(el('div.panel.rollsheet', el('header', el('div', el('h2', { text: u.roll })), el('button.x', { html: UI_ICON.close, 'aria-label': u.close, onclick: () => close() })), el('div.scroll', el('h3', { text: tl.album }), el('p.sub', { text: tl.albumSub }), el('div.filmroll.leaves', album), st.through && el('div', { style: { margin: '14px 0 4px' } }, el('button.btn.light', { onclick: () => { close(); g.openBook(); } }, tl.look)), el('h3', { text: tl.lists }), el('p.sub', { text: tl.listsSub }), el('div.filmroll', frames), LEVELS.every((l) => W.done[l.id]) && el('div', { style: { marginTop: '18px' } }, el('button.btn.light', { onclick: () => this.keepRoll() }, u.saveRoll)))));
   }
 
   /** seven days on one spot: which camera, and off you go */
@@ -239,8 +244,8 @@ export class Screens {
   }
 
   settings(inGame, news) {
-    const g = this.g, u = T().ui, S = save.set, w = inGame && g.walker, foot = w && w.sim && !w.level.free, copy = foot && w.level.same, P = foot && !copy && T().places[w.level.id];
-    const hints = copy ? u.sameHelp.map((h) => [null, h]) : foot ? w.sim.asks.filter((a) => !a.done && w.sim.live(a)).map((a) => [P[2][a.i], P[3][a.i]]) : [];
+    const g = this.g, u = T().ui, S = save.set, w = inGame && g.walker, foot = w && w.sim && !w.level.free, copy = foot && w.level.same, told = foot && w.level.story, P = foot && !copy && !told && T().places[w.level.id], open = told && w.sim.asks.find((a) => !a.done);
+    const hints = told ? (open && w.lines[open.i] && w.since > 45 ? [[w.lines[open.i], tale().pages[w.level.id].asks[open.i][2]]] : []) : copy ? u.sameHelp.map((h) => [null, h]) : foot ? w.sim.asks.filter((a) => !a.done && w.sim.live(a)).map((a) => [P[2][a.i], P[3][a.i]]) : [];
     let close = () => {}, sure = false, leaving = false;                 // however the sheet is closed, the game goes on
     const pair = (label, key, opts, on) => { const box = el('div.opts'); const paint = () => fill(box, opts.map(([v, name]) => el('button', { 'aria-pressed': String((key === 'lang' ? lang.id : S[key]) === v), onclick: () => { S[key] = v; keep(); on?.(v); paint(); g.sound.play('wood', { gain: 0.35 }); } }, name))); paint(); return el('div.set', label, box); };
     const onoff = [[true, u.on], [false, u.off]];
@@ -248,15 +253,16 @@ export class Screens {
     close = this.sheet(el('div.panel.small', el('header', el('h2', { text: inGame ? u.pause : u.settings }), el('button.x', { html: UI_ICON.close, 'aria-label': u.close, onclick: () => close() })), el('div.scroll',
       news && el('p.news', { text: news }),
       inGame && el('div', { style: { display: 'flex', gap: '10px', flexWrap: 'wrap', margin: '4px 0 14px' } }, el('button.btn.main', { onclick: () => close() }, u.resumeGame), el('button.btn.light', { style: { background: '#e8e5ec' }, onclick: () => { leaving = true; close(); g.toTitle(); } }, u.quit),
-        foot && el('button.btn.light', { style: { background: '#e8e5ec' }, onclick: () => { leaving = true; close(); copy ? g.walk.same(w.from, w.how) : g.walk.enter(w.i); } }, u.startOver),
-        foot && !copy && w.secs > 90 && LEVELS[w.i + 1] && el('button.btn.light', { style: { background: '#e8e5ec' }, onclick: () => { save.walk.at = Math.max(save.walk.at || 0, w.i + 1); keep(); leaving = true; close(); g.walk.enter(w.i + 1); } }, u.skipPlace)),
+        foot && el('button.btn.light', { style: { background: '#e8e5ec' }, onclick: () => { leaving = true; close(); told ? g.story.page(w.i) : copy ? g.walk.same(w.from, w.how) : g.walk.enter(w.i); } }, told ? tale().again : u.startOver),
+        open && w.since > 45 && el('button.btn.light', { style: { background: '#e8e5ec' }, onclick: () => { close(); w.pass(); } }, tale().skip),
+        foot && !copy && !told && w.secs > 90 && LEVELS[w.i + 1] && el('button.btn.light', { style: { background: '#e8e5ec' }, onclick: () => { save.walk.at = Math.max(save.walk.at || 0, w.i + 1); keep(); leaving = true; close(); g.walk.enter(w.i + 1); } }, u.skipPlace)),
       foot && el('dl.howto', [...hints, [null, g.look.touch ? u.walkTouch : u.walkKeys]].map(([name, how]) => [name && el('dt.hand', { text: name }), el('dd', { text: how })])),
       pair(u.music, 'music', onoff, () => g.applySettings()), pair(u.sound, 'sfx', onoff, () => g.applySettings()),
       el('div.set', u.sens, el('input', { type: 'range', min: 0.4, max: 2.2, step: 0.1, value: S.sens, 'aria-label': u.sens, oninput: (e) => { S.sens = +e.target.value; keep(); } })),
       'DeviceOrientationEvent' in window && matchMedia('(pointer: coarse)').matches && pair(u.gyro, 'gyro', onoff, (v) => g.setGyro(v)),
       document.fullscreenEnabled && fullscreen(u),
       pair(u.motion, 'calm', onoff),
-      pair(u.language, 'lang', [['zh', '中文'], ['en', 'English']], (v) => { lang.id = v; g.applySettings(); close(); if (!inGame) g.refreshTitle(); }),
+      pair(u.language, 'lang', [['zh', '中文'], ['en', 'English']], (v) => { lang.id = v; g.applySettings(); if (told) w.translate(); close(); if (!inGame) g.refreshTitle(); }),
       !inGame && el('div.set', el('button', { style: { color: '#b3261e', minHeight: '44px' }, onclick: (e) => { if (!sure) { sure = true; e.currentTarget.textContent = u.resetSure; return; } wipe(); close(); g.refreshTitle(); } }, u.reset)))), () => { if (!leaving) inGame?.(); });
   }
 

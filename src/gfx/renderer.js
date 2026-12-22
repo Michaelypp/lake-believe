@@ -152,7 +152,7 @@ export class Renderer {
     gl.enable(gl.CULL_FACE);
     const half = this.cam.hfov / 2 + 0.35, [ex, , ez] = this.eye;
     for (const t of scene.things) {
-      if (!t.mesh || t.hide) continue;
+      if (!t.mesh || t.hide || (t.only && t.only !== (mirrored ? 'mirror' : 'world'))) continue;      // what stands on the water and what it shows needn't be the same
       if (!scene.free && Math.abs(wrap(Math.atan2(t.x - ex, ez - t.z) - this.cam.yaw)) > half + (t.wide || 0.2)) continue;
       pose(this.bones, t.mesh, scene.time, t.phase || 0, t.excite || 0, t.extra);
       const c = Math.cos(t.yaw), s = Math.sin(t.yaw), k = t.scale, sx = t.flip ? -k : k;
@@ -257,7 +257,7 @@ export class Renderer {
     gl.disable(gl.SCISSOR_TEST);
     this.water.use().set(common).set({
       uVP: this.VP, uEye: this.eye, uRefl: [1, refl.tex], uNoise: [2, this.noise], uRipple: this.ripples, uBase: this.bases,
-      uRain: scene.rain || 0, uWind: scene.wind || 0,
+      uRain: scene.rain || 0, uWind: scene.wind || 0, uGlass: scene.glass || 0,
     });
     gl.bindVertexArray(this.empty);
     gl.drawArrays(gl.TRIANGLES, 0, 96 * 5 * 3);

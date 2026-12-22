@@ -9,6 +9,9 @@ const MOODS = { mon: [62, MAJOR], tue: [60, MAJOR], wed: [65, MAJOR], thu: [57, 
 const OCT = { blue: -12, red: 0, yellow: 12, white: 24, black: -24 };
 const KIND_INDEX = Object.fromEntries(Object.keys(KINDS).map((k, i) => [k, i]));
 const hz = (m) => 440 * 2 ** ((m - 69) / 12);
+// The song she still knows: a rowing song in eight short lines, [step of the scale, eighths]. Every photograph brings back a line
+const SONG = [[[2, 3], [3, 3], [2, 6]], [[2, 2], [3, 1], [4, 2], [3, 1], [2, 3], [1, 3]], [[0, 2], [1, 1], [2, 2], [3, 1], [2, 6]], [[1, 3], [2, 2], [1, 1], [0, 6]], [[3, 3], [4, 3], [5, 6]], [[4, 2], [3, 1], [4, 2], [5, 1], [4, 3], [3, 3]], [[2, 2], [3, 1], [4, 2], [3, 1], [2, 3], [1, 3]], [[0, 2], [1, 1], [2, 2], [1, 1], [0, 6]]];
+const BASS = [0, 3, 0, 1, 0, 4, 3, 0];
 
 export class Sound {
   constructor() {
@@ -33,7 +36,7 @@ export class Sound {
     const jobs = {
       bell0: () => S.bell(sr, 261.63), bell1: () => S.bell(sr, 523.25), bell2: () => S.bell(sr, 1046.5, 1.8), mallet0: () => S.mallet(sr, 261.63), mallet1: () => S.mallet(sr, 523.25), pluck0: () => S.pluck(sr, 220, 1.8), pluck1: () => S.pluck(sr, 440), pluck2: () => S.pluck(sr, 880, 1.2),
       felt0: () => S.felt(sr, 130.81), felt1: () => S.felt(sr, 261.63), felt2: () => S.felt(sr, 523.25, 2.6),
-      shutter: () => S.shutter(sr), wind: () => S.wind(sr), splash: () => S.splash(sr, 1), plop: () => S.splash(sr, 0.18), drip: () => S.drip(sr), whoosh: () => S.whoosh(sr), swish: () => S.whoosh(sr, false), thump: () => S.thump(sr), shimmer: () => S.shimmer(sr),
+      shutter: () => S.shutter(sr), wind: () => S.wind(sr), splash: () => S.splash(sr, 1), plop: () => S.splash(sr, 0.18), drip: () => S.drip(sr), whoosh: () => S.whoosh(sr), swish: () => S.whoosh(sr, false), thunder: () => S.thunder(sr), thump: () => S.thump(sr), shimmer: () => S.shimmer(sr),
       tick: () => S.tick(sr), tock: () => S.tick(sr, false), wood: () => S.wood(sr), no: () => S.no(sr), ring: () => S.ring(sr), whale: () => S.whale(sr), crack: () => S.crack(sr),
       water: () => S.bed(sr, 'water'), rain: () => S.bed(sr, 'rain'), gale: () => S.bed(sr, 'wind'), hall: () => S.hall(sr),
     };
@@ -88,8 +91,8 @@ export class Sound {
   applyMix() {
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
-    this.music.gain.setTargetAtTime(this.musicOn ? 0.75 : 0.0001, t, 0.3);
-    this.musicWet.gain.setTargetAtTime(this.musicOn ? 0.5 : 0.0001, t, 0.3);
+    this.music.gain.setTargetAtTime(this.musicOn ? Math.max(0.0001, 0.75 * (this.hushed ?? 1)) : 0.0001, t, this.hushed === 0 ? 1.4 : 0.3);
+    this.musicWet.gain.setTargetAtTime(this.musicOn ? Math.max(0.0001, 0.5 * (this.hushed ?? 1)) : 0.0001, t, this.hushed === 0 ? 1.4 : 0.3);
     this.sfx.gain.setTargetAtTime(this.sfxOn ? 1 : 0.0001, t, 0.05);
     this.sfxWet.gain.setTargetAtTime(this.sfxOn ? 0.35 : 0.0001, t, 0.05);
   }
@@ -151,7 +154,7 @@ export class Sound {
     const now = this.ctx.currentTime;
     if (now - this.lastEnter < 0.045) return;
     this.lastEnter = now;
-    const [root, m] = this.mood, midi = root + m.scale[(KIND_INDEX[kind] || 0) % 5] + (OCT[color] ?? 0);
+    const [root, m] = this.mood, midi = root + m.scale[(KIND_INDEX[kind] ?? kind.length + kind.charCodeAt(0)) % 5] + (OCT[color] ?? 0);
     const soft = 1 / (1 + speed / 160);
     if (midi < 56) this.note('mallet', midi + 12, { gain: 0.20 * soft + 0.05, pan, wet: 0.7 }); else this.note('bell', midi, { gain: (0.13 * soft + 0.03) * (midi > 88 ? 0.6 : 1), pan, wet: 0.9 });
   }
@@ -165,6 +168,30 @@ export class Sound {
     if (size > 0.45) this.play('shimmer', { gain: 0.14 + 0.25 * size, rate: 2 ** ((this.mood[0] - 62) / 12), wet: 0.6 });
     const n = 3 + Math.round(size * 3), t = this.ctx ? this.ctx.currentTime : 0;
     for (let i = 0; i < n; i++) this.note('felt', this.degree(i * 2, 0), { gain: 0.30, at: t + i * 0.018, wet: 0.6, pan: (i / n - 0.4) * 0.8 });
+  }
+  /** the background music comes and goes: 1 is as usual, 0 is silence */
+  quiet(k) { if (k === (this.hushed ?? 1)) return; this.hushed = k; this.applyMix(); }
+  /** one line of her song, on the music box */
+  phrase(n, { at = 0, tempo = 0.27, gain = 0.26, box = true } = {}) {
+    if (!this.ctx || !this.buf) return 0;
+    let t = (at || this.ctx.currentTime + 0.12), k = ((n % SONG.length) + SONG.length) % SONG.length;
+    const t0 = t;
+    this.note('felt', this.degree(BASS[k], -24), { gain: gain * 0.9, at: t0, wet: 0.6 }); this.note('felt', this.degree(BASS[k] + 2, -12), { gain: gain * 0.45, at: t0 + tempo * 3, wet: 0.6 });
+    for (const [d, len] of SONG[k]) { this.note(box ? 'bell' : 'felt', this.degree(d, box ? 12 : 0), { gain: gain * (len > 2 ? 1 : 0.8), at: t, wet: 0.8, pan: box ? 0.12 : -0.08 }); t += len * tempo; }
+    return t;
+  }
+  /** all of it, twice: once alone, once with the music box above */
+  lullaby() {
+    if (!this.ctx || !this.buf) return;
+    let t = this.ctx.currentTime + 0.3;
+    for (let i = 0; i < SONG.length; i++) t = this.phrase(i, { at: t, tempo: 0.3, gain: 0.30, box: false });
+    for (let i = 0; i < SONG.length; i++) { const t0 = t; t = this.phrase(i, { at: t0, tempo: 0.31, gain: 0.26, box: false }); this.phrase(i, { at: t0, tempo: 0.31, gain: 0.16 }); }
+  }
+  /** she says something: two or three low notes, up at the end if it is a question */
+  murmur(text) {
+    if (!this.ctx || !this.buf) return;
+    const t = this.ctx.currentTime + 0.04, ask = /[？?]/.test(text), n = Math.min(3, 1 + Math.ceil(text.length / 14)), from = text.length % 3;
+    for (let i = 0; i < n; i++) this.note('felt', this.degree(from + (ask ? i : -i), -12), { gain: 0.15 - i * 0.02, at: t + i * 0.13, wet: 0.35 });
   }
   enough() { const t = this.ctx ? this.ctx.currentTime : 0; [0, 2, 4, 5, 7, 9].forEach((d, i) => this.note('bell', this.degree(d, 12), { gain: 0.30, at: t + i * 0.085, wet: 1 })); }
   dusk() { const t = this.ctx ? this.ctx.currentTime : 0; [5, 4, 2, 0].forEach((d, i) => this.note('felt', this.degree(d, -12), { gain: 0.30, at: t + i * 0.28, wet: 0.7 })); }

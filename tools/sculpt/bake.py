@@ -258,7 +258,7 @@ def pack(meshes):
     for name, m in meshes.items():
         s = float(np.abs(m['v']).max()) * 1.0001
         rows = np.concatenate([np.round(m['v'] / s * 2047).astype(int), oct_encode(m['n']).astype(int), np.round(m['ao'] * 31).astype(int)[:, None],
-                               (m['role'] | (m['group'] << 4)).astype(int)[:, None]], 1)
+                               ((m['role'] & 15) | (m['group'] << 4) | (m['role'] >> 4 << 6)).astype(int)[:, None]], 1)      # two bits for the moving part, six for the material
         rows, same = np.unique(rows, axis=0, return_inverse=True)
         tris = [tuple(t) for t in same.ravel()[m['t']].tolist() if len(set(t)) == 3]
         rows = rows.tolist()
@@ -329,7 +329,8 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     want = sys.argv[1:]
     meshes = {}
-    for name, fn in things.ALL.items():
+    import family
+    for name, fn in {**things.ALL, **family.ALL}.items():
         path = os.path.join(CACHE, name + '.pkl')
         key = source_key(fn)
         m = None

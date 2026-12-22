@@ -14,6 +14,7 @@ export function sketch(g, ask) {
   const I = (kind, color, x, y, w, o = {}) => { const e = el('img', { src: g.icon(kind, color), alt: '', style: { left: `${x - w / 2}%`, bottom: `${y}%`, width: `${w}%`, ...(o.flip ? { transform: 'scaleY(-1)', opacity: 0.5 } : {}), ...(o.z ? { zIndex: o.z } : {}), ...(o.up ? { transform: `rotate(${o.up}deg)` } : {}) } }); return e; };
   const sun = (x, y, w) => el('i.sun', { style: { left: `${x - w / 2}%`, bottom: `${y}%`, width: `${w}%` } });
   const C = ['blue', 'yellow', 'red', 'white', 'blue', 'yellow'], q = ask, a = [];
+  if (ask.story) return el(`div.sketch${q.is === 'mirror' ? '.wet' : ''}`, riddle(q, I, sun));
   if (q.is === 'count' || q.is === 'alike') {
     const n = q.n || 1, w = n === 1 ? 62 : n === 2 ? 44 : n === 3 ? 36 : 29, mix = q.color ? ['chair', 'cactus', 'phone', 'lamp'] : ['elephant', 'lamp', 'chair', 'clock', 'cat'];
     for (let i = 0; i < n; i++) { const row = n > 3 ? Math.floor(i / Math.ceil(n / 2)) : 0, per = n > 3 ? Math.ceil(n / 2) : n, k = i % per; a.push(I(q.kind || (q.is === 'alike' ? 'owl' : mix[i % mix.length]), q.color || (q.is === 'alike' ? 'red' : C[i % C.length]), 50 + (k - (per - 1) / 2) * (n > 3 ? 30 : 88 / Math.max(2, n)) + (row ? 8 : 0), n > 3 ? (row ? 6 : 34) : 12, w, { z: row })); }
@@ -33,6 +34,26 @@ export function sketch(g, ask) {
   } else if (q.is === 'both') a.push(I(q.kind, 'red', 50, 47, 42), I(q.kind, 'red', 50, 2, 42, { flip: true }));
   else if (q.is === 'mirror') { for (let i = 0; i < (q.n || 1); i++) a.push(I(q.kind, i ? 'yellow' : 'red', q.n > 1 ? 30 + i * 40 : 50, 8, q.n > 1 ? 42 : 56)); a.push(el('i.waves')); } else if (q.is === 'someone') a.push(I('photographer', 'yellow', q.kind ? 30 : 50, q.you ? -30 : 6, q.you ? 104 : 52), q.kind && I(q.kind, 'blue', 72, 8, 40));
   return el(`div.sketch${q.is === 'mirror' ? '.wet' : ''}`, a);
+}
+
+/** the same for the album, where it only comes up after a while */
+function riddle(q, I, sun) {
+  const two = { boy: [['boy', 'blue', 42, -4, 60], ['moon', 'yellow', 66, 62, 34]], chair: [['chair', 'red', 50, 0, 62], [q.a, 'yellow', q.a === 'moon' ? 52 : 50, 34, q.a === 'moon' ? 38 : 34, { z: 3 }]], helmet: [['tree', 'white', 50, 26, 66], ['helmet', 'white', 50, -2, 56, { z: 3 }]], house: [['house', 'red', 50, -30, 80], ['cat', 'yellow', 50, 48, 30, { z: 3 }]], boat: [['boat', 'red', 50, -4, 86, { z: 3 }], ['elephant', 'blue', 50, 20, 52]], phone: [['phone', 'white', 50, 0, 64], ['rabbit', 'white', 48, 42, 34, { z: 3 }]] };
+  if (q.is === 'count' || q.is === 'last') return I(q.kind, q.kind === 'cat' ? 'yellow' : q.kind === 'rabbit' ? 'white' : 'red', 50, 8, 62);
+  if (q.is === 'on' && !q.b) return [I('sewing', 'blue', 50, 0, 58), I('whale', 'red', 50, 48, 44, { z: 2 }), el('i.haze')];
+  if (q.is === 'on') return two[q.b].map((v) => I(...v));
+  if (q.is === 'both') return [I(q.kind, 'yellow', 50, 48, 44), I(q.kind, 'yellow', 50, 0, 44, { flip: true })];
+  if (q.is === 'hook') return [I('angler', 'blue', 44, 30, 90), I('moon', 'yellow', 87, 4, 26, { flip: true })];
+  if (q.is === 'size') return q.a === 'soldier' ? [I('soldier', 'blue', 72, 34, 16), I('cat', 'yellow', 34, 4, 62)] : q.b === 'cat' ? [I('kid', 'yellow', 30, 8, 48), I('cat', 'yellow', 70, 8, 48)] : [I('granny', 'blue', 28, 8, 40), I('kid', 'yellow', 68, 2, 66)];
+  if (q.is === 'face') return [I('grandpa', 'white', 50, -22, 92), I('fullmoon', 'yellow', 50, 48, 46, { z: 3 })];
+  if (q.is === 'sun') return [I('wick', 'white', 50, -4, 66), sun(50, 52, 30)];
+  if (q.is === 'with') return [I('boat', 'yellow', 50, 4, 84, { z: 3 }), I('sewing', 'blue', 22, 34, 32), I('hen', 'white', 50, 36, 30), I('radio', 'red', 79, 34, 30)];
+  if (q.is === 'each') return [0, 1, 2, 3].flatMap((i) => [I('chair', 'red', 15 + i * 23.5, 34, 27), I('rabbit', ['white', 'yellow', 'blue', 'red'][i], 15 + i * 23.5, 6, 24, { z: 2 })]);
+  if (q.is === 'none') return I(q.with, 'blue', 50, 6, 60);
+  if (q.is === 'mirror') return [I(q.kind === 'granny' ? 'girl' : q.kind, q.kind === 'granny' ? 'red' : 'white', 50, 4, 76, { flip: true }), el('i.waves')];
+  if (q.is === 'answer') return [I('house', 'red', 25, 46, 40), I('boat', 'yellow', 74, 50, 46), I('helmet', 'white', 26, 6, 38), I('moon', 'yellow', 74, 2, 38)];
+  if (q.is === 'shown') return q.kind === 'door' ? I('door', 'red', 50, 4, 64) : [I('chair', 'red', 50, 0, 70), I('sitter', 'blue', 50, 14, 62, { z: 2 })];
+  return [];
 }
 
 export class WalkHud {
@@ -56,7 +77,8 @@ export class WalkHud {
   show(walker, onPause) {
     const t = T(), g = this.g, L = walker.level, S = walker.sim, P = t.places[L.id];
     this.w = walker; this.onPause = onPause; this.pause.setAttribute('aria-label', t.ui.pause);
-    this.cards = L.same ? [this.copy(walker)] : S.asks.map((a) => { const p = walker.photos[a.i], c = el('div.want.hand', el('div.pic', p ? el('img', { src: p.thumb, alt: '' }) : sketch(g, a)), el('span', { text: P[2][a.i] })); if (a.done) c.classList.add('done'); return c; });
+    this.slip.classList.toggle('tale', !!L.story);
+    this.cards = L.story ? S.asks.map((a) => { const p = walker.photos[a.i], c = el('div.want.hand.riddle', el('div.pic', p ? el('img', { src: p.thumb, alt: '' }) : null), el('span')); c.classList.add(a.done ? 'done' : 'wait'); return c; }) : L.same ? [this.copy(walker)] : S.asks.map((a) => { const p = walker.photos[a.i], c = el('div.want.hand', el('div.pic', p ? el('img', { src: p.thumb, alt: '' }) : sketch(g, a)), el('span', { text: P[2][a.i] })); if (a.done) c.classList.add('done'); return c; });
     fill(this.slip, this.cards);
     this.stepwise();
     fill(this.lastBox);
@@ -64,6 +86,7 @@ export class WalkHud {
     fill(this.markBox);
     this.film ||= el('div.viewfinder');
     if (L.same) this.h.over.append(this.film);
+    if (L.story) { this.her ||= el('div.voice', el('i', el('img', { src: g.icon('granny', 'blue'), alt: '' })), el('p.hand', { role: 'status' })); this.her.classList.remove('on'); this.h.over.append(this.her); }
     this.h.over.append(this.svg, ...this.dots, this.markBox, this.slip, this.lastBox, this.wayBox);
     this.h.root.append(this.pause, this.ring, this.lens);
     this.way(null); this.thread(null); this.stick(null);
@@ -86,12 +109,25 @@ export class WalkHud {
     const S = this.w.sim, w = Math.min(1, S.lens.tx / S.tx), h = Math.min(1, S.lens.ty / S.ty);
     if (w !== this.fw || h !== this.fh) { this.fw = w; this.fh = h; Object.assign(this.film.style, { width: `${w * 100}%`, height: `${h * 100}%`, left: `${50 - w * 50}%`, top: `${50 - h * 50}%` }); }
   }
-  hide() { for (const n of [this.film, this.svg, ...this.dots, this.markBox, this.slip, this.lastBox, this.wayBox, this.pause, this.ring, this.lens]) n?.remove(); }
+  hide() { for (const n of [this.film, this.her, this.svg, ...this.dots, this.markBox, this.slip, this.lastBox, this.wayBox, this.pause, this.ring, this.lens]) n?.remove(); }
+
+  /* the album: one sentence at a time, on a photograph that hasn't come up yet */
+  riddle(text, ask) {
+    const c = this.cards[ask.i];
+    this.open_ = $('.pic', c);
+    fill(this.open_, el('div.dev', sketch(this.g, { ...ask, story: true })), el('div.veil'));
+    $('span', c).textContent = text; c.classList.toggle('mute', !text);
+    c.classList.remove('wait'); restart(c, 'come'); this.dev = -1; this.develop(0);
+  }
+  /** k: how much of the photograph can be made out, 0 to 1 */
+  develop(k) { if (!this.open_ || Math.abs(k - this.dev) < 0.008) return; this.dev = k; this.open_.style.setProperty('--d', k.toFixed(3)); }
+  /** her voice, at the foot of the picture */
+  speak(text) { if (!this.her) return; this.her.classList.toggle('on', !!text); if (text) { $('p', this.her).textContent = text; restart(this.her, 'come'); } }
 
   /** where one request follows another, the later ones wait face down */
-  stepwise() { const S = this.w.sim; if (!S.level.steps) return; const at = S.asks.findIndex((a) => !a.done); this.cards.forEach((c, i) => c.classList.toggle('later', at >= 0 && i > at)); }
+  stepwise() { const S = this.w.sim; if (!S.level.steps || S.level.story) return; const at = S.asks.findIndex((a) => !a.done); this.cards.forEach((c, i) => c.classList.toggle('later', at >= 0 && i > at)); }
 
-  done(i, photo) { const c = this.cards[i]; if (!c) return; fill($('.pic', c), el('img', { src: photo.thumb, alt: '' })); c.classList.remove('now'); c.classList.add('done'); restart(c, 'stamp'); this.stepwise(); }
+  done(i, photo) { const c = this.cards[i]; if (!c) return; if (this.w.level.story) { this.open_ = null; c.classList.remove('wait', 'come', 'mute'); $('span', c).textContent = ''; } fill($('.pic', c), photo ? el('img', { src: photo.thumb, alt: '' }) : null); c.classList.toggle('none', !photo); c.classList.remove('now'); c.classList.add('done'); restart(c, 'stamp'); this.stepwise(); }
 
   /** which requests a photograph would answer right now, and what it is about */
   now(ready) {
@@ -100,6 +136,7 @@ export class WalkHud {
     // a number means that number: show how many there are in the picture
     const S = this.w.sim;
     for (const a of S.asks) {
+      if (S.level.story && a.is !== 'with') continue;
       const c = this.cards[a.i], have = ASKS[a.is]?.have, need = a.n || 1;
       if (!have || !c || a.is === 'same') continue;
       const n = a.done || !S.live(a) ? 0 : have(a, S.list, S), show = n > 0 && (need > 1 || n > need), b = (c.tally ||= c.appendChild(el('b.tally')));

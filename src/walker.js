@@ -16,7 +16,7 @@ const DEG = Math.PI / 180;
 const LIMIT = 180;                          // seconds, for the third star
 
 export class Walker {
-  constructor(g) { this.g = g; this.hud = new WalkHud(g.hud, g); this.sim = null; this.i = 0; this.fake = { placed: true, sunk: 0, slots: [], angle: () => 0, fov: 1, W: null }; }
+  constructor(g, hud) { this.g = g; this.hud = hud || new WalkHud(g.hud, g); this.sim = null; this.i = 0; this.fake = { placed: true, sunk: 0, slots: [], angle: () => 0, fov: 1, W: null }; }
 
   /* coming and going --------------------------------------------------------------------- */
   /** the card before a place: its name, what is wanted, eyes still shut */
@@ -126,7 +126,7 @@ export class Walker {
     const ready = S.ready(), ids = ready.map((r) => r.ask.i).join();
     if (ids !== this.ids) { if (ready.length > (this.ids ? this.ids.split(',').length : 0)) g.sound.play('tick', { gain: 0.22, rate: 1.5 }); this.ids = ids; }
     this.hud.now(ready);
-    this.hud.thread(ready.length ? null : S.almost());
+    this.hud.thread(ready.length || (L.story && !this.warm && this.since < 40) ? null : S.almost());      // in the album it takes a while, or a picture that is nearly right
     if (L.same) this.hud.alike((this.like = likeness(S.asks[0].view, S.list, S)));
     if (S.door) this.pointAtDoor();
     else if (!L.free) this.helpOut(dt);

@@ -20,6 +20,8 @@ import { save, keep, see, today, keepWeek, loadWeek, dropWeek } from './save.js'
 import { makePhoto, decode } from './album.js';
 import { Film } from './film.js';
 import { Walker } from './walker.js';
+import { Story } from './story.js';
+import { STORY } from './core/story.js';
 import { LEVELS } from './core/levels.js';
 import { fovFor } from './core/walk.js';
 import { decode as decodeSame, dailyPicture } from './core/same.js';
@@ -39,6 +41,7 @@ export class Game {
     this.R = new Renderer(this.hud.canvas);
     this.stage = new Stage(this.R);
     this.walk = new Walker(this);        // the feet; this.walker is set while they are in use
+    this.story = new Story(this, this.walk.hud);
     this.walker = null;
     this.state = 'boot';
     this.lids = 1;                       // 1 = eyes shut
@@ -85,6 +88,8 @@ export class Game {
     if (decode(h)) { this.openPhoto(); return true; }
     const go = (f) => { this.clearHash(); if (this.state === 'boot') this.state = 'title'; f(); return true; };
     if (place && LEVELS[place[1] - 1]) return go(() => this.walk.enter(place[1] - 1));
+    const page = /^#page-(\d)$/.exec(h);
+    if (page && STORY[page[1] - 1]) return go(() => this.story.page(page[1] - 1));
     if (same) return go(() => this.walk.same(same, { code: h.slice(1) }));
     if (h === '#today') return go(() => this.startToday());
     return false;
@@ -205,6 +210,14 @@ export class Game {
     this.hud.canvas.style.cursor = 'grab';
     this.screens.title(); this.layout(); this.pitch0 = this.titlePitch;
     this.open(800);
+  }
+  /** the album, once it is full */
+  async openBook() {
+    const k = this.go();
+    await this.shut();
+    if (k !== this.token) return;
+    this.state = 'end'; this.titleLake = null; this.look.on = false; this.look.unlock(); this.stage.clear(); this.body(false);
+    this.screens.book();
   }
   refreshTitle() { if (this.state === 'title') { this.titleLake.aspect = 0; this.screens.title(); this.dirty = true; } }
 
@@ -585,8 +598,9 @@ export class Game {
       time: this.stage.time, sky, things, ripples: this.stage.ripples, dots: this.stage.allDots(), cloudSet: this.cloudSet || 0, cloudDrift: ((this.clock || 0) * 0.00035) % 1, rain: f.rain || 0, wash: f.wash || 0, wind: f.wind || 0,
       lens: { gray: G && G.has('mono') ? 1 : 0, fish: G && G.has('fish') ? 1 : 0, edge: this.lake || this.walker ? 1 : 0.55, blur: this.lens.blur, flash: this.lens.flash, dim: this.lens.dim, blink: this.lids, warm: 0 },
     };
-    if (f.haze === 1) sc.mist = [2.6, 8.2];
+    if (f.haze === 1) sc.mist = this.walker?.level.mist || [2.6, 8.2];
     if (this.walker?.level.clear) sc.front = true;
+    sc.glass = this.walker?.level.glass || 0;
     if (!still && this.live && this.lake) sc.links = this.stage.arcs(this.live.list, this.live.links, w, h, { upto: this.live.upto ?? this.live.links.length, alpha: this.state === 'count' ? 0.85 : 0.62 });
     return sc;
   }

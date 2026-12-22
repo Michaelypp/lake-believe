@@ -4,12 +4,19 @@
 //   wants(q)       what has to turn up for it, so that the lake can be kind
 //   gap(q, v, S)   two things that should meet but don't yet: { a, b } as points in the picture
 
+import { SEAT, HOLE } from './walk.js';
+
 const is = (o, q) => (!q.kind || o.kind === q.kind) && (!q.color || o.color === q.color);
 /** properly in the picture: most of it inside, most of it not hidden */
 const whole = (o, k = 0.72) => o.in >= k && (o.clear ?? o.open) > 0.55;
 const toys = (v) => v.filter((o) => !o.prop);
 const some = (v, q) => v.filter((o) => is(o, q));
 const near = (a, b, r) => Math.abs(a - b) <= r;
+const over = (o, lo, hi, p, b, e) => { const w = Math.min(o.x1, p.x1 - p.w * 0.12) - Math.max(o.x0, p.x0 + p.w * 0.12), h = Math.min(hi, e) - Math.max(lo, b); return w > 0 && h > 0 ? Math.min(1, w * h / Math.max(1e-6, o.w * 2 * (hi - lo))) * 0.92 : 0; };
+/** how much of it can be seen past whatever stands nearer, not counting the one it is meant to sit on */
+const free = (o, v, but) => { let k = o.open; for (const p of v) if (p !== o && p !== but && p.d < o.d - 0.2 && !HOLE[p.kind]) k -= o.open * over(o, o.b, o.e, p, p.b, p.e - p.h * 0.06); return k; };
+/** the same for its mirror image */
+const wet = (o, v) => { let k = o.open; for (const p of v) if (p !== o && p.d < o.d - 0.2 && !HOLE[p.kind]) k -= o.open * Math.max(over(o, o.m0, o.m1, p, p.b, p.e), over(o, o.m0, o.m1, p, p.m0, p.m1)); return k; };
 /** everything of a kind that can be made out in the picture */
 const seen = (v, q) => toys(v).filter((o) => is(o, q) && o.in > 0.14 && (o.clear ?? o.open) > 0.22);
 const groups = (v) => { const by = {}; for (const o of seen(v, {})) (by[o.kind + o.color] ||= []).push(o); return Object.values(by); };
@@ -33,14 +40,15 @@ export const ASKS = {
   on: {
     test(q, v, S) {
       for (const b of some(v, { kind: q.b })) {
-        if (b.in < 0.7 || b.open < 0.6) continue;
+        if (!SEAT[b.kind] || b.in < 0.7 || free(b, v) < 0.55 || (SEAT[b.kind].back && Math.abs(S.facing(v.cam, b.t)) > 0.7)) continue;      // the back of a chair would be in the way
         const s = S.seat(v.cam, b.t);
-        for (const a of some(v, { kind: q.a })) if (a !== b && a.in > 0.75 && a.open > 0.6 && fit(a, b, s, S)) return [a, b];
+        for (const a of some(q.a ? v : toys(v), { kind: q.a })) if (a !== b && a.in > (a.kind === 'tree' ? 0.5 : 0.75) && free(a, v, b) > 0.6 && fit(a, b, s, S)) return [a, b];
       }
       return null;
     },
     gap(q, v, S) {
       let best = null;
+      if (!q.b) return null;
       for (const b of some(v, { kind: q.b })) for (const a of some(v, { kind: q.a })) {
         if (a === b || a.in < 0.4 || b.in < 0.4) continue;
         const s = S.seat(v.cam, b.t), d = Math.hypot(a.foot[0] - s.X, a.foot[1] - s.Y);
@@ -48,7 +56,7 @@ export const ASKS = {
       }
       return best;
     },
-    wants: (q) => [{ kind: q.a }],
+    wants: (q) => (q.a ? [{ kind: q.a }] : []),
   },
   /** the sun where a lamp, a ball or a flame would be */
   sun: {
@@ -56,7 +64,7 @@ export const ASKS = {
       const s = S.sunAt(v.cam);
       if (!s || Math.abs(s.X) + s.w > 1 || Math.abs(s.Y) + s.h > 1) return null;
       for (const b of some(v, { kind: q.b })) {
-        if (b.in < 0.6) continue;
+        if (b.in < 0.6 || free(b, v) < 0.55) continue;
         if (q.through) {
           const h = S.hole(v.cam, b.t);
           if (h && s.X - s.w * 0.9 > h.x0 && s.X + s.w * 0.9 < h.x1 && s.Y - s.h * 0.9 > h.b && s.Y + s.h * 0.9 < h.e) return [b, disc(s)];
@@ -130,7 +138,7 @@ export const ASKS = {
   /** a picture with none of something in it, or with nothing at all; maybe with one thing that has to be there */
   none: {
     test(q, v) {
-      const b = q.with ? v.find((o) => o.kind === q.with && whole(o, 0.8) && o.open > 0.9) : null;
+      const b = q.with ? v.find((o) => o.kind === q.with && whole(o, 0.8) && free(o, v) > (o.kind === 'house' ? 0.55 : 0.7)) : null;
       return (q.with && !b) || v.some((o) => !o.prop && is(o, q) && (o.in > 0.02 || o.mirror > 0.05)) ? null : b ? [b] : [];
     },
   },
@@ -147,13 +155,13 @@ export const ASKS = {
   },
   /** only its mirror image */
   mirror: {
-    test(q, v) { const a = toys(v).filter((o) => is(o, q) && o.in < (q.n > 1 ? 0.3 : 0.2) && o.mirror > 0.6 && o.open > 0.6 && Math.max((o.m1 - o.m0) / 2, o.w) > (q.n > 1 ? 0.09 : 0.15)); return (q.n > 1 ? a.length === q.n : a.length) ? a : null; },
+    test(q, v) { const a = (q.prop ? v : toys(v)).filter((o) => is(o, q) && o.in < (q.n > 1 ? 0.3 : 0.2) && o.mirror > 0.6 && wet(o, v) > (q.prop ? 0.8 : 0.6) && Math.max((o.m1 - o.m0) / 2, o.w) > (q.size || (q.n > 1 ? 0.09 : 0.15))); return (q.n > 1 ? a.length === q.n : a.length) ? a : null; },
     have: (q, v) => toys(v).filter((o) => is(o, q) && o.in < 0.3 && o.mirror > 0.5 && o.open > 0.5).length,
     wants: (q) => [{ kind: q.kind }],
   },
   /** the thing and its mirror image, both complete */
   both: {
-    test(q, v) { const a = toys(v).find((o) => is(o, q) && o.in > 0.97 && o.mirror > 0.97 && o.open > 0.8 && Math.max(o.h, o.w) > 0.13); return a ? [a] : null; },
+    test(q, v) { const a = toys(v).find((o) => is(o, q) && o.in > 0.97 && o.mirror > 0.97 && free(o, v) > 0.7 && wet(o, v) > 0.6 && Math.max(o.h, o.w) > (q.size || 0.13)); return a ? [a] : null; },
     wants: (q) => [{ kind: q.kind }],
   },
   /** as big as each other, by standing in the right place */
@@ -167,6 +175,85 @@ export const ASKS = {
       return null;
     },
     wants: (q) => [{ kind: q.a }, { kind: q.b }],
+  },
+  /** one looks bigger or smaller than the other: a / b */
+  size: {
+    test(q, v, S) {
+      for (const a of some(v, { kind: q.a })) for (const b of some(v, { kind: q.b })) {
+        if (a === b || a.in < 0.85 || b.in < 0.85 || free(a, v) < 0.72 || free(b, v) < 0.72) continue;
+        const r = tall(a, S) / tall(b, S);
+        if (r >= (q.lo || 0) && r <= (q.hi || 99)) return [a, b];
+      }
+      return null;
+    },
+    wants: (q) => [{ kind: q.a }, { kind: q.b }],
+  },
+  /** something round in front of somebody's face */
+  face: {
+    test(q, v, S) {
+      for (const b of some(v, { kind: q.b })) {
+        const h = S.head(v.cam, b.t);
+        if (b.in < 0.7 || !h.front) continue;
+        for (const a of some(v, { kind: q.a })) if (a !== b && a.d < b.d - 0.25 && a.in > 0.9 && free(a, v) > 0.8 && b.open > 0.7 && near(a.X, h.X, Math.max(h.w * 0.5, a.w * 0.28)) && near(a.Y, h.Y, Math.max(h.h * 0.6, a.h * 0.32)) && a.w > h.w * 0.78 && a.w < h.w * 2.9) return [a, b];
+      }
+      return null;
+    },
+    gap(q, v, S) {
+      let best = null;
+      for (const b of some(v, { kind: q.b })) for (const a of some(v, { kind: q.a })) {
+        const h = S.head(v.cam, b.t), d = Math.hypot(a.X - h.X, a.Y - h.Y);
+        if (a.in > 0.4 && b.in > 0.4 && a.d < b.d && (!best || d < best.d)) best = { d, a: [a.X, a.Y], b: [h.X, h.Y] };
+      }
+      return best;
+    },
+    wants: (q) => [{ kind: q.a }],
+  },
+  /** the mirror image of something at the end of a fishing line */
+  hook: {
+    test(q, v, S) {
+      for (const b of some(v, { kind: q.b })) {
+        const p = S.hook(v.cam, b.t);
+        if (b.in < 0.6 || p[2] < 0.1 || Math.abs(p[0]) > 0.97 || p[1] < -0.97) continue;
+        for (const a of some(v, { kind: q.a })) if (a.mirror > 0.75 && wet(a, v.filter((o) => o !== b)) > 0.65 && near(a.X, p[0], a.w * 0.85) && p[1] > a.m0 - (a.m1 - a.m0) * 0.22 && p[1] < a.m1 + (a.m1 - a.m0) * 0.22) return [a, b];
+      }
+      return null;
+    },
+    gap(q, v, S) {
+      let best = null;
+      for (const b of some(v, { kind: q.b })) for (const a of some(v, { kind: q.a })) {
+        const p = S.hook(v.cam, b.t), y = (a.m0 + a.m1) / 2, d = Math.hypot(a.X - p[0], y - p[1]);
+        if (a.mirror > 0.3 && b.in > 0.4 && p[2] > 0.1 && (!best || d < best.d)) best = { d, a: [a.X, y], b: [p[0], p[1]] };
+      }
+      return best;
+    },
+    wants: (q) => [{ kind: q.a }],
+  },
+  /** something that stays, and exactly n things that don't */
+  with: {
+    test(q, v) { const b = v.find((o) => o.kind === q.b && whole(o, 0.8)), a = seen(v, {}); return b && a.length === q.n && a.every((o) => whole(o)) ? [...a, b] : null; },
+    have: (q, v) => (v.some((o) => o.kind === q.b && o.in > 0.5) ? seen(v, {}).length : 0),
+  },
+  /** as many of one as of the other */
+  each: {
+    test(q, v) { const a = seen(v, { kind: q.a }), b = v.filter((o) => o.kind === q.b && o.in > 0.14 && o.open > 0.3); return b.length >= (q.least || 2) && a.length === b.length && a.every((o) => whole(o)) && b.every((o) => o.in > 0.75 && free(o, v) > 0.4) ? [...a, ...b] : null; },
+  },
+  /** the only one left anywhere */
+  last: {
+    test(q, v, S) { const a = seen(v, { kind: q.kind }); return a.length === 1 && whole(a[0]) && S.phase === 'leave' && S.spots.filter((s) => s.t?.kind === q.kind).length === 1 ? a : null; },
+  },
+  /** anything in the picture will do, if it is all there: her, a door */
+  shown: {
+    test(q, v) { const a = v.find((o) => is(o, q) && whole(o, q.in || 0.86) && free(o, v) > 0.72 && Math.max(o.h, o.w) >= (q.size || 0.1)); return a ? [a] : null; },
+  },
+  /** one of several answers, and none of the others */
+  answer: {
+    test(q, v) {
+      const got = Object.entries(q.of).map(([k, kinds]) => [k, v.filter((o) => kinds.includes(o.kind) && o.in > 0.12 && o.open > 0.3)]).filter(([, a]) => a.length);
+      if (got.length !== 1 || !got[0][1].some((o) => o.in > 0.7 && free(o, v) > 0.66 && Math.max(o.h, o.w) > 0.16)) return null;
+      const who = got[0][1];
+      who.answer = got[0][0];
+      return who;
+    },
   },
   /** somebody else on the lake: seen, looking at you, or looking at something */
   someone: {
@@ -184,10 +271,14 @@ export const ASKS = {
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const disc = (s) => ({ sun: true, x0: s.X - s.w, x1: s.X + s.w, b: s.Y - s.h, e: s.Y + s.h, X: s.X, Y: s.Y, w: s.w, h: s.h });
 
+/** some things stand on less than they are wide */
+const STEM = { tree: 0.17 };
+
 /** does a, far away, look as if it stood on b (or sat in it)? */
 function fit(a, b, s, S) {
-  if (a.t.y > 0.4) return near(a.X, s.X, Math.max(s.w, 0.02) * 0.9) && near(a.foot[1], s.Y, a.h * 0.28) && a.d > b.d * 1.05 && a.w > b.w * 0.24;      // floating things settle on roofs
-  if (a.d < b.d * 1.12 || !near(a.foot[0], s.X, s.w * (s.into ? 0.62 : 0.72)) || a.w > s.w * (s.into ? 1.12 : 2.6)) return false;
+  const w = STEM[a.kind] ? a.w * STEM[a.kind] : a.w;
+  if (a.t.y > 0.4) return near(a.X, s.X, Math.max(s.w, 0.02) * 0.9) && near(a.foot[1], s.Y, a.h * (b.kind === 'boy' ? 0.42 : 0.28)) && a.d > b.d * 1.05 && a.w > b.w * (b.kind === 'chair' || b.kind === 'boy' ? 0.4 : 0.24) && a.w < b.w * 3.4;      // floating things settle on roofs
+  if (a.d < b.d * 1.12 || !near(a.foot[0], s.X, s.w * (s.into ? 0.62 : 0.72)) || w > s.w * (s.into ? 1.12 : 2.6)) return false;
   const y = a.foot[1], up = S.roll ? -1 : 1, lo = Math.min(s.near, s.far), hi = Math.max(s.near, s.far);
   if (s.into) return up * (s.Y - y) > -b.h * 0.10 && up * (y - b.foot[1]) > -b.h * 0.12 && a.h * 2 > (up * (s.Y - y)) * 2.1;
   return y > lo - Math.max(a.h * 0.10, 0.012) && y < hi + Math.max(a.h * 0.12, 0.014);

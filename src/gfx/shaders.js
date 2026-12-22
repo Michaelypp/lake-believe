@@ -128,7 +128,7 @@ uniform vec3 uEye, uShallow, uDeep;
 uniform sampler2D uRefl, uNoise;
 uniform vec4 uRipple[12];     // x, z, age, strength
 uniform vec4 uBase[12];       // x, z, radius, strength: things standing in the water
-uniform float uRain, uWind, uFlip;
+uniform float uRain, uWind, uFlip, uGlass;
 
 float n2(vec2 p) { return texture(uNoise, p).r; }
 void main() {
@@ -170,7 +170,7 @@ void main() {
   }
   vec3 n = normalize(vec3(-slope.x, 1., -slope.y));
   float ndv = max(dot(n, v), 0.);
-  float fres = .22 + .78 * pow(1. - ndv, 2.1);
+  float fres = mix(.22 + .78 * pow(1. - ndv, 2.1), .94, uGlass);      // on some days the lake shows more than it should
   vec2 uv = vClip.xy / vClip.w * .5 + .5;
   vec2 off = slope * vec2(.55, 1.1) * (.10 + .9 * smoothstep(0., 14., dist)) * .35;
   off.y = off.y * 1.0;
@@ -281,6 +281,12 @@ void main() {
   else if (r == 12) { emit = uNight * .85; glow = uNight * .35; }
   else if (r == 14) { base = mix(main_, vec3(1.), .55); emit = .9 + uNight * .5; glow = .45; }
   else if (r == 13) { base = mix(vec3(.66, .84, .90), main_, .12); gloss = 2.2; }
+  else if (r == 29) { base = mix(main_, vec3(1.), .42); emit = .52 + uNight * .3; glow = .22; }      // the full moon: bright, but with a face
+  else if (r >= 16) {                  // skin, hair and cloth that keep their own colour (tools/sculpt/family.py)
+    vec3 own[13] = vec3[13](vec3(.905, .584, .392), vec3(.584, .571, .631), vec3(.030, .021, .020), vec3(.205, .212, .091), vec3(.040, .090, .270), vec3(.420, .180, .056), vec3(.740, .044, .036),
+      vec3(.900, .860, .780), vec3(1., .558, .027), vec3(.900, .300, .300), vec3(.072, .323, .093), vec3(.300, .330, .380), vec3(.120, .062, .032));
+    base = own[r - 16];
+  }
   if (uGold > .01 && (r == 0 || r == 2)) { base = mix(base, vec3(1., .66, .16), uGold * .35); gloss += uGold; }
   if (uGray > 0.) { float g = dot(base, vec3(.3, .6, .1)); base = mix(base, vec3(g), uGray); }
 
@@ -296,7 +302,7 @@ void main() {
   float ls = dot(sun, vec3(.42, .46, .12)); sun = mix(sun, vec3(max(ls, .34)) * vec3(1.06, 1., .92), .58);
   vec3 lit = base * (sun * wrapL * mix(.45, 1., ao) * .95 + amb * ao);
   lit += base * base * (1. - wrapL) * amb * .35 * ao;                          // warm the shade with its own colour
-  if (r < 3 || r == 12) lit += base * (.05 + .20 * uLowSun) * mix(.6, 1., ao);           // a little light of their own at dusk
+  if (r < 3 || r == 12 || r >= 16) lit += base * (.05 + .20 * uLowSun) * mix(.6, 1., ao);           // a little light of their own at dusk
   vec3 hv = normalize(uSunDir + v);
   float nh = max(dot(n, hv), 0.);
   float spec = (pow(nh, 90.) * .55 + pow(nh, 18.) * .10) * step(0., ndl) * gloss;

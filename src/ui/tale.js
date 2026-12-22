@@ -1,0 +1,214 @@
+// The story's words. asks: [what she says, what she says once you have it, a plain hint]; says: her remarks (core/story.js knows when).
+// {a}, {b}, {c} are things; how they are named depends on the language.
+import { lang } from './i18n.js';
+
+const zh = {
+  start: '开始', goOn: (n, name) => `接着拍　第 ${n} 页　${name}`, look: '翻开相册', pageN: (n) => `第 ${n} 页`, next: '翻到下一页', last: '翻到最后', again: '重拍这一页', savePage: '保存这一页', saveAll: '保存整本相册', album: '外婆的相册',
+  albumSub: '九页，二十六张。', lists: '十二张小单子', listsSub: '没有故事，单子上写什么就拍什么。', skip: '先跳过这一张', skipped: '想不起来就算了。', blank: '想不起来了', lost: '看过的照片不会丢，随时可以翻开重拍。',
+  before: ['外婆开始忘事了。', '她说，东西都还在湖里，让我去拍回来。', '可是湖里的东西，一转眼就变成别的。', '只有最后一张照片里的，才留得住。'],
+  ready: '外婆，照片洗好了。', end: '完', both: '最后一张里有门，也有她。', alone: '最后一张里，只有门。',
+  // an old rowing song; every child knows how it goes on
+  song: ['摇啊摇，摇到外婆桥……', '外婆叫我好宝宝。'],
+  held: '照片也留不住他们。', think: '不对，我再想想。', nothing: ['拍的什么呀，都是水。', '空的。'], seen: ['这张看过了。', '看过了，看过了。'], what: ['这个叫什么来着？', '这是什么？', '摇啊摇，摇到外婆桥……后面是什么来着？', '……我见过的。'],
+  names: { fullmoon: '满月', hen: '母鸡', sewing: '缝纫机', radio: '收音机', thermos: '热水瓶', helmet: '帽子', kid: '你', granny: '外婆', sitter: '外婆', girl: '小姑娘', boy: '哥哥', soldier: '哥哥', angler: '哥哥', grandpa: '外公', table: '桌子', boat: '船', house: '房子', tree: '树', stairs: '楼梯', plinth: '石头', wick: '蜡烛', hat: '帽子' },
+  pages: {
+    chair: {
+      name: '椅子', cover: '她说，先从小时候拍起。',
+      asks: [
+        ['这把椅子是我的。', '对，就是它。有一条腿是后来接上的。', '就在你面前。点击拍照。'],
+        ['我还有只猫。', '叫什么来着……就叫猫。', '没有猫？转过头，再转回来。'],
+        ['椅子是我的，坐的总是它。', '我站着，它坐着。就这么过了九年。', '近的大，远的小。往后退，让远处的猫落在椅子上。'],
+      ],
+      says: { nocat: '猫呢？', notcat: '那是{a}。我说的是猫。', other: '{a}也坐过？我不记得了。', back: '椅背挡着它了。你到边上去看。', apart: '离那么远做什么，它就坐在上面。', nochair: '是它。椅子呢？', empty: '空着的时候可不多。' },
+    },
+    moons: {
+      name: '两个月亮', cover: '她有过一个哥哥。以前没听她说过。',
+      asks: [
+        ['那时候一到晚上，就有两个月亮。', '天上那个是他的，水里那个是我的。', '往后退，让天上和水里的都进来。'],
+        ['哥哥踮起脚，就能摸到他那个。', '他说，凉的。', '月亮要比他远。前后左右走一走，直到它落在他手心里。'],
+        ['我那个我够不着。他就坐在船上，给我钓。', '钓了一晚上，一条鱼也没有。', '她的月亮在水里。让倒影落到鱼钩上。'],
+      ],
+      says: { half: '还有一个，在水里。', one: '还有一个呢？', other: '{a}谁都摸得到。', almost: '还差一点点。', noboy: '月亮是它。哥哥呢？', nomoon: '他手里什么也没有。', sky: '那是天上那个，是他的。我的在水里。', bare: '钩子上什么也没有。', nobody: '谁去钓呢？' },
+    },
+    helmet: {
+      name: '帽子', cover: '说到这里，她停了很久。',
+      asks: [
+        ['他越走越小，最后比猫还小。', '我没哭。猫叫了一晚上。', '他远，猫近。把他们放进同一张。'],
+        ['他的椅子我一直留着。坐过的，只有月亮。', '它倒是天天来。', '到椅子侧面去，让远处的月亮落在椅面上。'],
+        ['后来帽子回来了。我在里面种了棵树。', '现在比他高了。', '走到帽子跟前，让远处的树干对准它。'],
+      ],
+      says: { bigger: '那时候他还没走。要再小一点。', alone: '是他。跟谁比呢？', stayed: '猫没走。走的是他。', other: '那是他的位子。', back: '椅背挡着了。你到边上去看。', almost: '坐上去，别客气。', empty: '还空着。', nochair: '它来了。椅子呢？', apart: '种在里面，不是种在外面。', bare: '里面是空的。', where: '长在哪儿的，你得拍出来。', hats: '那些是别人家的。', other2: '我种的是树。' },
+    },
+    water: {
+      name: '水来了', cover: '我在地图上找过那个村子。那里是一片湖。',
+      asks: [
+        ['一家一条船，只能带三样。', '我妈说，带用得着的。我们带了{a}、{b}和{c}。', '船要在画面里，再加上正好三样东西。带什么随你。'],
+        ['猫不肯上船。它跑到最高的地方去了。', '天亮它自己游过来的。一身水，谁也不理。', '先拍下猫，再站到屋顶和它连成一线的地方。'],
+        ['我们家？就在楼下。', '门没锁。万一他回来呢。', '只拍水里的楼梯，水面上的别拍进去。'],
+      ],
+      cat: '猫又跳下船，跑到最高的地方去了。',
+      says: { noboat: '船呢？', toomany: '多了，船要沉的。', more: '还能再带。', half: '拍全了再走。', other: '{a}不怕水，猫怕。', roof: '再高一点，在屋顶上。', low: '那儿马上就淹了。', nocat: '房子还在。猫呢？', up: '那是楼上。', part: '再往下看。', house: '那是别人家。' },
+    },
+    grandpa: {
+      name: '你外公', cover: '说起外公，她笑了。',
+      asks: [
+        ['你外公一上船，湖水也跟着上来了。', '我就没见过这么大块头的人。', '他块头大。让远处最大的那个坐进近处的船里。'],
+        ['他的脸又圆又亮，隔着湖我都看得见。', '不好意思的时候，更亮。', '先拍下满月，再站到它和外公连成一线的地方。'],
+        ['结婚那天，蜡烛有，火柴没有。', '天一黑它就灭了。也没关系。', '走到蜡烛这一边，让太阳落在烛芯上。'],
+      ],
+      says: {
+        in_flamingo: '他哪有这么瘦。', in_snowman: '他可不怕热。', in_whale: '也没有这么大。', in_octopus: '他就两只手，还老打翻东西。', in_clock: '他从来不准时。', in_egg: '那时候他还没出生呢。', in_lamp: '他没这么亮堂。', in_moon: '月亮坐的是我哥那把椅子。', in_fullmoon: '脸像。别的不像。', in_cat: '那是猫。', almost: '坐进去，别站在边上。', empty: '空船才不会往下沉。', noboat: '是他。船呢？', him: '他拍照的时候才这么站着。',
+        as_moon: '瘦了。', as_clock: '圆是圆，可他从来不准时。', as_lamp: '亮是亮，不够圆。', as_egg: '圆是圆，不够亮。', as_snowman: '白了点。', as_elephant: '那是坐船的时候。', as_octopus: '哎哟。', as_whale: '……别闹。', face: '脸，脸要对上。', dark: '是他。可是脸没这么暗。', nohim: '亮的是它。人呢？', near: '快点着了。', unlit: '还没点着呢。', sun: '借它用一下就好了。',
+      },
+    },
+    dinner: {
+      name: '开饭了', cover: '她掰着手指头数，数了好几遍。',
+      asks: [
+        ['一人一把椅子，不多不少。', '喊一声开饭，就都冒出来了。', '每回一次头就多一只。等到和椅子一样多，全拍进去。'],
+        ['后来我一回头，就少一个。最后那个，我没敢回头。', '那个就是你妈妈。', '只剩一个的时候，先拍，再转头。'],
+        ['他们现在，都住在电话里。', '一到过年，里面可挤了。', '让远处的兔子站到电话上。'],
+      ],
+      says: { standing: '有人没坐的。', missing: '还有人没来。', few: '不止这几把椅子。', nobody: '菜都要凉了。', kids: '坐下，都坐下。', notyet: '那时候还早。', others: '边上还有呢。', gone: '都走了？不对，我再想想。', other: '喂？你是谁呀？', almost: '在电话里，不在外边。', silent: '没人说话。', kid: '站那么远，我听不见。' },
+    },
+    you: {
+      name: '你', cover: '这一页是我。',
+      asks: [
+        ['你刚来的时候，跟猫一样高。', '还跟它抢椅子。', '看住他，别转头，先拍下来。再走近走远，让他和猫一样高。'],
+        ['一转眼，你就比我高了。', '也不知道吃什么长的。', '转一次头，他就长一截。'],
+        ['再一转眼……', '没事，你忙你的。', '只拍外婆一个人。'],
+      ],
+      says: { tall: '那时候还没这么高。', small: '也没这么小。', nocat: '跟猫比一比。', nokid: '你呢？', her: '拍我做什么，拍你。', notyet: '还没我高。', nome: '跟谁比呢？', gone: '你跑哪儿去了？', still: '……还在呢。', where: '我还在这儿。' },
+    },
+    names: {
+      name: '那个什么', cover: '今天，她管我叫哥哥。',
+      asks: [
+        ['那个……什么，坐在那个什么上面。', '对对对，{a}坐在{b}上面。我记得清清楚楚。', '什么都行。让远处的看起来坐在近处的上面。'],
+        ['水里有个小姑娘。谁家的？', '长得真像我。', '低头，只拍水里那个。'],
+        ['哥，你后来去哪儿了？', '', '雾里有房子，有船，有帽子，还有月亮。拍哪样，就是哪个回答。'],
+      ],
+      answers: { home: '……回来就好。饭还热着。', boat: '……船慢。不急，我等着。', helmet: '……嗯。我知道的。', moon: '……那么远啊。看得见我吗？' },
+      says: { two: '谁坐在谁上面来着……', one: '还有一个，在它下面。', none: '就在嘴边，说不出来。', old: '这个老太太我不认识。我说水里那个。', part: '再往下，在水里。', which: '到底是哪个？', far: '看不清，走近点。', you: '我问的是你。' },
+    },
+    shore: {
+      name: '岸上', cover: '她说，今天走到岸边就好。',
+      asks: [
+        ['给我也拍一张吧。', '拍好了？那回去吧，天要黑了。', '走近一点。'],
+        ['', '', '门也会变。拍下来，它才留得住。'],
+      ],
+      says: { far: '近一点，我又不咬人。', me: '拍我，拍我。', both: '还看我做什么。走吧。' },
+    },
+  },
+  // her word on anything else that turns up in a picture
+  any: {
+    lamp: '省着点用电。', thermos: '当心烫。', cactus: '这个不用管，死不了。', radio: '声音开小点。', hen: '今天还没下蛋。', cat: '又胖了。', candle: '又停电了？', owl: '大半夜的，不睡觉。', streetlamp: '我们那儿没有这个。', clock: '几点了？该吃饭了。', sewing: '你那条裤子就是它做的。', elephant: '跟你外公似的。',
+    cake: '谁过生日？', octopus: '这么多手，来帮我择菜。', fullmoon: '十五了？', moon: '天黑了，早点回来。', flamingo: '站着也能睡？', whale: '这湖里还有这个？', egg: '这么大，够吃一个礼拜。', snowman: '穿这么点，不冷啊？', house: '那是谁家？', tree: '夏天都在下面乘凉。', boat: '别乱动，会翻的。', chair: '坐，别站着。', phone: '响了你就接啊。',
+    granny: '拍我做什么。', kid: '雨衣穿上，要下雨了。', soldier: '……', hat: '那是别人家的。', helmet: '里面是空的。', boy: '那是我哥。', angler: '嘘，鱼都让你吓跑了。', grandpa: '他那天穿的是新衬衫。', table: '先洗手。', stairs: '慢点走。', door: '把门带上，进风。', rabbit: '哎，别跑。', wick: '还没点着呢。', plinth: '坐那上面凉。', sitter: '拍好了没有？',
+  },
+};
+
+const en = {
+  start: 'Start', goOn: (n, name) => `Go on. Page ${n}, ${name}`, look: 'Open the album', pageN: (n) => `Page ${n}`, next: 'Turn the page', last: 'To the last page', again: 'Take this page again', savePage: 'Save this page', saveAll: 'Save the whole album', album: 'Grandma’s album',
+  albumSub: 'Nine pages, twenty-six pictures.', lists: 'Twelve short lists', listsSub: 'No story. Photograph what it says on the slip.', skip: 'Skip this picture', skipped: 'Never mind, if it won’t come back.', blank: 'Can’t remember', lost: 'Pictures you took are kept. Any page can be taken again.',
+  before: ['My grandma has started to forget things.', 'It’s all still in the lake, she says. Go and take pictures.', 'But nothing in the lake stays what it is. Look away, and it’s something else.', 'Only what is on my last photograph stays.'],
+  ready: 'Grandma, the pictures are ready.', end: 'The end', both: 'The door is on the last one, and so is she.', alone: 'There is only the door on the last one.',
+  song: ['Row, row, row your boat, gently down the stream…', 'Life is but a dream.'],
+  held: 'The photograph doesn’t hold them.', think: 'No, wait. Let me think.', nothing: ['What’s this? It’s all water.', 'There’s nothing on it.'], seen: ['You showed me that one.', 'I’ve seen that one.'], what: ['What do you call this again?', 'What is that?', 'Row, row, row your boat… how does it go on?', '…I’ve seen that before.'],
+  names: { fullmoon: 'full moon', hen: 'hen', sewing: 'sewing machine', radio: 'radio', thermos: 'thermos flask', helmet: 'helmet', kid: 'you', granny: 'Grandma', sitter: 'Grandma', girl: 'girl', boy: 'brother', soldier: 'brother', angler: 'brother', grandpa: 'grandfather', table: 'table', boat: 'boat', house: 'house', tree: 'tree', stairs: 'stairs', plinth: 'stone', wick: 'candle', hat: 'helmet' },
+  pages: {
+    chair: {
+      name: 'The chair', cover: 'Start with when I was small, she said.',
+      asks: [
+        ['That chair is mine.', 'That’s the one. One of its legs is newer than the others.', 'It’s right in front of you. Click to take a picture.'],
+        ['I had a cat, too.', 'Its name was… Cat. We just called it Cat.', 'No cat? Look away, then look back.'],
+        ['It was my chair. Guess who was always in it.', 'It sat, I stood. Nine years like that.', 'Near things look big, far things small. Step back until the far cat lands on the chair.'],
+      ],
+      says: { nocat: 'Where’s the cat?', notcat: 'That’s the {a}. I said the cat.', other: 'The {a} sat there too? I don’t remember that.', back: 'The back of the chair is in the way. Go round to the side.', apart: 'What’s it doing over there? It sat on the chair.', nochair: 'That’s the cat. Where’s my chair?', empty: 'It was hardly ever empty.' },
+    },
+    moons: {
+      name: 'Two moons', cover: 'She had a brother. She had never told me.',
+      asks: [
+        ['Back then there were two moons every night.', 'The one in the sky was his. The one in the water was mine.', 'Step back until both fit in, the one in the sky and the one in the water.'],
+        ['My brother could touch his, if he stood on his toes.', 'He said it was cold.', 'The moon has to be further away than he is. Walk about until it lands in his hand.'],
+        ['I couldn’t reach mine. So he sat in the boat and fished for it.', 'He fished all night. Not a single fish.', 'Her moon is the one in the water. Bring its reflection to the hook.'],
+      ],
+      says: { half: 'There’s another one, in the water.', one: 'And the other one?', other: 'Anybody can touch a {a}.', almost: 'Just a little more.', noboy: 'That’s the moon. And my brother?', nomoon: 'There’s nothing in his hand.', sky: 'That’s the one in the sky. That’s his. Mine is in the water.', bare: 'There’s nothing on the hook.', nobody: 'And who is doing the fishing?' },
+    },
+    helmet: {
+      name: 'The helmet', cover: 'She was quiet for a long time before this one.',
+      asks: [
+        ['He got smaller and smaller, until he was smaller than the cat.', 'I didn’t cry. The cat did, all night.', 'He is far, the cat is near. Get them into one picture.'],
+        ['I kept his chair for him. Only the moon ever sat in it.', 'It came every night, though.', 'Go to the side of the chair and let the far moon land on the seat.'],
+        ['Then his helmet came back. I planted a tree in it.', 'It’s taller than he was now.', 'Go up to the helmet and line it up with the tree far behind it.'],
+      ],
+      says: { bigger: 'That’s before he left. Smaller.', alone: 'That’s him. Smaller than what, though?', stayed: 'The cat didn’t go anywhere. He did.', other: 'That’s his chair.', back: 'The back of the chair is in the way. Go round to the side.', almost: 'Go on, sit down.', empty: 'Still empty.', nochair: 'There it is. And the chair?', apart: 'In the helmet. Not next to it.', bare: 'There’s nothing in it.', where: 'You have to show what it’s growing in.', hats: 'Those belong to other families.', other2: 'It was a tree I planted.' },
+    },
+    water: {
+      name: 'The water', cover: 'I looked for her village on a map. There is only a lake.',
+      asks: [
+        ['One boat for each family, and three things. No more.', 'Only what we need, Mum said. We took the {a}, the {b} and the {c}.', 'The boat has to be in the picture, and exactly three things with it. Which ones is up to you.'],
+        ['The cat wouldn’t come. It went to the highest place there was.', 'At dawn it swam over by itself. Soaking wet. It wouldn’t look at anyone.', 'Hold on to a cat with a photograph. Then stand where a roof and the cat are in line.'],
+        ['Our house? It’s just downstairs.', 'We left the door unlocked. In case he came back.', 'Only the stairs in the water. Keep the ones above it out of the picture.'],
+      ],
+      cat: 'Then the cat jumped off again and went to the highest place there was.',
+      says: { noboat: 'Where’s the boat?', toomany: 'Too much. We’ll sink.', more: 'There’s room for more.', half: 'Get all of it in.', other: 'The {a} didn’t mind the water. The cat did.', roof: 'Higher up. On the roof.', low: 'That’ll be under water soon.', nocat: 'The house is still there. Where’s the cat?', up: 'That’s upstairs.', part: 'Further down.', house: 'That’s somebody else’s.' },
+    },
+    grandpa: {
+      name: 'Your grandfather', cover: 'She laughed when she got to Grandpa.',
+      asks: [
+        ['When your grandfather got into the boat, so did the lake.', 'Biggest man I ever saw.', 'He was a big man. Let the biggest thing out there sit in the boat.'],
+        ['He had a round, shining face. I could see it from across the lake.', 'It shone even more when he was shy.', 'Hold on to the full moon with a photograph. Then stand where it covers his face.'],
+        ['On our wedding day we had a candle, but no matches.', 'It went out when it got dark. We didn’t mind.', 'Go to this side of the candle and let the sun land on the wick.'],
+      ],
+      says: {
+        in_flamingo: 'He was never that thin.', in_snowman: 'He didn’t mind the heat.', in_whale: 'Not quite that big.', in_octopus: 'He only had two arms. He still knocked everything over.', in_clock: 'He was never on time.', in_egg: 'That’s before he was born.', in_lamp: 'He wasn’t that bright.', in_moon: 'The moon sits in my brother’s chair.', in_fullmoon: 'The face is right. The rest isn’t.', in_cat: 'That’s the cat.', almost: 'In the boat. Not next to it.', empty: 'An empty boat doesn’t sink.', noboat: 'That’s him. And the boat?', him: 'He only stood like that for photographs.',
+        as_moon: 'He’s lost weight.', as_clock: 'Round, yes. But he was never on time.', as_lamp: 'Bright, yes. Not round.', as_egg: 'Round, yes. Not bright.', as_snowman: 'A little pale.', as_elephant: 'That’s him in the boat.', as_octopus: 'Goodness.', as_whale: '…Don’t be silly.', face: 'The face. Get the face right.', dark: 'That’s him. But his face was brighter.', nohim: 'That’s the shine. And the man?', near: 'It’s nearly lit.', unlit: 'It isn’t lit.', sun: 'If only we could borrow that.',
+      },
+    },
+    dinner: {
+      name: 'Dinner', cover: 'She counted on her fingers. She had to start again a few times.',
+      asks: [
+        ['A chair for each of them. Not one too many, not one too few.', 'You only had to shout ‘dinner’.', 'There’s one more every time you look back. When there are as many as chairs, get them all in.'],
+        ['Later, each time I turned round there was one less. With the last one, I didn’t dare.', 'That one was your mother.', 'When there is only one left, take the picture before you look away.'],
+        ['They all live in the telephone now.', 'It gets crowded in there at New Year.', 'Let the far rabbit stand on the telephone.'],
+      ],
+      says: { standing: 'Somebody has no chair.', missing: 'Somebody hasn’t come yet.', few: 'There were more chairs than that.', nobody: 'The food’s getting cold.', kids: 'Sit down, all of you.', notyet: 'That’s still the early days.', others: 'There are more, just outside the picture.', gone: 'All gone? No, wait. Let me think.', other: 'Hello? Who is this?', almost: 'In the telephone. Not outside it.', silent: 'Nobody’s saying anything.', kid: 'I can’t hear you from over there.' },
+    },
+    you: {
+      name: 'You', cover: 'This page is me.',
+      asks: [
+        ['When you first came to me, you were as tall as the cat.', 'You fought it for the chair, too.', 'Keep your eyes on him and take a picture first. Then walk closer or further until he is as tall as the cat.'],
+        ['I looked away for a second, and you were taller than me.', 'I don’t know what I was feeding you.', 'He grows every time you look away.'],
+        ['I looked away again, and…', 'It’s all right. You’re busy.', 'Only Grandma. Nobody else.'],
+      ],
+      says: { tall: 'Not that tall. Not yet.', small: 'You weren’t that small, either.', nocat: 'Next to the cat.', nokid: 'And you?', her: 'Not me. You.', notyet: 'Still shorter than me.', nome: 'Taller than who?', gone: 'Where have you got to?', still: '…Still here.', where: 'I’m still here.' },
+    },
+    names: {
+      name: 'What’s-its-name', cover: 'Today she called me by her brother’s name.',
+      asks: [
+        ['The, um… what’s-its-name. Sitting on the other what’s-its-name.', 'That’s it, the {a} on the {b}. I remember it perfectly.', 'Anything will do. Let something far look as if it sat on something near.'],
+        ['There’s a little girl in the water. Whose is she?', 'She looks just like me.', 'Look down. Only the one in the water.'],
+        ['Brother. Where did you go, in the end?', '', 'There is a house in the fog, and a boat, a helmet and the moon. The one you photograph is your answer.'],
+      ],
+      answers: { home: '…You’re home. Good. Dinner’s still warm.', boat: '…It’s a slow boat. No hurry. I’ll wait.', helmet: '…Yes. I know.', moon: '…That far. Can you see me from there?' },
+      says: { two: 'Which one was on top of which…', one: 'There was another one, under it.', none: 'It’s on the tip of my tongue.', old: 'I don’t know that old woman. I mean the one in the water.', part: 'Further down, in the water.', which: 'Well, which is it?', far: 'I can’t make it out. Go closer.', you: 'I’m asking about you.' },
+    },
+    shore: {
+      name: 'On the shore', cover: 'Just as far as the shore today, she said.',
+      asks: [
+        ['Take one of me, too.', 'Got it? Then off you go, before it gets dark.', 'A little closer.'],
+        ['', '', 'Doors change as well. It only stays if it’s on your photograph.'],
+      ],
+      says: { far: 'Closer. I don’t bite.', me: 'Me. Take one of me.', both: 'What are you looking at me for? Go on.' },
+    },
+  },
+  any: {
+    lamp: 'Mind the electricity.', thermos: 'Careful, it’s hot.', cactus: 'Leave that one alone. Nothing can kill it.', radio: 'Turn it down a bit.', hen: 'No egg today.', cat: 'It’s put on weight again.', candle: 'Is the power out again?', owl: 'Up in the middle of the night, that one.', streetlamp: 'We never had one of those.', clock: 'What time is it? Time to eat.', sewing: 'That’s what made your trousers.', elephant: 'Just like your grandfather.',
+    cake: 'Whose birthday is it?', octopus: 'All those arms. Come and help me with the beans.', fullmoon: 'Full already?', moon: 'It’s dark. Don’t be late.', flamingo: 'Can it sleep like that?', whale: 'We had those in the lake?', egg: 'That’ll do for a week.', snowman: 'Aren’t you cold, dressed like that?', house: 'Whose is that?', tree: 'We used to sit under it in summer.', boat: 'Sit still or you’ll tip it over.', chair: 'Sit down. Don’t just stand there.', phone: 'Well, pick it up if it rings.',
+    granny: 'What are you taking pictures of me for?', kid: 'Put your raincoat on, it’s going to rain.', soldier: '…', hat: 'That belongs to another family.', helmet: 'There’s nothing in it.', boy: 'That’s my brother.', angler: 'Shh. You’ll scare the fish.', grandpa: 'He had a new shirt on that day.', table: 'Wash your hands first.', stairs: 'Mind the steps.', door: 'Shut the door, there’s a draught.', rabbit: 'Hey. No running.', wick: 'It isn’t lit.', plinth: 'Don’t sit there, it’s cold.', sitter: 'Are you done?',
+  },
+};
+
+export const TALE = { zh, en };
+export const tale = () => TALE[lang.id];
+/** puts the names of things into a line */
+export const words = (line, w) => (w ? line.replace(/\{(\w)\}/g, (_, k) => w[k] ?? '') : line);

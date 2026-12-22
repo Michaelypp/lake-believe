@@ -18,6 +18,7 @@ export const TALL = {
   chair: 1.55, lamp: 1.9, door: 2.35, tub: 1.35, cactus: 1.9, phone: 1.0, whale: 1.6, cat: 1.35, elephant: 2.3, goldfish: 1.45, rabbit: 1.3, egg: 1.3, chameleon: 1.35, octopus: 1.5, spider: 1.35,
   ghost: 1.7, owl: 1.45, flamingo: 1.95, dino: 1.7, clock: 1.5, candle: 1.5, snowman: 1.8, signal: 2.3, mirror: 2.0, streetlamp: 2.7, fridge: 1.9, hourglass: 1.6, vending: 2.0, moon: 1.75, blackhole: 1.5,
   ufo: 1.5, copier: 1.35, hand: 1.7, cake: 1.35, gift: 1.25, eye: 1.7, shadow: 2.4, photographer: 1.65,
+  boy: 2.0, angler: 1.75, soldier: 1.85, helmet: 0.44, hat: 0.36, fullmoon: 0.86, grandpa: 1.95, wick: 1.13, table: 1.0, kid: 1.55, granny: 1.5, sitter: 1.66, girl: 1.25, hen: 1.15, sewing: 1.5, radio: 1.15, thermos: 1.25,
   column: 3.9, palm: 1.9, frame: 2.7, boat: 0.72, print: 0.036, plinth: 1.05, stairs: 2.9, tree: 3.6, house: 2.7, zh0: 2.0, zh1: 2.0, zh2: 2.0, enL: 1.7, enA: 1.7, enK: 1.7, enE: 1.7, enB: 1.7, enI: 1.7, enV: 1.7,
 };
 /** how high floating things hang */
@@ -28,14 +29,25 @@ export const LEAP = 3.1;                   // how high a whale jumps
     into: the front edge hides whatever stands behind it, so things look as if they were inside */
 export const SEAT = {
   boat: { x: 0, y: 0.49, w: 0.95, d: 0.42, into: true }, tub: { x: 0, y: 1.1, w: 0.86, d: 0.42, into: true }, palm: { x: 0.12, y: 1.36, w: 0.46, d: 0.3 }, plinth: { x: 0, y: 1.0, w: 0.48, d: 0.48 },
+  chair: { x: 0, y: 1.15, w: 0.46, d: 0.42, back: true }, boy: { x: 0.405, y: 2.19, w: 0.26, d: 0.10 }, helmet: { x: 0, y: 0.50, w: 0.50, d: 0.50, into: true }, wick: { x: 0, y: 1.72, w: 0.15, d: 0.1 }, phone: { x: -0.05, y: 1.41, w: 0.72, d: 0.24 },
+  table: { x: 0, y: 0.93, w: 0.9, d: 0.9 }, sewing: { x: -0.03, y: 1.71, w: 0.42, d: 0.10 }, radio: { x: 0, y: 1.15, w: 0.72, d: 0.24 }, elephant: { x: 0, y: 1.68, w: 0.42, d: 0.5 }, fridge: { x: 0, y: 2.0, w: 0.55, d: 0.5 }, gift: { x: 0, y: 1.2, w: 0.7, d: 0.6 },
   cake: { x: 0, y: 1.34, w: 0.46, d: 0.46 }, candle: { x: 0, y: 1.72, w: 0.15, d: 0.1 }, house: { x: 0, y: 1.92, w: 0.34, d: 0.6 }, column: { x: 0, y: 2.97, w: 0.52, d: 0.52 }, moon: { x: 0.22, y: 1.26, w: 0.3, d: 0.15 },
 };
 /** what you can look through: half width, bottom and top of the opening */
 export const HOLE = { frame: { w: 0.95, lo: 0.36, hi: 2.27 }, door: { w: 0.58, lo: 0.12, hi: 2.36 } };
+/** where faces are: height of the middle, and radius */
+export const HEAD = { grandpa: { y: 1.83, r: 0.36 }, granny: { y: 1.43, r: 0.28 }, soldier: { y: 1.52, r: 0.3 }, kid: { y: 1.46, r: 0.25 }, photographer: { y: 1.49, r: 0.24 }, girl: { y: 1.45, r: 0.31 } };
+/** where the line goes into the water */
+export const HOOK = { angler: 2.1 };
+/** how big a child is, each time you look again */
+export const AGES = [0.62, 0.80, 0.98, 1.16, 1.34];
 /** what hides the things behind it, as boxes in the model's own units: middle, half width, half depth, and the top if it isn't the model's */
 const WALL = { column: [[0, 0.34, 0.34]], house: [[0, 0.80, 0.66]], stairs: [[0.45, 0.62, 0.6], [-0.75, 0.6, 0.6, 1.2]], tree: [[0, 0.10, 0.10]], fridge: [[0, 0.62, 0.6]], vending: [[0, 0.7, 0.55]] };
 /** how wide things are at your feet, where the model's outline says too much */
-const FOOT = { column: 0.55, palm: 0.42, tree: 0.3, frame: 0, door: 0, print: 0, boat: 1.0, flamingo: 0.3, streetlamp: 0.3, signal: 0.35, spider: 0.8 };
+const FOOT = { column: 0.55, palm: 0.42, tree: 0.3, frame: 0, door: 0, print: 0, boat: 1.0, flamingo: 0.3, streetlamp: 0.3, signal: 0.35, spider: 0.8, angler: 1.0, fullmoon: 0, boy: 0.35, soldier: 0.4, hat: 0.5, helmet: 0.5 };
+
+/** there is never more than one of these in the album */
+const ONLY = new Set(['cat', 'moon', 'fullmoon', 'elephant', 'kid', 'rabbit', 'soldier']);
 
 let uid = 5e6;
 
@@ -54,6 +66,7 @@ export class Walk {
     this.props = (level.props || []).map((p) => this.put(p));
     for (const s of level.spots) this.addSpot(s);
     if (level.visitor) this.actors.push(new Visitor(this));
+    if (level.leaver) this.actors.push(new Leaver(this, level.leaver));
     this.deal();
   }
 
@@ -81,16 +94,18 @@ export class Walk {
 
   /* things ------------------------------------------------------------------------------ */
   /** k: from the model's own units to metres */
-  size(kind, times = 1) { return TALL[kind] / this.info[kind].hi[1] * times; }
+  size(kind, times = 1) { return TALL[kind] / this.info[kind].hi[1] * times * (this.level.scale?.[kind] || 1); }
+  /** how high it hangs */
+  lift(kind) { return this.level.lift?.[kind] ?? LIFT[kind] ?? 0; }
 
   put(p) {
     const [kind, x, z, o = {}] = p, k = this.size(kind, o.s || 1);
-    return { uid: uid++, kind, color: o.color || 'white', x, z, y: (o.y || 0) + (LIFT[kind] || 0) * (o.s || 1), yaw: (o.turn || 0) * DEG, k, prop: true, phase: this.rng.range(0, 20), born: -9, seen: 0, visible: true, sees: true, points: 1, light: 'green', solid: (FOOT[kind] ?? this.width(kind) * 0.42) * k };
+    return { uid: uid++, kind, color: o.color || 'white', x, z, y: (o.y || 0) + this.lift(kind) * (o.s || 1), twin: o.twin, sinks: o.sinks, yaw: (o.turn || 0) * DEG, k, prop: true, phase: this.rng.range(0, 20), born: -9, seen: 0, visible: true, sees: true, points: 1, light: 'green', solid: (FOOT[kind] ?? this.width(kind) * 0.42) * k };
   }
   width(kind) { const m = this.info[kind]; return Math.max(m.hi[0] - m.lo[0], m.hi[2] - m.lo[2]); }
 
   addSpot(s) {
-    const o = Array.isArray(s) ? { x: s[0], z: s[1], ...(s[2] || {}) } : s, spot = { x: o.x, z: o.z, s: o.s || 1, pool: o.pool, still: o.still, at: o.at, first: !!o.first, t: null, last: null };
+    const o = Array.isArray(s) ? { x: s[0], z: s[1], ...(s[2] || {}) } : s, spot = { x: o.x, z: o.z, s: o.s || 1, pool: o.pool, still: o.still, at: o.at, first: !!o.first, turn: o.turn, fate: o.fate, age: o.fate === 'grow' ? 0 : undefined, t: null, last: null };
     this.spots.push(spot);
     if (!o.wait) spot.t = this.make(spot, o.first || this.draw(spot));      // the ones that wait turn up when nobody is looking
     return spot;
@@ -98,9 +113,10 @@ export class Walk {
 
   make(spot, [kind, color], extra) {
     if (!extra && spot.due?.[2] !== undefined && spot.due[0] === kind && spot.due[1] === color) extra = { yaw: spot.due[2] };      // it even faces the same way
-    const s = spot.s * (this.level.sizes ? this.rng.pick(this.level.sizes) : 1), k = this.size(kind, s);
+    const s = spot.s * (this.level.sizes ? this.rng.pick(this.level.sizes) : 1) * (spot.age === undefined ? 1 : AGES[spot.age]), k = this.size(kind, s);
+    if (!extra && spot.turn !== undefined) extra = { yaw: spot.turn * DEG };
     const t = {
-      uid: uid++, kind, color, spot, x: spot.x, z: spot.z, y: (LIFT[kind] || 0) * s, k, yaw: Math.atan2(this.x - spot.x, this.z - spot.z) + (this.rng.next() - 0.5) * 0.5, phase: this.rng.range(0, 20),
+      uid: uid++, kind, color, spot, x: spot.x, z: spot.z, y: this.lift(kind) * s, k, yaw: Math.atan2(this.x - spot.x, this.z - spot.z) + (this.rng.next() - 0.5) * 0.5, phase: this.rng.range(0, 20),
       born: this.time, seen: 0, gone: 0, stare: 0, visible: false, sees: false, fresh: true, air: false, jump: 0, points: this.rng.chance(0.5) ? 1 : -1, light: 'green', pinned: false,
       solid: (FOOT[kind] ?? this.width(kind) * 0.40) * k, ...extra,
     };
@@ -118,21 +134,23 @@ export class Walk {
   draw(spot) {
     const pool = spot.pool || this.level.pool, colors = this.level.colors || COLORS, was = spot.last || [], R = this.rng;
     const fits = (kind) => pool.some((p) => (Array.isArray(p) ? p[0] : p) === kind);
+    // in the album there is one of everything: the cat, not a cat. Only when it runs out of ideas does the lake repeat itself
+    const here = this.level.story && new Set([...this.props.map((p) => p.kind), ...this.spots.filter((s) => s !== spot && s.t).map((s) => s.t.kind)]), at = this.spots.indexOf(spot), W = this.level.where, taken = (kind) => (!!here && here.has(kind)) || !!(W?.[kind] && !W[kind].includes(at));      // and it only turns up where it is any use (tools/sim/spots.mjs)
     let kind = null, color = null;
     // some things like to stand where they belong
     const due = spot.due || (spot.at !== undefined && this.level.spell && [this.level.spell[spot.at]]);
     if (!this.fair && due && R.chance((spot.due ? 0.42 : 0.48) + clamp((this.time - this.luck - 20) / 60) * 0.4)) return (spot.last = [due[0], due[1] || R.pick(colors)]);
     // now and then the lake is kind: what is asked for turns up, the sooner the longer it hasn't
-    const w = this.fair ? [] : this.wants().filter((x) => !x.kind || fits(x.kind));
+    const w = this.fair ? [] : this.wants().filter((x) => !x.kind || (fits(x.kind) && !taken(x.kind)));
     if (w.length && R.chance((this.level.lucky || 0.26) + this.dry * 0.09 + clamp((this.time - this.luck - 30) / 60) * 0.35)) { const p = R.pick(w); kind = p.kind || null; color = p.color || null; this.dry = 0; } else this.dry++;
     for (let i = 0; i < 12 && !kind; i++) {
       let sum = 0;
       for (const p of pool) sum += Array.isArray(p) ? p[1] : 1;
       let r = R.next() * sum, got = null;
       for (const p of pool) { r -= Array.isArray(p) ? p[1] : 1; if (r <= 0) { got = Array.isArray(p) ? p[0] : p; break; } }
-      if (got && (got !== was[0] || i > 8)) kind = got;
+      if (got && (got !== was[0] || i > 8) && (!taken(got) || (i > 9 && !ONLY.has(got) && !W?.[got]))) kind = got;
     }
-    kind ||= Array.isArray(pool[0]) ? pool[0][0] : pool[0];
+    kind ||= pool.map((p) => (Array.isArray(p) ? p[0] : p)).find((k) => !here || !ONLY.has(k));
     color ||= this.level.tint?.[kind] || null;
     for (let i = 0; i < 9 && (!color || (kind === was[0] && color === was[1] && !this.level.tint?.[kind])); i++) color = R.pick(colors);
     return (spot.last = [kind, color]);
@@ -167,15 +185,15 @@ export class Walk {
   }
 
   /** height above the water right now */
-  height(t) { return t.y + (t.air ? Math.sin(clamp(t.jump) * Math.PI) * LEAP : t.kind === 'whale' ? -0.3 * t.k : 0); }
+  height(t) { return t.y - (t.sunk || 0) + (t.air ? Math.sin(clamp(t.jump) * Math.PI) * LEAP : t.kind === 'whale' ? -0.3 * t.k : 0); }
 
   /** the outline of a thing in the picture, its mirror image, and how much of both can be seen */
   outline(c, t) {
     const m = this.info[t.kind], k = t.k, dx = t.x - c.x, dz = t.z - c.z, d = Math.hypot(dx, dz) || 0.01, a = Math.atan2(dx, -dz) + t.yaw;
     const cs = Math.cos(t.yaw), sn = Math.sin(t.yaw), ox = (m.lo[0] + m.hi[0]) / 2 * k, oz = (m.lo[2] + m.hi[2]) / 2 * k, X = t.x + ox * cs + oz * sn, Z = t.z - ox * sn + oz * cs;
-    const hw = 0.5 * k * Math.hypot((m.hi[0] - m.lo[0]) * Math.cos(a), (m.hi[2] - m.lo[2]) * Math.sin(a)) * 0.96, y0 = this.height(t) + m.lo[1] * k, y1 = this.height(t) + m.hi[1] * k;
+    const hw = 0.5 * k * Math.hypot((m.hi[0] - m.lo[0]) * Math.cos(a), (m.hi[2] - m.lo[2]) * Math.sin(a)) * 0.96, h0 = this.height(t) + m.lo[1] * k, y0 = t.sunk ? Math.max(0, h0) : h0, y1 = Math.max(y0 + 1e-3, this.height(t) + m.hi[1] * k), yw = t.twin ? this.size(t.twin) * this.info[t.twin].hi[1] : y1;
     const nx = -dz / d * hw, nz = dx / d * hw, ym = (y0 + y1) / 2;
-    const L = this.project(c, X - nx, ym, Z - nz), R = this.project(c, X + nx, ym, Z + nz), B = this.project(c, X, y0, Z), T = this.project(c, X, y1, Z), M = this.project(c, X, -y1, Z), N = this.project(c, X, -Math.max(0, y0), Z);
+    const L = this.project(c, X - nx, ym, Z - nz), R = this.project(c, X + nx, ym, Z + nz), B = this.project(c, X, y0, Z), T = this.project(c, X, y1, Z), M = this.project(c, X, -yw, Z), N = this.project(c, X, -Math.max(0, y0), Z);
     const o = { t, kind: t.kind, color: t.color, prop: !!t.prop, d, hw, y0, y1, front: Math.min(L[2], R[2], B[2], T[2]) > 0.06 };
     o.x0 = Math.min(L[0], R[0]); o.x1 = Math.max(L[0], R[0]); o.b = Math.min(B[1], T[1]); o.e = Math.max(B[1], T[1]);
     o.X = (o.x0 + o.x1) / 2; o.Y = (o.b + o.e) / 2; o.w = (o.x1 - o.x0) / 2; o.h = (o.e - o.b) / 2; o.foot = B; o.top = T;
@@ -197,7 +215,7 @@ export class Walk {
       const dw = Math.hypot(w.x - c.x, w.z - c.z), cs = Math.cos(w.yaw), sn = Math.sin(w.yaw);
       if (dw > d) continue;
       for (const [mid, hw, hd, high = this.info[w.kind].hi[1]] of WALL[w.kind]) {
-        if (EYE + (top - EYE) * dw / d > high * w.k) continue;          // it looks over the top
+        if (EYE + (top - EYE) * dw / d > high * w.k - (w.sunk || 0)) continue;          // it looks over the top
         const ax = c.x - w.x, az = c.z - w.z, p = [ax * cs - az * sn - mid * w.k, ax * sn + az * cs], h = [hw * w.k, hd * w.k];
         let k = 0;
         for (const s of [-0.92, -0.46, 0, 0.46, 0.92]) {
@@ -254,6 +272,16 @@ export class Walk {
     const cx = t.x + s.x * cs * t.k, cz = t.z - s.x * sn * t.k, y = this.height(t) + s.y * t.k, n = this.project(c, cx - dx / d * hd, y, cz - dz / d * hd), f = this.project(c, cx + dx / d * hd, y, cz + dz / d * hd);
     return { X: p[0], Y: p[1], near: n[1], far: f[1], w: hw / (p[2] * c.tx), d, into: s.into };
   }
+  /** where a face is in the picture, and how big */
+  head(c, t) {
+    const h = HEAD[t.kind], y = this.height(t) + h.y * t.k, d = Math.hypot(t.x - c.x, t.z - c.z), p = this.project(c, t.x, y, t.z);
+    return { X: p[0], Y: p[1], w: h.r * t.k / (d * c.tx), h: h.r * t.k / (d * c.ty), d, front: p[2] > 0.06 };
+  }
+  /** where a fishing line meets the water, in the picture */
+  hook(c, t) { const x = HOOK[t.kind] * t.k; return this.project(c, t.x + x * Math.cos(t.yaw), 0, t.z - x * Math.sin(t.yaw)); }
+  /** 1 when a chair looks at you, -1 when it turns its back */
+  facing(c, t) { const s = Math.sin(t.yaw), k = Math.cos(t.yaw), x = -0.469 * k + 0.883 * s, z = 0.469 * s + 0.883 * k, d = Math.hypot(c.x - t.x, c.z - t.z) || 1; return (x * (c.x - t.x) + z * (c.z - t.z)) / d; }
+
   /** the opening of a frame or a door, in the picture */
   hole(c, t) {
     const h = HOLE[t.kind], cs = Math.cos(t.yaw), sn = Math.sin(t.yaw), at = (x, y) => this.project(c, t.x + x * cs * t.k, t.y + y * t.k, t.z - x * sn * t.k), a = at(-h.w, h.lo), b = at(h.w, h.lo), e = at(-h.w, h.hi), g = at(h.w, h.hi);
@@ -265,7 +293,7 @@ export class Walk {
   /** what is in sight is safe; what is out of sight is forgotten */
   look(dt) {
     const c = this.camera();
-    for (const s of this.spots) if (!s.t && this.away(s)) this.make(s, this.draw(s));
+    for (const s of this.spots) if (!s.t && !s.empty && this.away(s)) this.make(s, this.draw(s));
     for (const t of this.all()) {
       const o = this.outline(c, t), any = o.front && o.x1 > -1.01 && o.x0 < 1.01 && Math.max(o.e, o.m1) > -1.01 && Math.min(o.b, o.m0) < 1.01 && o.open > 0.02;
       t.sees = any || (o.d < 1.3 && Math.abs(wrap(Math.atan2(t.x - c.x, -(t.z - c.z)) - c.yaw)) < this.hfov / 2 + 0.7);
@@ -277,15 +305,33 @@ export class Walk {
         if (!t.visible) {
           t.visible = true;
           this.events.push({ type: t.fresh ? 'enter' : 'back', t });
-          if (!t.fresh && this.level.breeds && t.kind === 'rabbit') this.breed(t);
+          if (t.kind === 'rabbit' && this.phase === 'leave') this.counted = true;
+          else if (!t.fresh && this.level.breeds && t.kind === 'rabbit' && !this.grown) this.breed(t);
           t.fresh = false;
         }
       } else {
         t.visible = false; t.gone += dt; t.seen = 0; t.stare = 0;
-        if (t.gone > 0.12 && !t.fresh && t.spot && !this.keeps(t)) this.change(t, 'away');
+        if (t.gone > 0.12 && !t.fresh && t.spot) this.unseen(t);
       }
     }
     this.list = this.frame(c);
+  }
+
+  /** nobody is looking at it */
+  unseen(t) {
+    const s = t.spot;
+    if (this.phase === 'leave' && t.kind === 'rabbit') {               // they go one at a time, photograph or not
+      if (!this.counted) return;
+      this.counted = false; this.lose(t, 'left');
+    } else if (s.fate === 'grow') { if (!t.pinned) this.grow(t); } else if (s.fate === 'vanish') { if (!t.pinned) this.lose(t, 'gone'); } else if (s.fate === 'door') { if (!t.pinned) this.make(s, t.kind === 'door' ? this.draw(s) : ['door', this.level.door || 'red']); } else if (!this.keeps(t)) this.change(t, 'away');
+  }
+  /** gone, and nothing comes instead */
+  lose(t, why) { const s = t.spot; s.t = null; s.empty = true; this.events.push({ type: 'lose', from: t, why }); }
+  /** a child is bigger every time you look again. One day there is nobody */
+  grow(t) {
+    const s = t.spot;
+    if (++s.age < AGES.length) { this.make(s, [t.kind, t.color], { yaw: t.yaw }); this.events.push({ type: 'grow', from: t, t: s.t }); return; }
+    this.lose(t, 'grown'); s.age = 0; s.back = this.time + 3;
   }
 
   /** is this place out of sight? */
@@ -300,6 +346,8 @@ export class Walk {
     this.walk(dt, go.right || 0, go.ahead || 0, go.speed || 2.9);
     for (const s of this.spots) if (s.t) this.habits(s.t, dt);
     for (const a of this.actors) a.step?.(dt);
+    this.level.tide?.(this, dt);
+    for (const s of this.spots) if (s.back && this.time > s.back && this.away(s) && !this.asks.some((a) => a.is === 'none' && a.kind === 'kid' && this.live(a) && !a.done)) { s.back = 0; s.empty = false; this.make(s, ['kid', 'yellow']); }      // from the beginning, then
     this.look(dt);
     if (this.door && !this.left && this.door.open && Math.hypot(this.door.x - this.x, this.door.z - this.z) < 1.0) { this.left = true; this.events.push({ type: 'leave' }); }
   }
@@ -331,6 +379,7 @@ export class Walk {
   habits(t, dt) {
     const q = this.time + t.phase;
     if (t.kind === 'whale') { const c = q % 5.4, was = t.air; t.air = c < 1.8; t.jump = c / 1.8; if (t.air !== was) this.events.push({ type: t.air ? 'jump' : 'splash', t }); }
+    if (this.level.story && (t.kind === 'moon' || t.kind === 'fullmoon')) t.yaw = Math.atan2(this.x - t.x, this.z - t.z);      // the moon always shows the same face
     if (t.kind === 'signal') { const c = q % 4.1; t.light = c < 1.9 ? 'red' : c < 3.4 ? 'green' : 'yellow'; }
     if (t.kind === 'hand' && Math.floor(q / 3) !== t.turn) { if (t.turn !== undefined) t.points *= -1; t.turn = Math.floor(q / 3); }
     if (t.kind === 'ghost' && this.level.shy && t.visible && !t.pinned && t.o) {      // it can't bear to be looked at
@@ -363,7 +412,7 @@ export class Walk {
 
   /* photographs --------------------------------------------------------------------------------- */
   /** which open requests would a photograph taken now answer? */
-  ready(v = this.list) { const out = []; for (const a of this.asks) if (!a.done && this.live(a)) { const who = ASKS[a.is].test(a, v, this); if (who) out.push({ ask: a, who }); } return out; }
+  ready(v = this.list) { const out = []; if (this.hush > this.time) return out; for (const a of this.asks) if (!a.done && this.live(a)) { const who = ASKS[a.is].test(a, v, this); if (who) out.push({ ask: a, who }); } return out; }
   /** the two things that should meet, and how far apart they still are, for the first request that has both in the picture */
   almost(v = this.list) { for (const a of this.asks) if (!a.done && this.live(a) && ASKS[a.is].gap) { const g = ASKS[a.is].gap(a, v, this); if (g) return { ask: a, ...g }; } return null; }
 
@@ -375,13 +424,25 @@ export class Walk {
     const list = v.filter((o) => (o.in > 0.3 || (o.mirror > 0.6 && !this.level.mirrorless)) && o.open > 0.4 && this.onFilm(o));
     for (const o of list) if (!o.prop) o.t.pinned = true;
     if (this.level.sync) { const w = list.map((o) => o.t).filter((t) => t.kind === 'whale'), up = w.find((t) => t.air) || w[0]; for (const t of w) t.phase = up.phase; }      // photographed together, they jump together
-    for (const h of hit) { h.ask.done = true; this.luck = this.time; }
+    for (const h of hit) { h.ask.done = true; this.luck = this.time; h.ask.who = h.who; this.level.after?.[h.ask.i]?.(this, h.who); }
     return { list, hit: hit.map((h) => h.ask), all: this.asks.every((a) => a.done) };
   }
 
+  /** she can't remember this one: on to the next */
+  skip() { const a = this.asks.find((b) => !b.done); if (!a) return null; a.done = true; a.skipped = true; this.luck = this.time; this.level.after?.[a.i]?.(this, null); return a; }
+
   /** the way out stands where you weren't looking */
   openDoor() {
-    const c = this.camera(), R = (this.level.radius || 15) - 2;
+    const best = this.behind(), c = this;
+    const d = this.put(['door', best.x, best.z, { color: this.level.door || 'red', s: 1.12 }]);
+    d.yaw = Math.atan2(c.x - best.x, c.z - best.z); d.open = true; d.solid = 0; d.born = this.time; d.exit = true;
+    this.door = d;
+    this.events.push({ type: 'door', t: d });
+    return d;
+  }
+  /** a free place behind you */
+  behind() {
+    const R = (this.level.radius || 15) - 2;
     let best = null;
     for (let i = 0; i < 90; i++) {
       const a = this.yaw + Math.PI + (this.rng.next() - 0.5) * (1.2 + i * 0.04), r = 4.4 + this.rng.next() * 2.4, x = this.x + Math.sin(a) * r, z = this.z - Math.cos(a) * r;
@@ -390,12 +451,7 @@ export class Walk {
       if (!best || room > best.room) best = { x, z, room };
       if (room > 1.5) break;
     }
-    best ||= { x: -this.x * 0.3, z: -this.z * 0.3 };
-    const d = this.put(['door', best.x, best.z, { color: this.level.door || 'red', s: 1.12 }]);
-    d.yaw = Math.atan2(c.x - best.x, c.z - best.z); d.open = true; d.solid = 0; d.born = this.time; d.exit = true;
-    this.door = d;
-    this.events.push({ type: 'door', t: d });
-    return d;
+    return best || { x: -this.x * 0.3, z: -this.z * 0.3 };
   }
 
   drain() { const e = this.events; this.events = []; return e; }
@@ -437,6 +493,19 @@ class Visitor {
     if (!this.aims && Math.abs(wrap(face - this.yaw)) < 0.12) { this.aims = true; this.until = S.time + 4.2; }
     if (this.aims && !this.shot && S.time > this.until - 1.7) { this.shot = true; this.flash = 1; S.events.push({ type: 'snap', t: this }); }
     if (S.time > this.until) this.pick();
+  }
+}
+
+/** somebody who is going away. Walk towards them and they are further off; stand still and they turn round and wave */
+class Leaver {
+  constructor(S, o) { Object.assign(this, { S, uid: uid++, kind: o.kind, color: o.color, actor: true, x: o.x, z: o.z, y: 0, k: S.size(o.kind), yaw: Math.atan2(S.x - o.x, S.z - o.z), phase: 1, solid: 0, points: 1, light: 'green', visible: false, sees: false, fresh: true, gone: 0, seen: 0, walks: false, flash: 0, born: 0, far: o.far || 13, most: o.most || 32 }); }
+  holds() { return false; }
+  step(dt) {
+    const S = this.S, dx = this.x - S.x, dz = this.z - S.z, d = Math.hypot(dx, dz) || 1, out = Math.hypot(this.x, this.z);
+    this.walks = d < this.far + (this.walks ? 1.2 : 0) && out < this.most;
+    if (this.walks) { const v = Math.min(3.4, 1.2 + (this.far + 1.2 - d) * 1.6) * dt; this.x += dx / d * v * 0.35; this.z -= v; }
+    const face = this.walks ? Math.atan2(dx, dz) : Math.atan2(-dx, -dz);
+    this.yaw += wrap(face - this.yaw) * Math.min(1, dt * 3);
   }
 }
 

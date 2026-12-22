@@ -1,11 +1,13 @@
 // A test player for the twelve places. It turns and walks at human speed, only uses what it has seen, and decides
 // the way people do: is there somewhere to stand from which this would work? If not, hold on to what helps and look away.
 //   node tools/sim/onfoot.mjs [place or 1-12] [--runs 20] [--phone] [--log]
+//   node tools/sim/onfoot.mjs [page or 1-9] --story …     the album instead of the twelve places
 import { LEVELS, levelFor, levelIndex } from '../../src/core/levels.js';
 import { ASKS } from '../../src/core/asks.js';
 import { Walk, wrap, fovFor } from '../../src/core/walk.js';
 import { Rng } from '../../src/core/rng.js';
 import { MESH_INFO } from '../../src/gfx/meshes.js';
+import { STORY, pageFor, pageIndex } from '../../src/core/story.js';
 import { sunOf } from './solve.mjs';
 
 const LIMIT = 300, DT = 1 / 60, TURN = 4.4, NOD = 2.6;                     // seconds, a frame, radians per second
@@ -64,13 +66,13 @@ export class Player {
     let best = null;
     for (let i = 0; i < tries; i++) {
       if (b && (ask.is === 'sun' || over.length)) {                        // in line with the two things that should meet
-        const q = ask.is === 'sun' ? { x: b.x + Math.sin(S.sun.az) * 50, z: b.z - Math.cos(S.sun.az) * 50 } : over[i % over.length], dx = b.x - q.x, dz = b.z - q.z, l = Math.hypot(dx, dz) || 1, d = R.range(0.9, 9.9);
-        S.x = b.x + dx / l * d + R.range(-0.2, 0.2); S.z = b.z + dz / l * d + R.range(-0.2, 0.2); S.yaw = this.to(b) + R.range(-0.15, 0.15);
+        const q = ask.is === 'sun' ? { x: b.x + Math.sin(S.sun.az) * 50, z: b.z - Math.cos(S.sun.az) * 50 } : over[i % over.length], front = ask.is === 'face', hand = ask.b === 'boy' ? 0.405 * b.k : ask.is === 'hook' ? 2.1 * b.k : 0, near = front ? q : { x: b.x + hand * Math.cos(b.yaw), z: b.z - hand * Math.sin(b.yaw) }, far = front ? b : q, dx = near.x - far.x, dz = near.z - far.z, l = Math.hypot(dx, dz) || 1, d = R.range(0.9, 9.9);
+        S.x = near.x + dx / l * d + R.range(-0.2, 0.2); S.z = near.z + dz / l * d + R.range(-0.2, 0.2); S.yaw = this.to(near) + R.range(-0.15, 0.15);
       } else {
         if (i % 3) { S.x = keep[0] + R.range(-3.5, 3.5); S.z = keep[1] + R.range(-3.5, 3.5); } else { const r = Math.sqrt(R.next()) * far, w = R.next() * 6.283; S.x = Math.cos(w) * r; S.z = Math.sin(w) * r; }
         S.yaw = all.length && i % 4 ? this.to(all[i % all.length]) + R.range(-0.55, 0.55) : R.next() * 6.283;
       }
-      S.pitch = ask.is === 'mirror' ? R.range(-1.1, -0.2) : R.range(-0.25, 0.25);
+      S.pitch = ask.is === 'mirror' ? R.range(-1.1, -0.2) : ask.is === 'hook' || ask.is === 'both' ? R.range(-0.5, 0.1) : R.range(-0.25, 0.25);
       if (Math.hypot(S.x, S.z) > far || [...S.all()].some((t) => t.solid && t.y < 0.8 && Math.hypot(t.x - S.x, t.z - S.z) < t.solid + 0.42)) continue;
       const who = ASKS[ask.is].test(ask, S.frame(), S);
       if (!who) continue;
@@ -94,9 +96,10 @@ export class Player {
     let done = -1, since = 0, stale = 0, tries = 0;
     while (S.time < LIMIT && !S.asks.every((a) => a.done)) {
       if (S.ready().length) { this.shoot(); continue; }
+      if (S.homeward?.t) { this.face(this.to(S.homeward.t)); if (S.homeward.t.kind !== 'door') { this.face(S.yaw + 2.6); continue; } if (!S.ready().length) this.walk(S.homeward.t.x, S.homeward.t.z - 0.1, () => S.homeward.t); continue; }
       const open = S.asks.filter((a) => !a.done && S.live(a)), ask = open[0], whales = S.spots.map((s) => s.t).filter((t) => t?.kind === 'whale');
       const sure = new Set(S.spots.map((s) => s.t).filter((t) => t && (t.pinned || S.keeps(t) || (t.visible && t.o?.in > 0.2 && t.o.open > 0.4))));
-      if (S.actors.length) { this.follow(open); continue; }                // somebody else is here: keep an eye on them
+      if (this.L.visitor) { this.follow(open); continue; }                // somebody else is here: keep an eye on them
       let plan = null;
       for (const a of open) if (a.is !== 'air' && (plan = this.search(a, sure))) break;
       if (plan) {
@@ -149,16 +152,16 @@ export class Player {
 }
 
 if (process.argv[1].endsWith('onfoot.mjs')) {
-  const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i < 0 ? d : +process.argv[i + 1] || true; }, runs = arg('runs', 20), aspect = arg('phone', false) ? 0.47 : 1.78, what = process.argv[2]?.startsWith('--') ? '' : process.argv[2] || '';
-  const [a, b] = /^\d/.test(what) ? what.split('-').map(Number) : what ? [levelIndex(what) + 1] : [1, LEVELS.length], mid = (l) => [...l].sort((x, y) => x - y)[l.length >> 1];
+  const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i < 0 ? d : +process.argv[i + 1] || true; }, runs = arg('runs', 20), aspect = arg('phone', false) ? 0.47 : 1.78, tale = arg('story', false), what = process.argv[2]?.startsWith('--') ? '' : process.argv[2] || '';
+  const [a, b] = /^\d/.test(what) ? what.split('-').map(Number) : what ? [(tale ? pageIndex : levelIndex)(what) + 1] : [1, (tale ? STORY : LEVELS).length], mid = (l) => [...l].sort((x, y) => x - y)[l.length >> 1];
   for (let n = a; n <= (b || a); n++) {
-    const L = levelFor(n - 1, 'zh'), good = [];
+    const L = tale ? pageFor(n - 1, { kept: [['elephant', 'blue'], ['phone', 'white'], ['cake', 'red']] }) : levelFor(n - 1, 'zh'), good = [];
     for (let i = 1; i <= runs; i++) {
       const r = new Player(L, i * 13 + n, aspect).play();
       if (arg('log', false)) console.log(`  run ${i}\n    ${r.log.join('\n    ')}`);
       if (r.all) good.push(r);
     }
     const col = (k, d = 0) => { const v = good.map((r) => r[k]); return v.length ? `${mid(v).toFixed(d)} (${Math.min(...v).toFixed(d)}-${Math.max(...v).toFixed(d)})` : '-'; };
-    console.log(`${String(n).padStart(2)} ${L.id.padEnd(8)} finished ${good.length}/${runs}   seconds ${col('secs').padEnd(14)} photographs ${col('shots').padEnd(11)} par ${String(L.par).padEnd(3)} metres ${col('walked')}`);
+    console.log(`${String(n).padStart(2)} ${L.id.padEnd(8)} finished ${good.length}/${runs}   seconds ${col('secs').padEnd(14)} photographs ${col('shots').padEnd(11)} par ${String(L.par || '-').padEnd(3)} metres ${col('walked')}`);
   }
 }

@@ -139,6 +139,17 @@ export function thump(sr) {
   for (let i = 0; i < a.length; i++) { const t = i / sr; a[i] = Math.sin(TAU * (52 * t + 60 * 0.03 * (1 - Math.exp(-t / 0.03)))) * Math.exp(-t / 0.22) + lp(nz()) * 1.6 * Math.exp(-t / 0.03); }
   return finish(a, 0.95, 0.1, sr);
 }
+/** guns, a long way off: you can't say whether it wasn't thunder */
+export function thunder(sr) {
+  const a = make(sr, 3.6), nz = noiseGen(53), l1 = low(sr, 150), l2 = low(sr, 110), l3 = low(sr, 26), hits = [[0, 1], [0.34, 0.55], [0.62, 0.8], [1.25, 0.4]];
+  for (let i = 0; i < a.length; i++) {
+    const t = i / sr;
+    let e = 0;
+    for (const [at, g] of hits) if (t > at) e += g * Math.min(1, (t - at) / 0.05) * Math.exp(-(t - at) / 0.52);
+    const y = l2(l1(nz())); a[i] = (y - l3(y)) * e;
+  }
+  return finish(a, 0.8, 0.5, sr);
+}
 /** a held breath of glass, for big moments */
 export function shimmer(sr, f = 880) {
   const a = make(sr, 2.6), rnd = noiseGen(51), parts = [];
