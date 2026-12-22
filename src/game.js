@@ -142,7 +142,7 @@ export class Game {
   }
   /** where on the screen the letters of the title should stand: just above the words */
   titleFoot(r, hfov) {
-    const line = $('.title .line'), top = line ? line.getBoundingClientRect().top - r.top : r.height * 0.7, f = r.width / 2 / Math.tan(hfov / 2), TL = this.titleLake;
+    const line = $('.title .line'), top = line ? line.getBoundingClientRect().top * this.hud.k - r.top : r.height * 0.7, f = r.width / 2 / Math.tan(hfov / 2), TL = this.titleLake;
     const below = TL.tall ? f * EYE[1] * (1 / TL.person.at.d - 1 / TL.foot) + 6 : 0;     // upright, the photographer stands in front of the letters
     return Math.min(top - 16 - below, r.height * 0.80);
   }

@@ -117,7 +117,7 @@ export async function save(blob, name) {
   if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) {
     try { await navigator.share({ files: [file] }); return 'shared'; } catch (e) { if (e.name === 'AbortError') return 'cancel'; }
   }
-  if (window.top !== window) return 'no';
+  if (window.top !== window || /MicroMessenger|QQ\/|Weibo|aweme|xhsdiscover|Instagram|FBAN|FBAV/i.test(navigator.userAgent)) return 'no';      // browsers inside other apps can't download; a long press still works
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob); a.download = name;
   document.body.append(a); a.click(); a.remove();

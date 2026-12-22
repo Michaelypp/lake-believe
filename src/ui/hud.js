@@ -51,6 +51,8 @@ export class Hud {
   scale() {
     const u = Math.max(1, Math.min(2.4, Math.round(Math.min(innerWidth / 1400, innerHeight / 780) * 20) / 20));
     if (u !== this.u) { this.u = u; document.documentElement.style.setProperty('--u', u); }
+    // browsers disagree on whether the boxes inside a zoomed element are measured before or after the zoom
+    this.k = this.finder.getBoundingClientRect().width / (this.over.getBoundingClientRect().width || 1) || 1;
   }
 
   mode(play, touch) { if (!play) this.note(null); this.root.classList.toggle('play', play); this.root.classList.toggle('touch', !!touch); }
@@ -179,7 +181,7 @@ export class Hud {
     this.over.append(n);
     return () => {
       const f = this.strip.children[Math.min(frameIndex, this.strip.children.length - 1)], a = n.getBoundingClientRect();
-      if (f) { const b = f.getBoundingClientRect(), dx = (b.left + b.width / 2 - (a.left + a.width / 2)) / this.u, dy = (b.top + b.height / 2 - (a.top + a.height / 2)) / this.u; n.style.animation = 'none'; n.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(${(b.width / a.width).toFixed(3)})`; }
+      if (f) { const b = f.getBoundingClientRect(), dx = (b.left + b.width / 2 - (a.left + a.width / 2)) * this.k / this.u, dy = (b.top + b.height / 2 - (a.top + a.height / 2)) * this.k / this.u; n.style.animation = 'none'; n.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(${(b.width / a.width).toFixed(3)})`; }
       n.style.opacity = '0.2';
       this.over.style.overflow = 'visible'; this.finder.style.overflow = 'visible';
       setTimeout(() => { n.remove(); this.over.style.overflow = ''; this.finder.style.overflow = ''; }, 430);
