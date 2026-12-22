@@ -53,18 +53,36 @@ export class WalkHud {
   show(walker, onPause) {
     const t = T(), g = this.g, L = walker.level, S = walker.sim, P = t.places[L.id];
     this.w = walker; this.onPause = onPause; this.pause.setAttribute('aria-label', t.ui.pause);
-    this.cards = S.asks.map((a) => { const p = walker.photos[a.i], c = el('div.want.hand', el('div.pic', p ? el('img', { src: p.thumb, alt: '' }) : sketch(g, a)), el('span', { text: P[2][a.i] })); if (a.done) c.classList.add('done'); return c; });
+    this.cards = L.same ? [this.copy(walker)] : S.asks.map((a) => { const p = walker.photos[a.i], c = el('div.want.hand', el('div.pic', p ? el('img', { src: p.thumb, alt: '' }) : sketch(g, a)), el('span', { text: P[2][a.i] })); if (a.done) c.classList.add('done'); return c; });
     fill(this.slip, this.cards);
     this.stepwise();
     fill(this.lastBox);
     this.marks = [];
     fill(this.markBox);
+    this.film ||= el('div.viewfinder');
+    if (L.same) this.h.over.append(this.film);
     this.h.over.append(this.svg, ...this.dots, this.markBox, this.slip, this.lastBox, this.wayBox);
     this.h.root.append(this.pause, this.ring);
     this.way(null); this.thread(null); this.stick(null);
     if (walker.last) this.last(walker.last, true, true);
   }
-  hide() { for (const n of [this.svg, ...this.dots, this.markBox, this.slip, this.lastBox, this.wayBox, this.pause, this.ring]) n.remove(); }
+  /** the photograph to take again, and what has to be on it */
+  copy(w) {
+    const g = this.g, q = w.wanted;
+    this.needs = q.view.toys.map((a) => el('i', el('img', { src: g.icon(a.kind, a.color), alt: '' })));
+    this.label = el('span', { text: T().ui.sameLine });
+    return el('div.want.hand.copy', el('div.pic', { style: { aspectRatio: String(clamp(q.w / q.h, 0.56, 2)) } }, el('img', { src: q.url, alt: '' })), el('div.needs', this.needs), this.label);
+  }
+  /** what is there already, and how alike it looks from here */
+  alike(r) {
+    const n = Math.round(r.like * 100), text = r.missing.length ? T().ui.sameLine : T().ui.alike(n);
+    this.w.sim.asks[0].view.toys.forEach((a, i) => this.needs[i]?.classList.toggle('on', r.right.has(a)));
+    if (this.label && this.label.textContent !== text) this.label.textContent = text;
+    this.cards[0].classList.toggle('near', !r.missing.length);
+    const S = this.w.sim, w = Math.min(1, S.lens.tx / S.tx), h = Math.min(1, S.lens.ty / S.ty);
+    if (w !== this.fw || h !== this.fh) { this.fw = w; this.fh = h; Object.assign(this.film.style, { width: `${w * 100}%`, height: `${h * 100}%`, left: `${50 - w * 50}%`, top: `${50 - h * 50}%` }); }
+  }
+  hide() { for (const n of [this.film, this.svg, ...this.dots, this.markBox, this.slip, this.lastBox, this.wayBox, this.pause, this.ring]) n?.remove(); }
 
   /** where one request follows another, the later ones wait face down */
   stepwise() { const S = this.w.sim; if (!S.level.steps) return; const at = S.asks.findIndex((a) => !a.done); this.cards.forEach((c, i) => c.classList.toggle('later', at >= 0 && i > at)); }

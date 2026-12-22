@@ -21,10 +21,12 @@ import { makePhoto, decode } from './album.js';
 import { Film } from './film.js';
 import { Walker } from './walker.js';
 import { LEVELS } from './core/levels.js';
+import { fovFor } from './core/walk.js';
+import { decode as decodeSame, dailyPicture } from './core/same.js';
+import { MESH_INFO } from './gfx/meshes.js';
 
 const HOME = 'https://michaelypp.github.io/lake-believe/';
 const DEG = Math.PI / 180;
-const fovFor = (a) => { const k = [[0.45, 42], [0.7, 50], [1, 60], [1.4, 70], [1.8, 76], [2.4, 80]]; if (a <= k[0][0]) return k[0][1] * DEG; for (let i = 1; i < k.length; i++) if (a <= k[i][0]) return lerp(k[i - 1][1], k[i][1], (a - k[i - 1][0]) / (k[i][0] - k[i - 1][0])) * DEG; return 80 * DEG; };
 
 export class Game {
   constructor(root) {
@@ -55,7 +57,7 @@ export class Game {
     this.look.onLock = (on) => { if (!on) setTimeout(() => { if (!document.hidden && !this.look.locked && (this.state === 'day' || this.state === 'walk') && !this.look.noLock && this.look.wantLock) this.pause(); }, 80); };
     this.hud.shutter.addEventListener('pointerdown', (e) => { e.preventDefault(); this.press(); });
     addEventListener('resize', () => { this.dirty = true; });
-    addEventListener('hashchange', async () => { await this.whole(); if (decode(location.hash)) this.openPhoto(); });
+    addEventListener('hashchange', async () => { await this.whole(); this.follow(); });
     document.addEventListener('visibilitychange', () => (document.hidden ? this.leave() : this.comeBack()));
     const wake = (e) => { this.sound.unlock(); if (e.type !== 'pointerdown' && save.set.gyro && !this.look.gyro && !this.gyroAsked) { this.gyroAsked = true; this.setGyro(true); } };
     for (const e of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(e, wake, true);     // a finger only counts as a press once it is lifted
@@ -65,7 +67,7 @@ export class Game {
 
   async boot(onReady) {
     this.applySettings();
-    const link = decode(location.hash), face = document.fonts?.load('900 20px Round', T().ui.start);
+    const link = !!decode(location.hash), face = document.fonts?.load('900 20px Round', T().ui.start);
     await this.R.load();
     await Promise.race([face, new Promise((r) => setTimeout(r, 300))]).catch(() => {});       // the right letters from the start, if they are quick
     this.rest = this.R.more();
@@ -75,9 +77,20 @@ export class Game {
     onReady?.();
     this.last = performance.now();
     requestAnimationFrame((t) => this.frame(t));
-    const place = /^#l-(\d+)$/.exec(location.hash);
-    if (link) this.openPhoto(); else if (place && LEVELS[place[1] - 1]) { this.clearHash(); this.state = 'title'; this.walk.enter(place[1] - 1); } else this.toTitle();
+    if (!this.follow()) this.toTitle();
   }
+  /** a link can lead to a photograph, to a place, to a photograph to take again, or to the one of today */
+  follow() {
+    const h = location.hash, place = /^#l-(\d+)$/.exec(h), same = decodeSame(h);
+    if (decode(h)) { this.openPhoto(); return true; }
+    const go = (f) => { this.clearHash(); if (this.state === 'boot') this.state = 'title'; f(); return true; };
+    if (place && LEVELS[place[1] - 1]) return go(() => this.walk.enter(place[1] - 1));
+    if (same) return go(() => this.walk.same(same, { code: h.slice(1) }));
+    if (h === '#today') return go(() => this.startToday());
+    return false;
+  }
+  /** the photograph everybody gets today */
+  startToday() { const n = today(); this.pictures ||= {}; return this.walk.same(() => (this.pictures[n] ||= dailyPicture(n, MESH_INFO)), { day: n }); }
 
   applySettings() {
     document.documentElement.lang = lang.id === 'zh' ? 'zh-CN' : 'en';
@@ -548,7 +561,8 @@ export class Game {
   snapStroll() {
     if (this.state !== 'stroll') return;
     this.sound.play('shutter', { gain: 0.8 }); this.lens.dim = 0;
-    const { canvas, shot } = this.walker.keepsake(), p = makePhoto(canvas, shot, { day: 0, weather: 'clear', theme: this.skyName, light: clamp(this.skyT), fov: this.walker.sim.hfov });
+    const { canvas, shot, code } = this.walker.keepsake(), p = makePhoto(canvas, shot, { day: 0, weather: 'clear', theme: this.skyName, light: clamp(this.skyT), fov: this.walker.sim.hfov });
+    p.code = code;
     setTimeout(() => { this.sound.play('wind', { gain: 0.4 }); this.screens.keepsake(p); }, 260);
   }
 

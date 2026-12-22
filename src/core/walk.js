@@ -4,6 +4,11 @@ import { COLORS } from './kinds.js';
 import { ASKS } from './asks.js';
 
 export const EYE = 1.4;                    // how high the camera is held, in metres
+/** how wide the lens is for the shape of the window, in radians */
+export function fovFor(aspect) {
+  const k = [[0.45, 42], [0.7, 50], [1, 60], [1.4, 70], [1.8, 76], [2.4, 80]], a = clamp(aspect, 0.45, 2.4), i = Math.max(1, k.findIndex((q) => a <= q[0]));
+  return (k[i - 1][1] + (k[i][1] - k[i - 1][1]) * (a - k[i - 1][0]) / (k[i][0] - k[i - 1][0])) * DEG;
+}
 const TAU = Math.PI * 2, DEG = Math.PI / 180;
 const wrap = (a) => { a = (a + Math.PI) % TAU; return a < 0 ? a + Math.PI : a - Math.PI; };
 const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
@@ -49,16 +54,28 @@ export class Walk {
     this.props = (level.props || []).map((p) => this.put(p));
     for (const s of level.spots) this.addSpot(s);
     if (level.visitor) this.actors.push(new Visitor(this));
-    this.look(0);
-    // nobody should win by opening their eyes
+    this.deal();
+  }
+
+  /** the first things you see. Nobody should win by opening their eyes */
+  deal(again) {
     this.fair = true;
-    for (let i = 0; i < 40 && !level.gentle && this.ready().length; i++) { for (const s of this.spots) if (s.t?.sees && !s.first) this.make(s, this.draw(s)); this.look(0); }
+    if (again) for (const s of this.spots) this.make(s, this.draw(s));
+    this.look(0);
+    for (let i = 0; i < 40 && !this.level.gentle && this.ready().length; i++) { for (const s of this.spots) if (s.t?.sees && !s.first) this.make(s, this.draw(s)); this.look(0); }
     this.fair = false;
     for (const s of this.spots) if (s.t) s.t.visible = s.t.sees;
     this.events.length = 0;
   }
 
-  setView(aspect, hfov) { this.aspect = aspect; this.hfov = hfov; this.tx = Math.tan(hfov / 2); this.ty = this.tx / aspect; }
+  /** the window, and how much of the lake fits into it. While a photograph is being taken again the lens is wide enough for all of it */
+  setView(aspect, hfov) {
+    this.aspect = aspect; this.tx = Math.tan(hfov / 2);
+    if (this.lens) this.tx = Math.min(1.2, Math.max(this.lens.tx, this.lens.ty * aspect) * 1.04);
+    this.hfov = 2 * Math.atan(this.tx); this.ty = this.tx / aspect;
+  }
+  /** is enough of it on the photograph, if that shows less than the window? */
+  onFilm(o) { const L = this.lens; if (!L) return true; const w = Math.min(o.x1 * this.tx, L.tx) - Math.max(o.x0 * this.tx, -L.tx), h = Math.min(o.e * this.ty, L.ty) - Math.max(o.b * this.ty, -L.ty); return w > 0 && h > 0 && w * h > 0.3 * (o.x1 - o.x0) * this.tx * (o.e - o.b) * this.ty; }
 
   /* things ------------------------------------------------------------------------------ */
   /** k: from the model's own units to metres */
@@ -78,14 +95,15 @@ export class Walk {
   }
 
   make(spot, [kind, color], extra) {
+    if (!extra && spot.due?.[2] !== undefined && spot.due[0] === kind && spot.due[1] === color) extra = { yaw: spot.due[2] };      // it even faces the same way
     const s = spot.s * (this.level.sizes ? this.rng.pick(this.level.sizes) : 1), k = this.size(kind, s);
     const t = {
       uid: uid++, kind, color, spot, x: spot.x, z: spot.z, y: (LIFT[kind] || 0) * s, k, yaw: Math.atan2(this.x - spot.x, this.z - spot.z) + (this.rng.next() - 0.5) * 0.5, phase: this.rng.range(0, 20),
       born: this.time, seen: 0, gone: 0, stare: 0, visible: false, sees: false, fresh: true, air: false, jump: 0, points: this.rng.chance(0.5) ? 1 : -1, light: 'green', pinned: false,
       solid: (FOOT[kind] ?? this.width(kind) * 0.40) * k, ...extra,
     };
-    if (kind === 'hand' || kind === 'mirror') t.yaw -= 0.2;
-    if (this.level.word && /^(zh|en)/.test(kind)) t.yaw = -Math.atan2(spot.x, 14) * 0.5;       // letters are written to be read from the south
+    if (!extra && (kind === 'hand' || kind === 'mirror')) t.yaw -= 0.2;
+    if (!extra && this.level.word && /^(zh|en)/.test(kind)) t.yaw = -Math.atan2(spot.x, 14) * 0.5;       // letters are written to be read from the south
     spot.t = t;
     return t;
   }
@@ -99,11 +117,12 @@ export class Walk {
     const pool = spot.pool || this.level.pool, colors = this.level.colors || COLORS, was = spot.last || [], R = this.rng;
     const fits = (kind) => pool.some((p) => (Array.isArray(p) ? p[0] : p) === kind);
     let kind = null, color = null;
-    // letters like to stand where they belong
-    if (!this.fair && spot.at !== undefined && this.level.spell && R.chance(0.3 + clamp((this.time - this.luck - 20) / 60) * 0.4)) return (spot.last = [this.level.spell[spot.at], R.pick(colors)]);
+    // some things like to stand where they belong
+    const due = spot.due || (spot.at !== undefined && this.level.spell && [this.level.spell[spot.at]]);
+    if (!this.fair && due && R.chance((spot.due ? 0.42 : 0.3) + clamp((this.time - this.luck - 20) / 60) * 0.4)) return (spot.last = [due[0], due[1] || R.pick(colors)]);
     // now and then the lake is kind: what is asked for turns up, the sooner the longer it hasn't
     const w = this.fair ? [] : this.wants().filter((x) => !x.kind || fits(x.kind));
-    if (w.length && R.chance(0.26 + this.dry * 0.09 + clamp((this.time - this.luck - 30) / 60) * 0.35)) { const p = R.pick(w); kind = p.kind || null; color = p.color || null; this.dry = 0; } else this.dry++;
+    if (w.length && R.chance((this.level.lucky || 0.26) + this.dry * 0.09 + clamp((this.time - this.luck - 30) / 60) * 0.35)) { const p = R.pick(w); kind = p.kind || null; color = p.color || null; this.dry = 0; } else this.dry++;
     for (let i = 0; i < 12 && !kind; i++) {
       let sum = 0;
       for (const p of pool) sum += Array.isArray(p) ? p[1] : 1;
@@ -351,7 +370,7 @@ export class Walk {
     const v = this.frame(), hit = this.ready(v);
     this.shots++;
     for (const t of this.all()) t.pinned = false;
-    const list = v.filter((o) => (o.in > 0.3 || (o.mirror > 0.6 && !this.level.mirrorless)) && o.open > 0.4);
+    const list = v.filter((o) => (o.in > 0.3 || (o.mirror > 0.6 && !this.level.mirrorless)) && o.open > 0.4 && this.onFilm(o));
     for (const o of list) if (!o.prop) o.t.pinned = true;
     if (this.level.sync) { const w = list.map((o) => o.t).filter((t) => t.kind === 'whale'), up = w.find((t) => t.air) || w[0]; for (const t of w) t.phase = up.phase; }      // photographed together, they jump together
     for (const h of hit) { h.ask.done = true; this.luck = this.time; }

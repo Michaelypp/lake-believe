@@ -11,7 +11,7 @@ import { shoot, filmType } from '../film.js';
 import { noteArt } from './hud.js';
 import { sketch } from './slip.js';
 import { LEVELS, levelFor } from '../core/levels.js';
-import { drawSlip } from '../album.js';
+import { drawSlip, drawPair } from '../album.js';
 
 const icon = (html) => el('span', { html });
 
@@ -34,9 +34,9 @@ export class Screens {
         el('button.btn.main', { onclick: () => g.walk.enter(at) }, begun ? u.walkOn(at + 1, t.places[LEVELS[at].id][0]) : u.setOut)),
       el('div.row.small',
         begun && el('button.btn', { onclick: () => this.roll() }, u.roll),
-        el('button.btn', { onclick: () => this.seven() }, u.seven),
-        el('button.btn', { onclick: () => this.daily() }, `${u.daily} ${today()}`, holiday(today()) && el('span.fest', { text: t.holidays[holiday(today())][0] })),
-        el('button.btn', { onclick: () => g.startStroll() }, u.stroll)),
+        el('button.btn', { onclick: () => g.startToday() }, u.picture, holiday(today()) ? el('span.fest', { text: t.holidays[holiday(today())][0] }) : save.same[today()] && el('span.fest', { text: `${save.same[today()].p}%` })),
+        el('button.btn', { onclick: () => g.startStroll() }, u.stroll),
+        el('button.btn', { onclick: () => this.seven() }, u.seven)),
       g.look.touch && 'DeviceOrientationEvent' in window && window.isSecureContext && el('button.cam.stand', { 'aria-pressed': String(!!g.look.gyro), onclick: async (e) => { const b = e.currentTarget, on = !g.look.gyro; const ok = await g.setGyro(on); b.setAttribute('aria-pressed', String(!!g.look.gyro)); this.hud.toast(on ? (ok ? u.standOn : u.standNo) : u.lookTouch); } }, icon(UI_ICON.turn), u.stand),
       el('p.credit', { text: u.credit }));
     return this.hud.screen(s);
@@ -71,8 +71,35 @@ export class Screens {
   big(p, words) {
     const u = T().ui;
     let close = () => {};
-    close = this.sheet(el('div.bigpic', el('img', { src: p.url, alt: words }), el('div.row', el('p.hand', { text: words }), el('button.btn.light', { onclick: async () => { const r = await saveFile(await (await fetch(p.url)).blob(), 'lake-believe.jpg'); this.hud.toast(r === 'no' ? u.cantSave : u.saved); } }, u.savePhoto), el('button.btn.ghost', { onclick: () => close() }, u.close))));
+    close = this.sheet(el('div.bigpic', el('img', { src: p.url, alt: words }), el('div.row', el('p.hand', { text: words }), p.code && el('button.btn.main', { onclick: () => this.dare(p.code) }, u.dare), el('button.btn.light', { onclick: async () => { const r = await saveFile(await (await fetch(p.url)).blob(), 'lake-believe.jpg'); this.hud.toast(r === 'no' ? u.cantSave : u.saved); } }, u.savePhoto), el('button.btn.ghost', { onclick: () => close() }, u.close))));
   }
+  /** give somebody a link: the same lake, and this photograph to take again */
+  async dare(code, text = T().ui.dareText) {
+    const u = T().ui, url = this.g.address(code, true);
+    if (this.g.look.touch && navigator.share) { try { await navigator.share({ text, url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+    this.hud.toast((await copy(`${text}\n${url}`)) ? u.dareCopied : u.cantSave);
+  }
+
+  /* the same picture again ---------------------------------------------------------------- */
+  same(walker, onGo) {
+    const g = this.g, t = T(), u = t.ui, q = walker.wanted, day = walker.how.day, h = day && holiday(day);
+    return this.hud.screen(el('div.screen.dawn.place.samecard', { onclick: () => onGo() },
+      el('div.want.hand.original', el('div.pic', { style: { aspectRatio: String(q.w / q.h) } }, el('img', { src: q.url, alt: '' }))),
+      el('div', el('p.num', { text: day ? `${u.pictureDay(day)}${h ? `，${t.holidays[h][0]}`.replace('，', lang.id === 'zh' ? '，' : ', ') : ''}` : u.viewTitle }), el('h2', { text: u.sameTitle }), el('p.hand', { text: u.sameSub }),
+        el('p.go', { text: g.look.touch ? u.wakeTouch : u.openEyes }))));
+  }
+  sameEnd(r) {
+    const g = this.g, t = T(), u = t.ui, mm = `${Math.floor(r.secs / 60)}:${String(r.secs % 60).padStart(2, '0')}`, day = r.how.day, code = r.how.code;
+    const shape = { style: { aspectRatio: String(r.wanted.w / r.wanted.h) } }, print = (q, words, onclick) => el('button.want.hand', { onclick }, el('div.pic', shape, el('img', { src: q.url, alt: '' })), el('span', { text: words }));
+    const line = `${day ? u.pictureDay(day) : u.sameTitle}  ${u.alike(r.p)}\n${u.used(r.shots, mm)}`, link = day ? 'today' : code;
+    return this.hud.screen(el('div.screen.placeend.sameend', el('div.wrap',
+      el('p.num', { text: day ? u.pictureDay(day) : u.viewTitle }), el('h2', { text: u.alike(r.p) }),
+      el('div.prints.two', print(r.wanted, u.original), print(r.photo, u.yours, () => this.big(r.photo, u.alike(r.p)))),
+      el('div.badges', el('small', { text: u.used(r.shots, mm) })),
+      el('div.row', el('button.btn.main', { onclick: () => this.dare(link, `${t.title}\n${line}`) }, day ? u.sendDay : u.sendBack), el('button.btn.light', { onclick: async () => { const c = await drawPair({ a: r.wanted, b: r.photo, words: [u.original, u.yours], head: u.alike(r.p), sub: day ? u.pictureDay(day) : u.sameTitle, foot: g.address() }), k = await saveCanvas(c, 'lake-believe.jpg'); this.hud.toast(k === 'no' ? u.cantSave : u.saved); } }, u.savePhoto)),
+      el('div.row', el('button.btn.ghost', { onclick: () => r.again() }, u.againPlace), el('button.btn.ghost', { onclick: () => g.startStroll() }, u.makeOne), el('button.btn.ghost', { onclick: () => g.toTitle() }, u.quit)))));
+  }
+
 
   /** the roll: every place, with the photograph you took there */
   async roll() {
@@ -95,7 +122,7 @@ export class Screens {
     close = this.sheet(el('div.panel.small', { style: { width: 'min(560px, 100%)' } }, el('header', el('div', el('h2', { text: u.seven }), el('p', { text: u.sevenSub })), el('button.x', { html: UI_ICON.close, 'aria-label': u.close, onclick: () => close() })), el('div.scroll',
       open.length > 1 && el('div.campick', { role: 'group', 'aria-label': u.camera }, cams.map((c) => el('button', { 'aria-pressed': String(save.camera === c), disabled: !save.unlocked[c], onclick: (e) => { save.camera = c; keep(); for (const b of e.currentTarget.parentNode.children) b.setAttribute('aria-pressed', String(b === e.currentTarget)); } }, el('b', { text: t.cameras[c][0] }), el('small', { text: save.unlocked[c] ? t.cameras[c][1] : t.cameras[c][2] })))),
       save.best > 0 && el('p', { text: u.bestEver(num(save.best)), style: { fontWeight: 800, margin: '4px 0 0' } }),
-      el('div', { style: { display: 'flex', gap: '10px', marginTop: '16px', flexWrap: 'wrap' } }, old && el('button.btn.main', { onclick: () => { close(); g.resumeWeek(); } }, u.continueWeek(day(old.week.day + 1))), el(`button.btn${old ? '' : '.main'}`, { onclick: () => { close(); g.startWeek(); } }, old ? u.week : u.start)))));
+      el('div', { style: { display: 'flex', gap: '10px', marginTop: '16px', flexWrap: 'wrap' } }, old && el('button.btn.main', { onclick: () => { close(); g.resumeWeek(); } }, u.continueWeek(day(old.week.day + 1))), el(`button.btn${old ? '' : '.main'}`, { onclick: () => { close(); g.startWeek(); } }, old ? u.week : u.start), el('button.btn', { onclick: () => { close(); this.daily(); } }, `${u.daily} ${today()}`)))));
   }
 
   /* the card before a day ------------------------------------------------------ */
@@ -203,8 +230,8 @@ export class Screens {
   }
 
   settings(inGame, news) {
-    const g = this.g, u = T().ui, S = save.set, w = inGame && g.walker, foot = w && w.sim && !w.level.free, P = foot && T().places[w.level.id];
-    const hints = foot ? w.sim.asks.filter((a) => !a.done && w.sim.live(a)).map((a) => [P[2][a.i], P[3][a.i]]) : [];
+    const g = this.g, u = T().ui, S = save.set, w = inGame && g.walker, foot = w && w.sim && !w.level.free, copy = foot && w.level.same, P = foot && !copy && T().places[w.level.id];
+    const hints = copy ? u.sameHelp.map((h) => [null, h]) : foot ? w.sim.asks.filter((a) => !a.done && w.sim.live(a)).map((a) => [P[2][a.i], P[3][a.i]]) : [];
     let close = () => {}, sure = false, leaving = false;                 // however the sheet is closed, the game goes on
     const pair = (label, key, opts, on) => { const box = el('div.opts'); const paint = () => fill(box, opts.map(([v, name]) => el('button', { 'aria-pressed': String((key === 'lang' ? lang.id : S[key]) === v), onclick: () => { S[key] = v; keep(); on?.(v); paint(); g.sound.play('wood', { gain: 0.35 }); } }, name))); paint(); return el('div.set', label, box); };
     const onoff = [[true, u.on], [false, u.off]];
@@ -212,8 +239,8 @@ export class Screens {
     close = this.sheet(el('div.panel.small', el('header', el('h2', { text: inGame ? u.pause : u.settings }), el('button.x', { html: UI_ICON.close, 'aria-label': u.close, onclick: () => close() })), el('div.scroll',
       news && el('p.news', { text: news }),
       inGame && el('div', { style: { display: 'flex', gap: '10px', flexWrap: 'wrap', margin: '4px 0 14px' } }, el('button.btn.main', { onclick: () => close() }, u.resumeGame), el('button.btn.light', { style: { background: '#e8e5ec' }, onclick: () => { leaving = true; close(); g.toTitle(); } }, u.quit),
-        foot && el('button.btn.light', { style: { background: '#e8e5ec' }, onclick: () => { leaving = true; close(); g.walk.enter(w.i); } }, u.startOver)),
-      foot && hints.length > 0 && el('dl.howto', hints.map(([name, how]) => [el('dt.hand', { text: name }), el('dd', { text: how })])),
+        foot && el('button.btn.light', { style: { background: '#e8e5ec' }, onclick: () => { leaving = true; close(); copy ? g.walk.same(w.from, w.how) : g.walk.enter(w.i); } }, u.startOver)),
+      foot && hints.length > 0 && el('dl.howto', hints.map(([name, how]) => [name && el('dt.hand', { text: name }), el('dd', { text: how })])),
       pair(u.music, 'music', onoff, () => g.applySettings()), pair(u.sound, 'sfx', onoff, () => g.applySettings()),
       el('div.set', u.sens, el('input', { type: 'range', min: 0.4, max: 2.2, step: 0.1, value: S.sens, 'aria-label': u.sens, oninput: (e) => { S.sens = +e.target.value; keep(); } })),
       'DeviceOrientationEvent' in window && matchMedia('(pointer: coarse)').matches && pair(u.gyro, 'gyro', onoff, (v) => g.setGyro(v)),
@@ -303,7 +330,7 @@ export class Screens {
     const u = T().ui;
     let close = () => {};
     close = this.sheet(el('div', { style: { display: 'grid', gap: '16px', justifyItems: 'center', width: 'min(760px, 100%)' } }, el('div.print', { style: { maxWidth: '100%' } }, el('img', { src: p.url, alt: p.caption, style: { pointerEvents: 'auto', maxHeight: 'calc(64vh / var(--u))', width: 'auto', maxWidth: '100%', margin: '0 auto' } }), el('div.cap.hand', el('span', { text: p.caption }))),
-      el('div', { style: { display: 'flex', gap: '10px', flexWrap: 'wrap', justifyContent: 'center' } }, el('button.btn.light', { onclick: async () => { const im = new Image(); im.src = p.url; await im.decode(); const c = document.createElement('canvas'); c.width = p.w; c.height = p.h; c.getContext('2d').drawImage(im, 0, 0); const r = await saveCanvas(c, 'lake.jpg'); this.hud.toast(r === 'no' ? u.cantSave : u.saved); } }, u.savePhoto), el('button.btn.light', { onclick: () => this.shareLink(p) }, u.copyLink), el('button.btn', { onclick: () => close() }, u.back))));
+      el('div', { style: { display: 'flex', gap: '10px', flexWrap: 'wrap', justifyContent: 'center' } }, p.code && el('button.btn.main', { onclick: () => this.dare(p.code) }, u.dare), el('button.btn.light', { onclick: async () => { const im = new Image(); im.src = p.url; await im.decode(); const c = document.createElement('canvas'); c.width = p.w; c.height = p.h; c.getContext('2d').drawImage(im, 0, 0); const r = await saveCanvas(c, 'lake.jpg'); this.hud.toast(r === 'no' ? u.cantSave : u.saved); } }, u.savePhoto), el('button.btn', { onclick: () => close() }, u.back))));
   }
 
   viewer(p) {

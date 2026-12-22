@@ -1,14 +1,15 @@
 // On foot: one place on the lake, its slip of wanted photographs, and the door that leads on.
 import { Walk, EYE, wrap } from './core/walk.js';
 import { LEVELS, levelFor } from './core/levels.js';
-import { KINDS, COLORS } from './core/kinds.js';
+import { KINDS } from './core/kinds.js';
+import { wild, sameLevel, recreate, forget, study, likeness, note, encode, ENOUGH } from './core/same.js';
 import { Rng } from './core/rng.js';
 import { MESH_INFO } from './gfx/meshes.js';
-import { skyAt, THEME_NAMES } from './gfx/sky.js';
+import { skyAt } from './gfx/sky.js';
 import { clamp, damp, lerp, smooth } from './gfx/math.js';
 import { LIN } from './stage.js';
 import { WalkHud } from './ui/slip.js';
-import { T, lang, caption } from './ui/i18n.js';
+import { T, lang, caption, thingName } from './ui/i18n.js';
 import { save, keep, see } from './save.js';
 
 const DEG = Math.PI / 180;
@@ -24,7 +25,7 @@ export class Walker {
     g.look.on = false; g.look.unlock();
     await g.shut();
     if (k !== g.token) return;
-    this.i = i; this.level = levelFor(i, lang.id);
+    this.i = i; this.world = { level: i }; this.level = levelFor(i, lang.id);
     this.build();
     g.state = 'card';
     g.screens.place(this, () => { if (g.state === 'card' && k === g.token) this.begin(); });
@@ -32,13 +33,11 @@ export class Walker {
 
   /** wandering: nothing is wanted and nothing sets, but everything still changes */
   async wander() {
-    const g = this.g, k = g.go();
+    const g = this.g, k = g.go(), known = Object.keys(KINDS).filter((x) => KINDS[x].tier >= 0 && (KINDS[x].tier === 0 || save.seenKinds[x]));
     await g.shut();
     if (k !== g.token) return;
-    const R = new Rng((Math.random() * 1e9) | 0), at = [], place = (gap) => { for (let i = 0; i < 200; i++) { const a = R.next() * 6.283, r = R.next() ** 0.62 * 17, x = Math.cos(a) * r, z = Math.sin(a) * r; if (Math.hypot(x, z - 8) > 3.4 && at.every((p) => Math.hypot(p[0] - x, p[1] - z) > gap)) { at.push([x, z]); return [x, z]; } } return null; };
-    const props = ['house', 'boat', 'stairs', 'tree', 'column', 'column', 'frame', 'palm', 'tree', 'plinth'].map((m) => { const p = place(3.7); return p && [m, p[0], p[1], { color: m === 'column' ? 'white' : R.pick(COLORS), turn: R.next() * 360 }]; }).filter(Boolean), spots = Array.from({ length: 24 }, () => place(2.3)).filter(Boolean);
-    const known = Object.keys(KINDS).filter((x) => KINDS[x].tier >= 0 && (KINDS[x].tier === 0 || save.seenKinds[x])), pool = [...new Set([...known, 'cat', 'whale', 'elephant', 'rabbit', 'flamingo', 'moon'])];
-    this.i = -1; this.level = { id: 'free', free: true, sky: [R.pick(THEME_NAMES.slice(0, 6)), 0.62, 0.62, R.next() * 360], start: [0, 8, 0], radius: 19, asks: [], props, spots, pool };
+    this.i = -1; this.world = { seed: Math.floor(Math.random() * 1e6) };
+    this.level = { ...wild(this.world.seed), free: true, pool: [...new Set([...known, 'cat', 'whale', 'elephant', 'rabbit', 'flamingo', 'moon'])] };
     this.build();
     g.mode = 'stroll'; g.state = 'stroll'; g.strollState = { t: 0.62 };
     g.look.stop(); g.look.feet(true); g.look.on = true; g.look.pitch = 0; g.look.flip = 1; g.look.wantLock = false; g.hud.canvas.style.cursor = 'grab';
@@ -47,20 +46,39 @@ export class Walker {
     this.say(g.look.touch ? T().ui.walkTouch : T().ui.strollHint, 4);
     g.open(700);
   }
-  /** a photograph of nothing in particular */
+
+  /** a photograph of nothing in particular; what is on it stays, as always */
   keepsake() {
-    const g = this.g, S = this.sim, v = S.frame().filter((o) => !o.prop && KINDS[o.kind] && o.in > 0.3 && o.open > 0.4);
-    return { canvas: this.capture(), shot: { list: v.map((o) => ({ kind: o.kind, color: o.color, angle: clamp(o.X / 2, -0.5, 0.5), air: o.t.air, points: o.t.points })), result: { total: 0, lines: 0, pts: 0, mult: 1 } } };
+    const g = this.g, S = this.sim, code = this.code(), canvas = this.capture(), v = S.shoot().list.filter((o) => !o.prop && KINDS[o.kind]);
+    return { code, canvas, shot: { list: v.map((o) => ({ kind: o.kind, color: o.color, angle: clamp(o.X / 2, -0.5, 0.5), air: o.t.air, points: o.t.points })), result: { total: 0, lines: 0, pts: 0, mult: 1 } } };
+  }
+
+  /** somebody's photograph, to be taken again. how: { day } for the one everybody gets today, { code } for one from a link */
+  async same(d, how = {}) {
+    const g = this.g, k = g.go();
+    g.look.on = false; g.look.unlock();
+    await g.shut();
+    if (k !== g.token) return;
+    if (typeof d === 'function') d = d();                       // today's takes a moment to find, better with the eyes shut
+    this.i = -1; this.how = how; this.from = d; this.world = d.world; this.level = sameLevel(d);
+    this.build();
+    recreate(this.sim, d);
+    for (const s of this.sim.spots) if (s.t) { const v = g.stage.view(s.t); v.born = -9; v.age = 9; s.t.phase = 3.2 - g.stage.time; }      // everybody holds still for a moment
+    const view = study(this.sim);
+    this.wanted = { ...this.develop(this.capture()), view };
+    forget(this.sim, view, [g.aspect, g.baseFov]);
+    g.state = 'card';
+    g.screens.same(this, () => { if (g.state === 'card' && k === g.token) this.begin(); });
   }
 
   build() {
     const g = this.g, L = this.level, [theme, t0, , az] = L.sky;
     g.titleLake = null; g.lake = null; g.view = null; g.week = null; g.tut = null; g.live = null; g.mode = 'walk'; g.stage.clear();
-    g.skyName = theme === 'fog' ? 'mon' : theme; g.azimuth = az * DEG; g.skyBase = 0; g.sunset = 0; g.cloudSet = this.i % 2;
+    g.skyName = theme === 'fog' ? 'mon' : theme; g.azimuth = az * DEG; g.skyBase = 0; g.sunset = 0; g.cloudSet = (this.world.level ?? this.world.seed) % 2;
     g.fx = { ...g.weatherFx(L.fog ? 'fog' : 'clear'), haze: L.fog ? 1 : 0, roll: L.upside ? Math.PI : 0 };
     g.roll = g.fx.roll; g.skyT = t0; g.pitch0 = 0;
     g.sound.setMood(L.night ? 'sun' : g.skyName); g.sound.bed('rain', 0); g.sound.bed('gale', L.fog ? 0.05 : 0);
-    this.photos = (L.asks || []).map(() => null); this.last = null; this.secs = 0; this.told = {}; this.idle = 0; this.helped = 0;
+    this.photos = L.asks.map(() => null); this.last = null; this.best = null; this.like = null; this.secs = 0; this.told = {}; this.idle = 0; this.helped = 0;
     g.walker = this;
     this.sim = new Walk(L, { rng: new Rng((Math.random() * 1e9) | 0), info: MESH_INFO, aspect: g.aspect || 1.7, hfov: g.baseFov || 76 * DEG, sun: this.sunNow() });
     g.body('walk');
@@ -102,6 +120,7 @@ export class Walker {
     if (ids !== this.ids) { if (ready.length > (this.ids ? this.ids.split(',').length : 0)) g.sound.play('tick', { gain: 0.22, rate: 1.5 }); this.ids = ids; }
     this.hud.now(ready);
     this.hud.thread(ready.length ? null : S.almost());
+    if (L.same) this.hud.alike((this.like = likeness(S.asks[0].view, S.list, S)));
     if (S.door) this.pointAtDoor();
     else if (!L.free) this.helpOut(dt);
   }
@@ -109,6 +128,12 @@ export class Walker {
   helpOut(dt) {
     this.idle = (this.idle || 0) + dt;
     if (this.idle < 38 || this.g.sayUntil > this.g.clock) return;
+    if (this.level.same) {
+      const r = this.like, h = T().ui.sameHelp;
+      this.say(!r || !r.right.size ? h[(this.helped || 0) % 2] : r.missing.length ? h[1] : h[2], 6);
+      this.helped = (this.helped || 0) + 1; this.idle = 8;
+      return;
+    }
     const open = this.sim.asks.filter((a) => !a.done && this.sim.live(a)), hints = T().places[this.level.id][3];
     if (!open.length || !hints) return;
     this.say(hints[open[(this.helped || 0) % open.length].i], 6);
@@ -167,13 +192,15 @@ export class Walker {
     this.busy = g.clock + 0.38;
     g.sound.play('shutter', { gain: 0.8, wet: 0.15 }); g.lens.dim = 0;
     if (g.sound.sfxOn && g.look.touch) navigator.vibrate?.(14);
+    const like = L.same ? likeness(S.asks[0].view, S.frame(), S) : null, code = this.code();
     const ready = S.ready(), canvas = this.capture(), shot = S.shoot();
-    const words = shot.hit.length ? P[2][shot.hit[0].i] : caption(shot.list.filter((o) => !o.prop && KINDS[o.kind]).map((o) => ({ kind: o.kind, color: o.color, air: o.t.air })), { total: S.shots, lines: 0 });
-    const photo = { ...this.develop(canvas, ready.flatMap((r) => r.who)), words };
+    const words = shot.hit.length && P ? P[2][shot.hit[0].i] : caption(shot.list.filter((o) => !o.prop && KINDS[o.kind]).map((o) => ({ kind: o.kind, color: o.color, air: o.t.air })), { total: S.shots, lines: 0 });
+    const photo = { ...this.develop(canvas, L.same ? [] : ready.flatMap((r) => r.who)), words, code };
     this.last = photo;
     setTimeout(() => { g.lens.flash = 0.55; g.sound.play('wind', { gain: 0.35 }); }, 90);
     for (const o of shot.list) if (!o.prop) g.stage.view(o.t).bounce = Math.max(g.stage.view(o.t).bounce, 0.7);
     this.hud.last(photo, shot.list.some((o) => !o.prop));
+    if (L.same) { this.compare(like, photo, shot); return; }
     if (shot.hit.length) this.idle = 0;
     for (const a of shot.hit) {
       this.photos[a.i] = photo;
@@ -188,7 +215,39 @@ export class Walker {
     if (shot.all && !S.door) setTimeout(() => { if (this.sim !== S || S.door) return; S.openDoor(); g.sound.enough(); this.say(u.doorBehind, 4); }, 1500);
   }
 
-  capture() { const g = this.g, a = this.sim.aspect, w = a > 1 ? 1120 : Math.round(Math.max(620, 1120 * Math.min(1, a + 0.12))); return g.R.capture(g.scene(true), this.camera(), w, Math.round(w / a)); }
+  /** the photograph as a few letters, so that a friend can take it again */
+  code() { const d = note(this.sim, this.world, this.g.skyT); return d && encode(d); }
+
+  /** next to the one that is wanted: how alike? */
+  compare(r, photo, shot) {
+    const g = this.g, S = this.sim, u = T().ui, p = Math.round(r.like * 100);
+    if (!r.missing.length) this.idle = 0;
+    if (r.missing.length) { this.say(r.who.length || shot.list.some((o) => !o.prop) ? u.stillNeed(r.missing.map((a) => thingName(a.kind, a.color))) : '', 2.6); return; }
+    if (!this.best || p > this.best.p) this.best = { p, photo };
+    const n = p >= 90 ? 4 : p >= 80 ? 3 : p >= 65 ? 2 : 1;
+    for (let i = 0; i < n; i++) setTimeout(() => g.sound.bonus(i + 1), 160 + i * 100);
+    g.hud.say(u.alike(p), p >= ENOUGH * 100 ? '' : u.closer); g.sayUntil = g.clock + 3;
+    if (shot.all) { this.hud.done(0, photo); const k = g.token; setTimeout(() => { if (this.sim === S && k === g.token) this.endSame(); }, 1700); }
+  }
+
+  async endSame() {
+    const g = this.g, k = g.go(), S = this.sim, how = this.how, secs = Math.round(this.secs), { p, photo } = this.best;
+    g.state = 'left'; g.look.on = false; g.look.stop();
+    const old = how.day && save.same[how.day];
+    if (how.day && !(old?.p >= p)) { save.same[how.day] = { p, shots: S.shots, secs }; keep(); }
+    await g.shut(420);
+    if (k !== g.token) return;
+    g.look.unlock(); this.hud.hide(); g.look.feet(false); g.look.flip = 1;
+    const r = { p, photo, wanted: this.wanted, shots: S.shots, secs, how, again: () => this.same(this.from, how) };
+    this.sim = null; g.walker = null; g.state = 'end'; g.stage.clear(); g.body(false);
+    g.screens.sameEnd(r);
+    g.sound.enough();
+  }
+
+  capture() {
+    const g = this.g, L = this.sim.lens, a = L ? L.tx / L.ty : this.sim.aspect, w = a > 1 ? 1120 : Math.round(Math.max(620, 1120 * Math.min(1, a + 0.12)));
+    return g.R.capture(g.scene(true), { ...this.camera(), ...(L ? { hfov: 2 * Math.atan(L.tx) } : {}) }, w, Math.round(w / a));
+  }
 
   /** a print: the whole picture, and a small one cut around what matters */
   develop(cv, who = []) {

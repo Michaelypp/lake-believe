@@ -136,6 +136,30 @@ export async function drawSlip({ photos, words, head, foot }) {
   return c;
 }
 
+/** two photographs of the same thing, one above the other or side by side: 1080 x 1440 */
+export async function drawPair({ a, b, words, head, sub, foot }) {
+  const W = 1080, H = 1440, c = document.createElement('canvas'), x = c.getContext('2d'), face = 'Round, "PingFang SC", sans-serif', ims = await Promise.all([load(a.url), load(b.url)]);
+  c.width = W; c.height = H;
+  try { await Promise.all([document.fonts.load('900 40px Round', T().title + head + sub), document.fonts.load('500 30px Hand', words.join(''))]); } catch { /* system fonts then */ }
+  const g = x.createLinearGradient(0, 0, 0, H);
+  [[0, '#5b6fc6'], [0.26, '#c98bb6'], [0.46, '#ffb562'], [0.54, '#ffd79a'], [0.545, '#f6b878'], [0.7, '#c587ab'], [1, '#3a3f86']].forEach(([p, col]) => g.addColorStop(p, col));
+  x.fillStyle = g; x.fillRect(0, 0, W, H);
+  const ar = a.w / a.h, tall = ar < 1.05, w = tall ? Math.min(450, 820 * ar) : Math.min(700, 440 * ar), h = w / ar, at = tall ? [[W * 0.27, 760], [W * 0.73, 760]] : [[W / 2, 262 + h / 2], [W / 2, 262 + h * 1.5 + 106]];
+  ims.forEach((im, i) => {
+    const pad = 24, base = 66;
+    x.save(); x.translate(...at[i]); x.rotate(i ? 0.014 : -0.016);
+    x.shadowColor = 'rgba(20,10,35,.45)'; x.shadowBlur = 34; x.shadowOffsetY = 14; x.fillStyle = '#f8f7f4'; x.fillRect(-w / 2 - pad, -h / 2 - pad, w + pad * 2, h + pad + base); x.shadowColor = 'transparent';
+    if (im) { const s = Math.max(w / im.width, h / im.height), sw = w / s, sh = h / s; x.drawImage(im, (im.width - sw) / 2, (im.height - sh) / 2, sw, sh, -w / 2, -h / 2, w, h); }
+    x.fillStyle = '#17131f'; x.textBaseline = 'middle'; x.textAlign = 'center'; x.font = '500 33px Hand, "Kaiti SC", KaiTi, serif'; x.fillText(words[i], 0, h / 2 + base / 2);
+    x.restore();
+  });
+  paintTitle(x, T().title.split(' '), W / 2, 140, 104, { face });
+  x.fillStyle = '#17131f'; x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.font = `900 32px ${face}`; x.fillText(sub, W / 2, 196);
+  x.font = `900 84px ${face}`; x.lineJoin = 'round'; x.lineWidth = 16; x.strokeStyle = '#17131f'; x.strokeText(head, W / 2, H - 66); x.fillStyle = '#ffcb2b'; x.fillText(head, W / 2, H - 66);
+  x.globalAlpha = 0.85; x.fillStyle = '#fff'; x.font = `600 23px ${face}`; x.fillText(foot, W / 2, H - 22); x.globalAlpha = 1;
+  return c;
+}
+
 /** save through whatever this page is allowed to use */
 export const saveCanvas = async (canvas, name) => save(await new Promise((r) => canvas.toBlob(r, 'image/jpeg', 0.92)), name);
 export async function save(blob, name) {
