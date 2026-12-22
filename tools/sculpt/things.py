@@ -1,4 +1,4 @@
-"""Every object in While You Weren't Looking, sculpted in code.
+"""Every object in Lake Believe, sculpted in code.
 
 Each function returns a Thing. The look is "designer toy": chunky, rounded, one
 main colour per object (picked at run time) plus lighter/darker shades and a few
@@ -896,14 +896,17 @@ def _word(text, height, depth=.30, grow=.018, tight=0.0):
     return SDF(body)
 
 
-def zh0(): return Thing('zh0', [Part(_word('转', 2.3), MAIN, tris=3000, res=190)], {}, wide=1.1)
-def zh1(): return Thing('zh1', [Part(_word('头', 2.3), MAIN, tris=2400, res=190)], {}, wide=1.1)
-def zh2(): return Thing('zh2', [Part(_word('就', 2.3), MAIN, tris=3400, res=200)], {}, wide=1.1)
-def zh3(): return Thing('zh3', [Part(_word('忘', 2.3), MAIN, tris=3000, res=190)], {}, wide=1.1)
-def en0(): return Thing('en0', [Part(_word('WHILE', 1.0, .24), MAIN, tris=2600, res=230)], {}, wide=1.4)
-def en1(): return Thing('en1', [Part(_word('YOU', 1.0, .24), MAIN, tris=1800, res=200)], {}, wide=1.0)
-def en2(): return Thing('en2', [Part(_word("WEREN'T", 1.0, .24), MAIN, tris=3400, res=260)], {}, wide=1.8)
-def en3(): return Thing('en3', [Part(_word('LOOKING', 1.0, .24), MAIN, tris=3400, res=260)], {}, wide=1.8)
+def zh0(): return Thing('zh0', [Part(_word('湖', 2.3), MAIN, tris=3600, res=210)], {}, wide=1.1)
+def zh1(): return Thing('zh1', [Part(_word('里', 2.3), MAIN, tris=2600, res=190)], {}, wide=1.1)
+def zh2(): return Thing('zh2', [Part(_word('涂', 2.3), MAIN, tris=3400, res=200)], {}, wide=1.1)
+# LAKE BELIEVE, one toy for each letter
+def enL(): return Thing('enL', [Part(_word('L', 1.0, .26), MAIN, tris=420, res=110)], {}, wide=.6)
+def enA(): return Thing('enA', [Part(_word('A', 1.0, .26), MAIN, tris=760, res=120)], {}, wide=.7)
+def enK(): return Thing('enK', [Part(_word('K', 1.0, .26), MAIN, tris=760, res=120)], {}, wide=.7)
+def enE(): return Thing('enE', [Part(_word('E', 1.0, .26), MAIN, tris=700, res=120)], {}, wide=.6)
+def enB(): return Thing('enB', [Part(_word('B', 1.0, .26), MAIN, tris=900, res=120)], {}, wide=.7)
+def enI(): return Thing('enI', [Part(_word('I', 1.0, .26), MAIN, tris=300, res=100)], {}, wide=.4)
+def enV(): return Thing('enV', [Part(_word('V', 1.0, .26), MAIN, tris=520, res=110)], {}, wide=.7)
 
 
 ALL = {f.__name__: f for f in (
@@ -911,4 +914,4 @@ ALL = {f.__name__: f for f in (
     whale, cat, elephant, goldfish, rabbit, egg, chameleon, octopus, spider, ghost, owl, flamingo, dino,
     clock, candle, snowman, signal, mirror, streetlamp, fridge, hourglass, vending, moon, blackhole, ufo, copier, hand, cake, gift,
     eye, shadow, photographer,
-    zh0, zh1, zh2, zh3, en0, en1, en2, en3)}
+    zh0, zh1, zh2, enL, enA, enK, enE, enB, enI, enV)}

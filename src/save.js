@@ -1,6 +1,8 @@
 // What the browser remembers between visits. Everything still works if it remembers nothing.
-const KEY = 'zhuantou.v1';
-const fresh = () => ({ runs: 0, wins: 0, best: 0, bestPhoto: 0, bestDay: 0, tutored: false, seenKinds: {}, seenGear: {}, camera: 'simple', unlocked: { simple: true }, daily: {}, set: { music: true, sfx: true, sens: 1, lang: null, calm: false, gyro: false } });
+import { dayNumber } from './core/daily.js';
+
+const KEY = 'lake-believe.v1';
+const fresh = () => ({ runs: 0, wins: 0, best: 0, bestPhoto: 0, bestDay: 0, letters: 0, tutored: false, seenKinds: {}, seenGear: {}, camera: 'simple', unlocked: { simple: true }, daily: {}, set: { music: true, sfx: true, sens: 1, lang: null, calm: false, gyro: false } });
 export const save = fresh();
 try {
   const d = JSON.parse(localStorage.getItem(KEY) || 'null');
@@ -9,7 +11,7 @@ try {
 export function keep() { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { /* fine */ } }
 
 // a week in progress, kept in the darkroom between two days
-const WEEK = 'zhuantou.week';
+const WEEK = 'lake-believe.week';
 export function keepWeek(d) {
   for (const photos of [d.photos, d.photos.slice(-8), []]) { try { localStorage.setItem(WEEK, JSON.stringify({ ...d, photos })); return; } catch { /* full: keep fewer pictures */ } }
 }
@@ -19,6 +21,5 @@ export function dropWeek() { try { localStorage.removeItem(WEEK); } catch { /* f
 export function wipe() { const lang = save.set.lang; for (const k in save) delete save[k]; Object.assign(save, fresh()); save.set.lang = lang; keep(); dropWeek(); }
 export function see(kind) { if (save.seenKinds[kind]) return false; save.seenKinds[kind] = 1; return true; }
 
-// the daily lake counts days from the first one, in the player's own calendar
-export const DAY_ONE = Date.UTC(2026, 11, 21);
-export function today() { const d = new Date(); return Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - DAY_ONE) / 864e5) + 1; }
+/** the number of today's lake */
+export const today = () => dayNumber();

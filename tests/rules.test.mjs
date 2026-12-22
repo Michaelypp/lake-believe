@@ -164,6 +164,19 @@ test('somebody else turns up now and then, never on the first day, and is gone w
   const p = T('y:photographer r:chair'); const quiet = score(p).total; p[0].flash = true; assert.equal(score(p).total, quiet * KINDS.photographer.x);
   turn(L, 2.6); assert.ok(!L.slots.some((t) => t && t.kind === 'photographer') || L.guest.born > 0);
 });
+test('on a slipping day even what you look at changes, except what never forgets', () => {
+  const L = lake([], { weather: 'slip' }), e = put(L, 0, 'elephant'), a = put(L, 1, 'chair'), was = L.inView().map((t) => t.uid);
+  for (let i = 0; i < 240; i++) L.step(0.05, L.yaw);
+  assert.equal(L.slots[0], e); assert.notEqual(L.slots[1], a); assert.equal(L.inView().filter((t) => was.includes(t.uid)).length, 1);
+});
+test('cameras: one roll lasts all week, a pinhole multiplies', () => {
+  const w = new Week({ seed: 4, camera: 'roll' }), L = w.startDay();
+  assert.equal(L.films, 24); assert.equal(w.share, 4); L.photograph(); L.photograph(); L.total = 1e6;
+  const pay = w.endDay(); assert.equal(pay.frames, 0); assert.equal(w.startDay().films, 22);
+  w.endDay(); const b = Week.fromJSON(JSON.parse(JSON.stringify(w))); assert.equal(b.startDay().films, 22);
+  const p = new Week({ seed: 4, camera: 'pinhole' }).startDay(); assert.equal(p.films, 2); assert.equal(p.preview().muls[0].x, 2.2);
+  assert.equal(new Week({ seed: 4 }).startDay().preview().muls.length, 0);
+});
 test('looking at another tab counts as looking away, and costs a little sun', () => {
   const L = lake(); put(L, 1, 'elephant'); const before = L.inView().filter((t) => t.kind !== 'elephant').map((t) => t.uid), left = L.left;
   L.absent();
@@ -186,6 +199,17 @@ test('a photograph survives being turned into a link', async () => {
     assert.ok(q); assert.deepEqual(q.list.map((t) => [t.kind, t.color, t.air, t.points]), list.map((t) => [t.kind, t.color, t.air, t.points])); assert.equal(q.total, p.total); assert.equal(q.weather, p.weather); assert.equal(q.theme, p.theme);
   }
   for (const bad of ['', '#', '#p-', '#p-9zz-xx-1', '#p-111-!!!!-1', '#x']) assert.equal(decode(bad), null);
+});
+test('the lake of the day is the same for everyone, and knows its holidays', async () => {
+  const { dailyLake, holiday, dayNumber, HOLIDAYS } = await import('../src/core/daily.js'), { lang, T: words } = await import('../src/ui/i18n.js');
+  assert.equal(dayNumber(new Date(2026, 11, 21, 0, 5)), 1); assert.equal(dayNumber(new Date(2026, 11, 21, 23, 55)), 1); assert.equal(dayNumber(new Date(2027, 0, 1, 12)), 12);
+  assert.equal(holiday(dayNumber(new Date(2026, 11, 25))), 'christmas'); assert.equal(holiday(dayNumber(new Date(2027, 1, 6))), 'spring'); assert.equal(holiday(dayNumber(new Date(2027, 2, 9))), null);
+  for (let n = 1; n < 900; n++) {
+    const a = dailyLake(n); assert.deepEqual(a, dailyLake(n));
+    assert.equal(a.kinds.length, 6); assert.equal(new Set(a.gear).size, 2); assert.ok(WEATHER[a.weather]);
+    for (const [k, c] of a.kinds) assert.ok(KINDS[k]?.tier > 0 && COLORS.includes(c)); for (const g of a.gear) assert.ok(GEAR[g]);
+  }
+  for (const id of ['zh', 'en']) { lang.id = id; for (const h in HOLIDAYS) assert.ok(words().holidays[h]?.[1], `${id} ${h}`); }
 });
 test('every kind, lens and weather has words in both languages', async () => {
   const { T: words, lang, caption, letter } = await import('../src/ui/i18n.js');

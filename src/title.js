@@ -1,41 +1,46 @@
-// The title is part of the lake: four letters stand in the water, and they change when you look away.
+// The title is part of the lake: its letters stand in the water, and they change when you look away.
 import { KINDS, COLORS } from './core/kinds.js';
-import { wrap, smooth } from './gfx/math.js';
+import { wrap, smooth, lerp } from './gfx/math.js';
 import { lang } from './ui/i18n.js';
 import { MESH_INFO } from './gfx/meshes.js';
 
 const TOYS = Object.keys(KINDS).filter((k) => !KINDS[k].dark && k !== 'dino');
+// rows of letters: mesh and colour. Upright and wide screens stack them differently
+const R = 'red', Y = 'yellow', B = 'blue', W = 'white';
+const NAME = {
+  zh: { wide: [[['zh0', R], ['zh1', Y], ['zh0', B], ['zh2', W]]], tall: [[['zh0', R], ['zh1', Y]], [['zh0', B], ['zh2', W]]] },
+  en: { wide: [[['enL', Y], ['enA', B], ['enK', R], ['enE', W]], [['enB', R], ['enE', Y], ['enL', B], ['enI', W], ['enE', R], ['enV', Y], ['enE', B]]] },
+};
+NAME.en.tall = NAME.en.wide;
 let uid = 1e6;
 
 export class TitleLake {
   constructor() { this.yaw = 0; this.fov = 1.2; this.drift = 0; this.build(1.7); }
 
-  /** hfov: how wide the window sees; the letters and the photographer share that width */
-  build(aspect, hfov = 1.3) {
+  /** hfov: how wide the window sees; the letters and the photographer share that width. tallest: room above the words, in metres */
+  build(aspect, hfov = 1.3, tallest = 99) {
     const p = smooth(1.45, 0.75, aspect), zh = lang.id === 'zh', half = 9 * Math.tan(hfov / 2);
-    this.aspect = aspect;
+    this.aspect = aspect; this.tallest = tallest;
     this.gap = Math.PI * 2 / 26;
     this.slots = [];
     const put = (o) => this.slots.push({ uid: uid++, phase: Math.random() * 20, points: 1, visible: true, seen: 0, memo: 0, light: 'green', slot: 0, ...o });
     // letters stand on a flat line facing you, laid out by their real widths
-    const D = p > 0.5 ? 9.5 : 9, id = zh ? 'zh' : 'en', wide = (i) => MESH_INFO[id + i].hi[0] - MESH_INFO[id + i].lo[0];
-    const rows = p > 0.5 ? (zh ? [[0, 1], [2, 3]] : [[0], [1], [2], [3]]) : zh ? [[0, 1, 2, 3]] : [[0, 1], [2, 3]];
-    const left = -half * 0.915, right = half * 0.63, room = p > 0.5 ? 2 * D * Math.tan(0.31) : right - left, air = zh ? 0.12 : 0.55;
+    const D = p > 0.5 ? 9.5 : 9, wide = ([m]) => MESH_INFO[m].hi[0] - MESH_INFO[m].lo[0], rows = NAME[zh ? 'zh' : 'en'][p > 0.5 ? 'tall' : 'wide'];
+    const left = -half * lerp(0.86, 0.915, smooth(1.3, 1.8, aspect)), right = half * 0.63, room = p > 0.5 ? 2 * D * Math.tan(0.31) : right - left, air = zh ? 0.12 : 0.07, high = zh ? 2.3 : 1;
     this.letters = [];
-    const sum = (r) => r.reduce((x, i) => x + wide(i) + air, -air);
-    const one = Math.min(...rows.map((r) => room / sum(r)), zh ? 1.05 : 1.5);
-    let y = 0;
+    const sum = (r) => r.reduce((x, l) => x + wide(l) + air, -air), cap = zh ? 1.05 : p > 0.5 ? 1.75 : 1.8;
+    let y = 0, n = 0;
+    const size = rows.map((r) => Math.min(room / sum(r), cap)), all = size.reduce((h, s) => h + high * s * 1.06, 0), squeeze = Math.min(1, tallest / all);
     for (const r of [...rows].reverse()) {
-      const s = p > 0.5 && !zh ? Math.min(room / sum(r), 1.05) : one, h = zh ? 2.3 : 1;
+      const s = size[rows.indexOf(r)] * squeeze;
       let x = -sum(r) * s / 2 + (p > 0.5 ? 0 : (left + right) / 2);
-      for (const i of r) { const w = wide(i) * s, cx = x + w / 2; x += w + air * s; const a = Math.atan2(cx, D); this.letters.push({ a, y, d: Math.hypot(cx, D), s, name: id + i, i, turn: a }); }
-      y += h * s * 1.05;
+      for (const [name, color] of r) { const w = wide([name]) * s, cx = x + w / 2; x += w + air * s; const a = Math.atan2(cx, D); this.letters.push({ a, y, d: Math.hypot(cx, D), s, name, color, i: n++, turn: a }); }
+      y += high * s * 1.06;
     }
-    this.foot = D; this.tall = p > 0.5;                                          // how far away the letters stand
-    this.letters.sort((l, m) => l.i - m.i);
-    this.letters.forEach((l) => put({ letter: l, kind: l.name, color: COLORS[l.i], at: l }));
+    this.foot = D; this.tall = p > 0.5;                     // how far away the letters stand
+    this.letters.forEach((l) => put({ letter: l, kind: l.name, color: l.color, at: l }));
     // the photographer, seen from behind
-    put({ kind: 'photographer', color: 'yellow', at: p > 0.5 ? { a: 0.17, y: 0, d: 5.4, s: 0.60, turn: Math.PI + 0.1 } : { a: hfov * 0.42, y: 0, d: 5.4, s: 0.80, turn: Math.PI + 0.42 }, fixed: true });
+    put({ kind: 'photographer', color: 'yellow', at: p > 0.5 ? { a: 0.17, y: 0, d: 4.5, s: 0.47, turn: Math.PI + 0.1 } : { a: hfov * 0.42, y: 0, d: 5.4, s: 0.80, turn: Math.PI + 0.42 }, fixed: true });
     this.person = this.slots[this.slots.length - 1];
     this.person.back = this.person.at.turn;
     // and the rest of the world, all the way round

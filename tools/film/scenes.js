@@ -19,7 +19,7 @@ const W = {
 export class Director {
   constructor(game) {
     this.g = game; this.curves = []; this.base = 0; this.last = 0;
-    game.fixedQuality = true; game.R.quality = 1;
+    game.fixedQuality = true; game.R.quality = 1; game.look.touch = this.tall;
     game.look.step = () => { const y = this.yawAt(performance.now() / 1000), d = y - this.last; this.last = y; return d; };
     game.pause = () => {}; game.hold = () => {};
     game.keepWeek = () => {};
@@ -46,6 +46,7 @@ export class Director {
   wait(s) { return new Promise((r) => setTimeout(r, s * 1000)); }
   beats(n) { return this.wait(n * BEAT); }
   text(s, { y = 0.15, size = 1, color = '' } = {}) {
+    if (this.plain) return () => {};                             // pictures for the read-me go without words
     const n = document.createElement('div'), u = this.tall ? innerWidth / 1080 : innerHeight / 1080, px = (this.tall ? 112 : 116) * u * size;
     n.className = 'film-text'; n.textContent = s;
     n.style.setProperty('--s', px + 'px'); n.style.setProperty('--w', px * 0.2 + 'px');
@@ -59,18 +60,26 @@ export class Director {
 
   /** a lake with exactly the things we ask for. view: left to right; next: what comes in after that */
   lake({ view = '', next = '', more = '', theme = 'mon', light = 0.2, weather = 'clear', play = false, films = 4, secs = 60, target = Infinity, gear = [], only = null, seed = 5, azimuth = 0.25, cloud = 1, memo = 0, bare = false, zoom = 1 }) {
-    const g = this.g, v = view ? cards(view) : [], script = v.length === 5 ? [v[2], v[3], v[4], v[0], v[1]] : v;
+    const g = this.g, v = view ? cards(view) : [], after = next ? cards(next) : [], spare = more ? cards(more) : [];
     this.clear();
     g.go();
     g.week = new Week({ seed }); g.mode = 'week'; g.week.noPost = true; g.week.deck.length = 0;
-    const all = [...script, ...(next ? cards(next) : []), ...(more ? cards(more) : [])], had = new Set();
-    for (const c of all) { const k = c.kind + c.color; if (!had.has(k)) { had.add(k); g.week.add(c.kind, c.color, memo); } }
+    const had = new Set();
+    for (const c of [...v, ...after, ...spare]) { const k = c.kind + c.color; if (!had.has(k)) { had.add(k); g.week.add(c.kind, c.color, memo); } }
     for (const x of gear) g.week.gear.add(x);
     g.week.plan = { 1: weather }; g.week.targetFor = () => target; g.week.baseFilms = films; g.week.baseSecs = secs;
     g.titleLake = null; g.view = null; g.stage.clear(); g.hud.clearScreen(); g.photos = []; g.dayPhotos = []; g.tut = null;
     document.body.classList.toggle('film-hide', !play || bare);
     g.body(play);
-    g.lake = g.week.startDay({ baseFov: g.baseFov * zoom, script: [...script, ...(next ? cards(next) : [])], only: only && new Set(only), guests: 0 });
+    const L = g.lake = g.week.startDay({ baseFov: g.baseFov * zoom, script: v.length ? null : after, only: only && new Set(only), guests: 0 });
+    if (v.length) {                                           // put everything exactly where the picture wants it
+      const card = (c) => g.week.deck.find((d) => d.kind === c.kind && d.color === c.color && !L.out.has(d.id));
+      for (const t of [...L.slots]) if (t) L.forget(t);
+      const place = (o, c) => { const d = c && card(c), i = (o + L.S) % L.S; if (!d) return; L.slots[i] = L.make(d, i); L.out.add(d.id); };
+      v.forEach((c, i) => place(i - 2, c));
+      place(3, after.shift()); place(-3, spare[0] || after[after.length - 1]);      // the next one each way waits just outside
+      L.script = after; L.events.length = 0;
+    }
     g.stage.layout(g.aspect, g.lake);
     g.skyName = theme; g.fx = g.weatherFx(weather); g.cloudSet = cloud; g.azimuth = azimuth; g.skyBase = 0; g.sunset = 0; g.sunFrom = undefined;
     if (play) { g.paintDay(); g.beginDay(); g.hud.say(''); g.sayUntil = 0; g.lake.left = secs * (1 - light); } else { g.strollState = { t: light }; g.skyT = light; g.state = 'stroll'; g.look.on = true; g.look.flip = 1; g.look.pitch = 0; }
@@ -122,7 +131,7 @@ export const SCENES = {
   },
   /* 12 beats: hold on, link, shoot */
   photo: {
-    beats: 12.5,
+    beats: 11,
     async run(D) {
       const g = D.g, L = D.lake({ play: true, theme: 'mon', light: 0.36, cloud: 1, azimuth: -0.2, target: 6500, gear: ['redf', 'first', 'still'], memo: 4, view: 'y:door b:cactus r:chair r:lamp r:tub', next: 'r:cat r:flamingo', more: 'w:moon b:phone y:tub w:owl y:cactus b:lamp w:door y:cake b:octopus' });
       S(g).setMood('mon');
@@ -189,20 +198,24 @@ export const SCENES = {
   /* 10 beats: the name */
   title: {
     beats: 10,
-    async run(D) {
+    async set(D) {
       const g = D.g; D.clear(); g.go();
       g.state = 'title'; g.lake = null; g.week = null; g.stage.clear(); g.hud.clearScreen(); document.body.classList.add('film-hide');
       g.skyName = 'sat'; g.skyBase = 0.79; g.fx = {}; g.azimuth = -0.30; g.cloudSet = 0; g.roll = 0;
       g.titleLake = new TitleLake(); g.body(false);
       const TL = g.titleLake; TL.build(g.aspect, g.baseFov); g.stage.views.clear();
       TL.slots = TL.slots.filter((t) => !t.toy || Math.abs(t.at.a) > g.baseFov * 0.72);
-      const tilt = D.tall ? 0.03 : -0.075;
+      const tilt = D.tall ? -0.045 : -0.075;
       g.aimTitle = () => tilt; g.titlePitch = tilt; g.pitch0 = tilt; g.look.pitch = 0; g.titleIdle = 0;
+    },
+    async run(D) {
+      await this.set(D);
+      const g = D.g, TL = g.titleLake;
       // toys stand where the letters belong; look away, look back, and there is the title
-      const toys = cards('r:chair y:cat b:whale w:elephant'), own = TL.slots.filter((t) => t.letter);
-      own.forEach((t, i) => { t.kind = toys[i].kind; t.color = toys[i].color; });
+      const toys = cards('r:chair y:cat b:whale w:elephant y:lamp b:chair r:octopus w:owl b:cactus y:phone r:cat'), own = TL.slots.filter((t) => t.letter);
+      own.forEach((t, i) => { t.kind = toys[i].kind; t.color = lang.id === 'zh' ? toys[i].color : t.letter.color; });
       const change = TL.change.bind(TL);
-      TL.change = (t) => { if (t.letter) { t.kind = t.letter.name; t.color = ['red', 'yellow', 'blue', 'white'][t.letter.i]; t.uid += 5000; } else change(t); };
+      TL.change = (t) => { if (t.letter) { t.kind = t.letter.name; t.color = t.letter.color; t.uid += 5000; } else change(t); };
       g.lids = 0; g.lidsTo = 0; S(g).setMood('mon');
       const a = g.baseFov * 1.18;
       TL.yaw = 0;
@@ -210,11 +223,29 @@ export const SCENES = {
       await D.turn(a, BEAT * 0.9, sharp); await D.turn(-a, BEAT * 0.9, sharp);
       S(g).total(1); S(g).enough();
       await D.beats(0.6);
-      D.text(D.words.play, { y: D.tall ? 0.70 : 0.765, size: D.tall ? 0.72 : 0.62 });
+      D.text(D.words.play, { y: D.tall ? 0.765 : 0.765, size: D.tall ? 0.78 : 0.62 });
       await D.beats(0.45);
-      D.text('michaelypp.github.io/look-away', { y: D.tall ? 0.765 : 0.865, size: D.tall ? 0.52 : 0.5, color: '#ffcb2b' });
+      D.text('michaelypp.github.io/lake-believe', { y: D.tall ? 0.832 : 0.865, size: D.tall ? 0.52 : 0.5, color: '#ffcb2b' });
       await D.beats(5.4);
       g.lidsTo = 1; g.lidSpeed = 1 / 0.5;
+    },
+  },
+  /* not in the trailer: the picture a shared link shows, and the icon for a phone's home screen */
+  cover: {
+    beats: 4,
+    async run(D) {
+      await SCENES.title.set(D);
+      const g = D.g, TL = g.titleLake; for (const t of TL.slots) if (t.letter) { t.kind = t.letter.name; t.color = t.letter.color; }
+      TL.person.at.turn = 0.12; g.aimTitle = () => -0.045; g.titlePitch = g.pitch0 = -0.045;
+      D.text('Lake Believe', { y: 0.785, size: 1.05 });
+    },
+  },
+  icon: {
+    beats: 2,
+    async run(D) {
+      const g = D.g, L = D.lake({ theme: 'sat', light: 0.62, cloud: 1, azimuth: -0.9, only: [0], next: 'r:chair', zoom: 0.215 });
+      L.forget(L.slots[0]); const t = L.guest = L.make({ kind: 'photographer', color: 'yellow' }, 0, true); L.slots[0] = t; L.keeps = () => true; t.born = L.time;
+      g.stage.view(t).jx = 0; g.stage.gapK = 0.62; g.look.pitch = -0.135;
     },
   },
 };

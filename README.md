@@ -1,8 +1,8 @@
-# While You Weren’t Looking
+# Lake Believe
 
 **Everything you look away from turns into something else.**
 
-[**Play it in your browser**](https://michaelypp.github.io/look-away/). Desktop or phone, nothing to install. [中文说明](README.zh.md)
+[**Play it in your browser**](https://michaelypp.github.io/lake-believe/). Desktop or phone, nothing to install. [中文说明](README.zh.md)
 
 ![You look at a red chair, look away, look back, and it is a whale](docs/media/look-away.webp)
 
@@ -53,6 +53,6 @@ npm run balance   # bots play 200 weeks each
 
 ## Credits and licence
 
-A game by Michael Pu Yang.
+A game by Michaelyp.
 
 Code and assets are under the [MIT licence](LICENSE). The fonts, Chiron GoRound TC and LXGW WenKai, are under the SIL Open Font License ([details](assets/FONTS.md)).

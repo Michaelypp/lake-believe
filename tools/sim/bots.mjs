@@ -28,7 +28,7 @@ export function playDay(week, lake, skillName, rng) {
     if (lake.over) break;
     const v = lake.inView(), p = lake.preview();
     seenN++; avg += (p.total - avg) / Math.min(seenN, 14);
-    const filmsLeft = lake.films - lake.shot, budget = lake.left / filmsLeft;
+    const filmsLeft = week.roll ? week.share : lake.films - lake.shot, budget = lake.left / filmsLeft;
     const need = (target - lake.total) / filmsLeft;
     const patience = Math.max(0, 1 - since / Math.max(3, (since + budget) * 0.72));
     const early = week.gear.has('golden') && lake.left > 15 && filmsLeft < 4 && rng.chance(s.smart) ? 1.8 : 1;

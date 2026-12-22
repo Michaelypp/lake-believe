@@ -124,6 +124,11 @@ export class Hud {
   }
 
   film(total, shots) {
+    if (total > 8) {                                          // a long roll: the last few pictures and a counter
+      this.strip.classList.remove('many');
+      fill(this.strip, shots.slice(-3).map((s) => el('div.frame', el('img', { src: s.thumb, alt: '' }), el('b', { text: num(s.total) }))), el('div.frame.next.left', { text: `×${total - shots.length}` }));
+      return;
+    }
     this.strip.classList.toggle('many', total > 5);
     fill(this.strip, Array.from({ length: total }, (_, i) => {
       const s = shots[i];
@@ -173,7 +178,7 @@ export class Hud {
     const n = el('div.print.fly', el('img', { src: photo.url, alt: photo.caption }), el('div.cap.hand', el('span', { text: photo.caption }), el('b', { text: num(photo.total) })));
     this.over.append(n);
     return () => {
-      const f = this.strip.children[frameIndex], a = n.getBoundingClientRect();
+      const f = this.strip.children[Math.min(frameIndex, this.strip.children.length - 1)], a = n.getBoundingClientRect();
       if (f) { const b = f.getBoundingClientRect(), dx = (b.left + b.width / 2 - (a.left + a.width / 2)) / this.u, dy = (b.top + b.height / 2 - (a.top + a.height / 2)) / this.u; n.style.animation = 'none'; n.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(${(b.width / a.width).toFixed(3)})`; }
       n.style.opacity = '0.2';
       this.over.style.overflow = 'visible'; this.finder.style.overflow = 'visible';

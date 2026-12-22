@@ -1,6 +1,7 @@
 // Films the trailer: the game plays the storyboard in scenes.js one frame at a time, a second pass writes the sound.
 //   npm i puppeteer-core   (needs Chrome and ffmpeg)
 //   node tools/film/film.mjs --lang en --size 1920x1080 --out trailer-en.mp4
+//   --plain    without words
 //   --scenes hook,photo    only these       --stills 1.2,3.4    just these moments as pictures       --silent    no sound
 import http from 'http';
 import fs from 'fs';
@@ -10,6 +11,7 @@ import puppeteer from 'puppeteer-core';
 
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i < 0 ? d : process.argv[i + 1]?.startsWith('--') || process.argv[i + 1] === undefined ? true : process.argv[i + 1]; };
 const root = path.resolve(new URL('../..', import.meta.url).pathname), [w, h] = arg('size', '1280x720').split('x').map(Number), fps = +arg('fps', 30), lang = arg('lang', 'zh');
+const phone = h > w, k = phone ? w / 540 : 1;                       // upright films are shot on a phone-sized screen, at double density
 const out = arg('out', 'trailer.mp4'), tmp = arg('tmp', path.join(process.env.TMPDIR || '/tmp', `film-${lang}-${w}x${h}`)), crf = arg('crf', '16');
 fs.mkdirSync(tmp, { recursive: true });
 const TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.woff2': 'font/woff2' };
@@ -20,13 +22,14 @@ const url = `http://127.0.0.1:${server.address().port}/index.html`, clock = fs.r
 async function open() {
   const b = await puppeteer.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', headless: 'new', protocolTimeout: 600000, args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--mute-audio', '--hide-scrollbars'] });
   const p = await b.newPage();
-  await p.setViewport({ width: w, height: h });
+  await p.setViewport({ width: Math.round(w / k), height: Math.round(h / k), deviceScaleFactor: k });
   await p.evaluateOnNewDocument(clock);
-  await p.evaluateOnNewDocument((l) => localStorage.setItem('zhuantou.v1', JSON.stringify({ tutored: true, lookTold: true, best: 0, seenKinds: new Proxy({}, {}), set: { music: true, sfx: true, sens: 1, lang: l, calm: false, gyro: false } })), lang);
+  await p.evaluateOnNewDocument((l) => localStorage.setItem('lake-believe.v1', JSON.stringify({ tutored: true, lookTold: true, best: 0, seenKinds: new Proxy({}, {}), set: { music: true, sfx: true, sens: 1, lang: l, calm: false, gyro: false } })), lang);
   p.on('pageerror', (e) => console.error('page error:', e.message));
   await p.goto(url, { waitUntil: 'load' });
   await p.waitForFunction('window.game && game.state === "title" && game.sound.raw', { timeout: 120000 });
   await p.evaluate(async () => { await document.fonts.load('900 60px Round', '看着它'); await document.fonts.load('500 30px Hand', '猫'); const m = await import('/tools/film/scenes.js'); window.film = m; for (const k in game.R.meshes) window.game.hud && (await import('/src/save.js')).save && ((await import('/src/save.js')).save.seenKinds[k] = 1); window.D = new m.Director(game); });
+  if (arg('plain', false)) await p.evaluate(() => { D.plain = true; });
   return { b, p };
 }
 const names = arg('scenes', '') ? arg('scenes').split(',') : null;

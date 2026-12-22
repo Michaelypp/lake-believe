@@ -111,6 +111,7 @@ export function scorePhoto(list, ctx) {
   if (G.has('hoard')) { const v = Math.floor(ctx.deckSize / GEAR.hoard.every); if (v) adds.push({ src: 'hoard', n: v }); }
 
   // multipliers
+  if (ctx.camX) muls.push({ src: 'pinhole', x: ctx.camX });
   if (G.has('tele')) muls.push({ src: 'tele', x: GEAR.tele.x });
   if (G.has('still')) muls.push({ src: 'still', x: GEAR.still.x });
   if (G.has('golden') && ctx.left <= GEAR.golden.secs) muls.push({ src: 'golden', x: GEAR.golden.x });

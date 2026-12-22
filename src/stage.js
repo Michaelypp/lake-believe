@@ -125,6 +125,7 @@ export class Stage {
       if (t.air) { const j = clamp(t.jump); y += Math.sin(j * Math.PI) * 2.25 * v.k - 0.55 * v.k * Math.cos(j * Math.PI) ** 2 * 0.4; tilt = lerp(-0.62, 0.55, j); base = 0; } else y += (-0.34 + 0.05 * Math.sin(q * 1.3)) * v.k;
     } else if (kind === 'ghost') { y += Math.sin(q * 1.6) * 0.10; fade = clamp(1 - (t.stare || 0) / K.secs * 0.85, 0.12, 1); base = 0.01; tilt = Math.sin(q * 0.9) * 0.06; } else if (kind === 'ufo' || kind === 'moon' || kind === 'blackhole') { y += Math.sin(q * 1.1) * 0.08; base *= 0.4; } else if (kind === 'snowman') melt = clamp((t.seen || 0) * K.rate / K.pts) * 0.95;
     else if (kind === 'egg') { const s = clamp(t.seen / K.secs); jelly += s * s * 0.09; tilt = Math.sin(q * 26) * s * s * 0.09; } else if (kind === 'goldfish') { const s = clamp((t.seen - K.secs + 1.6) / 1.6); jelly += s * 0.1; } else if (kind === 'eye') { v.excite = Math.max(v.excite, 0.2); }
+    if (t.limit) { const s = clamp((t.seen - t.limit + 1.7) / 1.7); jelly += s * s * 0.14; tilt += Math.sin(q * 30) * s * s * 0.05; }     // about to slip away
     if (kind === 'signal') out.signal = t.light === 'red' ? 0 : t.light === 'yellow' ? 1 : 2;
     if (kind === 'candle') out.excite = clamp((t.seen || 0) / 12) * 1.6;
     const fl = kind === 'hand' ? v.flip : 0;

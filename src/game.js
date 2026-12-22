@@ -14,12 +14,13 @@ import { Week, DAYS } from './core/week.js';
 import { KINDS, SPECIALS, COLORS, GEAR, BASICS } from './core/kinds.js';
 import { basePoints } from './core/score.js';
 import { meets } from './core/requests.js';
+import { dailyLake } from './core/daily.js';
 import { Rng } from './core/rng.js';
 import { save, keep, see, today, keepWeek, loadWeek, dropWeek } from './save.js';
 import { makePhoto, decode } from './album.js';
 import { Film } from './film.js';
 
-const HOME = 'https://michaelypp.github.io/look-away/';
+const HOME = 'https://michaelypp.github.io/lake-believe/';
 const DEG = Math.PI / 180;
 const fovFor = (a) => { const k = [[0.45, 42], [0.7, 50], [1, 60], [1.4, 70], [1.8, 76], [2.4, 80]]; if (a <= k[0][0]) return k[0][1] * DEG; for (let i = 1; i < k.length; i++) if (a <= k[i][0]) return lerp(k[i - 1][1], k[i][1], (a - k[i - 1][0]) / (k[i][0] - k[i - 1][0])) * DEG; return 80 * DEG; };
 
@@ -50,8 +51,10 @@ export class Game {
     addEventListener('resize', () => { this.dirty = true; });
     addEventListener('hashchange', () => { if (decode(location.hash)) this.openPhoto(); });
     document.addEventListener('visibilitychange', () => (document.hidden ? this.leave() : this.comeBack()));
-    const wake = () => { this.sound.unlock(); if (save.set.gyro && !this.look.gyro && !this.gyroAsked) { this.gyroAsked = true; this.setGyro(true); } };
-    addEventListener('pointerdown', wake, true); addEventListener('keydown', wake, true);
+    const wake = (e) => { this.sound.unlock(); if (e.type !== 'pointerdown' && save.set.gyro && !this.look.gyro && !this.gyroAsked) { this.gyroAsked = true; this.setGyro(true); } };
+    for (const e of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(e, wake, true);     // a finger only counts as a press once it is lifted
+    this.hud.canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.gone = true; });
+    this.hud.canvas.addEventListener('webglcontextrestored', () => location.reload());
   }
 
   async boot(onReady) {
@@ -127,18 +130,24 @@ export class Game {
     const base = fovFor(this.aspect);
     if (this.lake && (this.state === 'day' || this.state === 'count') && Math.abs(base - this.baseFov) > 0.03) { this.lake.reshape(base); this.stage.views.clear(); }
     this.baseFov = base;
-    if (this.titleLake && Math.abs((this.titleLake.aspect || 0) - this.aspect) > 0.02) { this.titleLake.build(this.aspect, base); this.stage.views.clear(); }
-    if (this.titleLake) this.titlePitch = this.aimTitle(r, base);
+    if (this.titleLake) {
+      const T = this.titleLake, foot = this.titleFoot(r, base), tallest = Math.max(1.2, (foot - (T.tall ? 84 : Math.min(46, r.height * 0.06))) / (r.width / 2 / Math.tan(base / 2)) * T.foot);
+      if (Math.abs((T.aspect || 0) - this.aspect) > 0.02 || Math.abs(T.tallest / tallest - 1) > 0.03) { T.build(this.aspect, base, tallest); this.stage.views.clear(); }
+      this.titlePitch = this.aimTitle(r, base);
+    }
     this.stage.layout(this.aspect, this.lake);
     this.dirty = false;
   }
-  /** tilt the title until the letters' feet stand just above the words on the screen */
+  /** where on the screen the letters of the title should stand: just above the words */
+  titleFoot(r, hfov) {
+    const line = $('.title .line'), top = line ? line.getBoundingClientRect().top - r.top : r.height * 0.7, f = r.width / 2 / Math.tan(hfov / 2), TL = this.titleLake;
+    const below = TL.tall ? f * EYE[1] * (1 / TL.person.at.d - 1 / TL.foot) + 6 : 0;     // upright, the photographer stands in front of the letters
+    return Math.min(top - 16 - below, r.height * 0.80);
+  }
+  /** and how far to tilt so that they do */
   aimTitle(r, hfov) {
-    const line = $('.title .line'), top = line ? line.getBoundingClientRect().top - r.top : r.height * 0.7;
-    const f = r.width / 2 / Math.tan(hfov / 2), TL = this.titleLake;
-    const below = TL.tall ? f * EYE[1] * (1 / 5.4 - 1 / TL.foot) + 6 : 0;     // upright, the photographer stands in front of the letters
-    const foot = Math.min(top - 16 - below, r.height * 0.80);
-    return clamp(Math.atan((foot - r.height / 2) / f) - Math.atan(EYE[1] / TL.foot), -0.30, 0.05);
+    const f = r.width / 2 / Math.tan(hfov / 2);
+    return clamp(Math.atan((this.titleFoot(r, hfov) - r.height / 2) / f) - Math.atan(EYE[1] / this.titleLake.foot), -0.32, 0.05);
   }
   body(play) { this.hud.mode(play, this.look.touch); this.layout(); }
 
@@ -164,7 +173,7 @@ export class Game {
     this.screens.title(); this.layout(); this.pitch0 = this.titlePitch;
     this.open(800);
   }
-  refreshTitle() { if (this.state === 'title') { this.titleLake.build(this.aspect, this.baseFov); this.stage.views.clear(); this.screens.title(); this.dirty = true; } }
+  refreshTitle() { if (this.state === 'title') { this.titleLake.aspect = 0; this.screens.title(); this.dirty = true; } }
 
   openPhoto() {
     const p = decode(location.hash);
@@ -319,7 +328,7 @@ export class Game {
     this.lens.dim = 0;
     if (this.sound.sfxOn && this.look.touch) navigator.vibrate?.(14);
     const asked = meets(W.request, L.inView(), L.preview(), L);
-    if (asked) W.answer();
+    if (asked) { W.answer(); save.letters = (save.letters || 0) + 1; if (save.letters >= 10) this.unlock('roll'); }
     const spin = L.spin, pic = this.capture(spin * (this.lastDy < 0 ? 1 : -1));
     const shot = L.photograph(), res = shot.result, list = shot.things, before = L.total - res.total;
     const photo = makePhoto(pic, shot, { day: W.day, weather: L.weather, theme: this.skyName, light: clamp(this.skyT), fov: L.fov });
@@ -329,7 +338,7 @@ export class Game {
     await this.sleep(110);
     const at = (t) => { const h = this.stage.heart(t), p = h ? this.R.project(...h) : [0, 0]; return [p[0] * 0.5 + 0.5, 0.5 - p[1] * 0.5]; };
     let pts = 0, mult = 1;
-    const mark = Number.isFinite(W.target) ? (W.target - before) / Math.max(1, L.films - L.shot + 1) : 400, show = () => H.read(pts, mult, pts * mult, mark);
+    const mark = Number.isFinite(W.target) ? (W.target - before) / (W.roll ? W.share : Math.max(1, L.films - L.shot + 1)) : 400, show = () => H.read(pts, mult, pts * mult, mark);
     show();
     for (const a of res.nodes) {
       if (a.eaten) continue;
@@ -378,6 +387,7 @@ export class Game {
     H.sum(res.total, size > 0.5); S.total(size); this.shake = 0.4 + size;
     H.target(L.total, W.target);
     if (res.total > (save.bestPhoto || 0)) { save.bestPhoto = res.total; keep(); }
+    if (res.total >= 10000) this.unlock('pinhole');
     W.stats.best = Math.max(W.stats.best, res.total);
     if (asked) { H.noteDone(W.request.pay); [0, 1, 2].forEach((i) => setTimeout(() => S.bonus(i), 120 + i * 90)); }
     await this.sleep(asked ? 900 : 560);
@@ -433,7 +443,7 @@ export class Game {
     W.stats.score += L.total;
     if (this.mode === 'daily') { this.finishDaily(); return; }
     save.bestDay = Math.max(save.bestDay, W.day);
-    if (W.day >= 3 && !save.unlocked.instant) save.unlocked.instant = true;
+    if (W.day >= 3) this.unlock('instant');
     keep();
     const won = W.day === DAYS;
     const pay = W.endDay();
@@ -448,7 +458,7 @@ export class Game {
     off();
     if (k !== this.token) return;
     this.look.unlock();
-    if (won) { save.wins++; save.unlocked.slr = true; keep(); this.finish(true); return; }
+    if (won) { save.wins++; this.unlock('slr'); keep(); this.finish(true); return; }
     this.toDark();
   }
 
@@ -466,6 +476,9 @@ export class Game {
     this.look.unlock(); this.finish(false, W.target - L.total);
   }
 
+  /** a camera for the shelf; the end of the week tells about it */
+  unlock(id) { if (save.unlocked[id]) return; save.unlocked[id] = true; keep(); (this.gifts ||= []).push(id); }
+
   finish(win, short = 0) {
     const W = this.week, record = W.stats.score > save.best;
     dropWeek();
@@ -473,15 +486,12 @@ export class Game {
     keep();
     this.state = 'end'; this.lake = null; this.stage.clear(); this.body(false);
     this.sound.bed('rain', 0); this.sound.bed('gale', 0);
-    this.screens.end({ win, week: W, photos: this.photos, record: record && save.runs > 1, short });
+    this.screens.end({ win, week: W, photos: this.photos, record: record && save.runs > 1, short, gifts: this.gifts || [] });
+    this.gifts = [];
   }
 
   /* the daily lake: the same for everyone ------------------------------------------------- */
-  dailyConfig(n) {
-    const r = new Rng('lake-' + n), pool = r.shuffle(SPECIALS.filter((k) => !['ufo', 'copier', 'vending'].includes(k)));
-    const gears = r.shuffle(Object.keys(GEAR).filter((g) => !['heart', 'roll', 'watch', 'tidy', 'album', 'fish'].includes(g)));
-    return { kinds: pool.slice(0, 6).map((k) => [k, r.pick(COLORS)]), gear: gears.slice(0, 2), weather: r.chance(0.45) ? r.pick(['fog', 'upside', 'blink', 'wind', 'meteor', 'eyes', 'rain', 'eclipse']) : 'clear', theme: THEME_NAMES[r.int(6)] };
-  }
+  dailyConfig(n) { return dailyLake(n); }
   async startDaily(practice) {
     const k = this.go(), n = today(), cfg = this.dailyConfig(n);
     this.look.lock();
@@ -654,7 +664,7 @@ export class Game {
     const list = L.inView(), res = L.preview();
     this.live = { list, links: res.links };
     this.hear(list, L, dy / Math.max(dt, 0.001));
-    const mark = Number.isFinite(W.target) ? Math.max(1, (W.target - L.total) / Math.max(1, L.films - L.shot)) : 420;
+    const mark = Number.isFinite(W.target) ? Math.max(1, (W.target - L.total) / W.share) : 420;
     H.read(res.pts, res.mult, res.total, mark);
     H.sun(L.left, L.secs, L.sunSpeed);
     H.target(L.total, W.target);
@@ -706,8 +716,15 @@ export class Game {
     this.avg = this.avg === undefined ? dt : this.avg * 0.94 + dt * 0.06;
     this.slow = dt > 0.05 ? (this.slow || 0) + 1 : 0;
     this.avgN = (this.avgN || 0) + 1;
-    const drop = (k) => { this.R.quality = Math.max(0.36, this.R.quality * k); this.avgN = 0; this.avg = undefined; this.slow = 0; this.dirty = true; };
-    if (this.R.quality <= 0.36) return;
-    if (this.slow >= 5) drop(0.62); else if (this.avgN > 45 && this.avg > 0.0225) drop(0.84);
+    const R = this.R, set = (q) => { R.quality = Math.max(0.36, q); this.avgN = 0; this.slow = 0; this.avg = undefined; this.dirty = true; }, was = this.before;
+    if (was) {
+      // a step down is on trial: keep it if it helped. If even far fewer pixels don't help, something else sets the
+      // pace (a phone saving power, a 30 Hz screen), so give the picture back
+      if (this.avgN < 40 && this.slow < 8) return;
+      if (this.avg < was.avg * 0.88) this.before = null; else if (R.quality > Math.max(0.36, was.q * 0.45)) { set(R.quality * 0.72); return; } else { this.pace = was.avg * 1.3; this.before = null; set(was.q); return; }
+    }
+    if (R.quality <= 0.36) return;
+    const limit = Math.max(0.0225, this.pace || 0), bad = this.slow >= 5 && dt > limit;
+    if (bad || (this.avgN > 45 && this.avg > limit)) { this.before = { q: R.quality, avg: this.avg }; set(R.quality * (bad ? 0.62 : 0.84)); }
   }
 }

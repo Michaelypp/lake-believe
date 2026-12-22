@@ -2,9 +2,10 @@
 import { el, $, fill, restart } from './dom.js';
 import { GEAR_ICON, WEATHER_ICON, UI_ICON } from './icons.js';
 import { T, lang, num, thingName, kindName, kindRule, gearName, gearRule } from './i18n.js';
-import { KINDS, GEAR, GEAR_SLOTS, CAMERAS } from '../core/kinds.js';
+import { KINDS, GEAR, GEAR_SLOTS, CAMERAS, WEATHER } from '../core/kinds.js';
 import { DAYS } from '../core/week.js';
 import { save, keep, wipe, today, loadWeek } from '../save.js';
+import { holiday } from '../core/daily.js';
 import { drawAlbum, saveCanvas, save as saveFile, copy, squares, encode } from '../album.js';
 import { shoot, filmType } from '../film.js';
 import { noteArt } from './hud.js';
@@ -30,7 +31,7 @@ export class Screens {
       el('div.row',
         old ? el('button.btn.main', { onclick: () => g.resumeWeek() }, u.resumeWeek(old.week.day + 1 <= DAYS ? t.days[old.week.day + 1] : t.dayN(old.week.day + 1))) : el('button.btn.main', { onclick: () => g.startWeek() }, u.start),
         old && el('button.btn', { onclick: () => g.startWeek() }, u.week),
-        el('button.btn', { onclick: () => this.daily() }, `${u.daily} ${today()}`),
+        el('button.btn', { onclick: () => this.daily() }, `${u.daily} ${today()}`, holiday(today()) && el('span.fest', { text: t.holidays[holiday(today())][0] })),
         el('button.btn', { onclick: () => g.startStroll() }, u.stroll)),
       g.look.touch && 'DeviceOrientationEvent' in window && window.isSecureContext && el('button.cam.stand', { 'aria-pressed': String(!!g.look.gyro), onclick: async (e) => { const b = e.currentTarget, on = !g.look.gyro; const ok = await g.setGyro(on); b.setAttribute('aria-pressed', String(!!g.look.gyro)); this.hud.toast(on ? (ok ? u.standOn : u.standNo) : u.lookTouch); } }, icon(UI_ICON.turn), u.stand),
       el('p.credit', { text: u.credit }));
@@ -41,7 +42,7 @@ export class Screens {
   /* the card before a day ------------------------------------------------------ */
   dawn(week, onGo, mail) {
     const t = T(), d = week.day, w = week.weather(), W = t.weather[w];
-    const line = d <= DAYS ? t.diary[d] : t.diaryMore[(d - DAYS - 1) % t.diaryMore.length];
+    const line = d <= DAYS ? [t.diary, t.diary2, t.diary3][(Math.max(1, save.runs) - 1) % 3][d] : t.diaryMore[(d - DAYS - 1) % t.diaryMore.length];
     const s = el('div.screen.dawn', { onclick: () => onGo() },
       el('h2', { text: d <= DAYS ? t.days[d] : t.dayN(d) }),
       el('p.hand', { text: line }),
@@ -146,31 +147,33 @@ export class Screens {
     let close = () => {}, sure = false;
     const pair = (label, key, opts, on) => { const box = el('div.opts'); const paint = () => fill(box, opts.map(([v, name]) => el('button', { 'aria-pressed': String((key === 'lang' ? lang.id : S[key]) === v), onclick: () => { S[key] = v; keep(); on?.(v); paint(); g.sound.play('wood', { gain: 0.35 }); } }, name))); paint(); return el('div.set', label, box); };
     const onoff = [[true, u.on], [false, u.off]];
+    const fullscreen = () => { const box = el('div.opts'), paint = () => fill(box, onoff.map(([v, name]) => el('button', { 'aria-pressed': String(!!document.fullscreenElement === v), onclick: async () => { try { await (v ? document.documentElement.requestFullscreen({ navigationUI: 'hide' }) : document.exitFullscreen()); } catch { /* not here */ } paint(); } }, name))); paint(); return el('div.set', u.full, box); };
     close = this.sheet(el('div.panel.small', el('header', el('h2', { text: inGame ? u.pause : u.settings }), el('button.x', { html: UI_ICON.close, 'aria-label': u.close, onclick: () => { close(); inGame?.(); } })), el('div.scroll',
       news && el('p.news', { text: news }),
       inGame && el('div', { style: { display: 'flex', gap: '10px', flexWrap: 'wrap', margin: '4px 0 14px' } }, el('button.btn.main', { onclick: () => { close(); inGame(); } }, u.resumeGame), el('button.btn.light', { style: { background: '#e8e5ec' }, onclick: () => { close(); g.toTitle(); } }, u.quit)),
       pair(u.music, 'music', onoff, () => g.applySettings()), pair(u.sound, 'sfx', onoff, () => g.applySettings()),
       el('div.set', u.sens, el('input', { type: 'range', min: 0.4, max: 2.2, step: 0.1, value: S.sens, 'aria-label': u.sens, oninput: (e) => { S.sens = +e.target.value; keep(); } })),
       'DeviceOrientationEvent' in window && matchMedia('(pointer: coarse)').matches && pair(u.gyro, 'gyro', onoff, (v) => g.setGyro(v)),
+      document.fullscreenEnabled && fullscreen(u),
       pair(u.motion, 'calm', onoff),
       pair(u.language, 'lang', [['zh', '中文'], ['en', 'English']], (v) => { lang.id = v; g.applySettings(); close(); if (!inGame) g.refreshTitle(); else inGame(); }),
       !inGame && el('div.set', el('button', { style: { color: '#b3261e', minHeight: '44px' }, onclick: (e) => { if (!sure) { sure = true; e.currentTarget.textContent = u.resetSure; return; } wipe(); close(); g.refreshTitle(); } }, u.reset)))));
   }
 
   /* endings ------------------------------------------------------------------------ */
-  end({ win, week, photos, record, short }) {
+  end({ win, week, photos, record, short, gifts = [] }) {
     const g = this.g, t = T(), u = t.ui, S = week.stats, turns = Math.max(1, Math.round(S.turned / (Math.PI * 2)));
     const stat = u.stats(num(turns), num(S.forgotten), num(photos.length)) + (S.letters ? u.answered(S.letters) : ''), img = el('img.album', { alt: '' }), where = week.day <= DAYS ? t.days[week.day] : t.dayN(week.day);
     const s = el('div.screen.end', el('div.wrap', img, el('div',
       el('h2', { text: win ? u.win : u.lose }), !win && el('p', { text: u.loseSub(num(short)), style: { fontSize: '19px', marginTop: '8px' } }), el('p.hand', { text: win ? u.winNote : u.loseNote }),
-      el('div.points', num(S.score), el('small', { text: `${u.score}, ${u.reached(where)}` }), record && el('span.newrec', { text: u.record })), el('p.stat', { text: stat }),
+      el('div.points', num(S.score), el('small', { text: `${u.score}, ${u.reached(where)}` }), record && el('span.newrec', { text: u.record })), el('p.stat', { text: stat }), gifts.map((id) => el('p.unlock', el('b', { text: u.newCamera(t.cameras[id][0]) }), t.cameras[id][1])),
       el('div.row', el('button.btn.main', { onclick: () => g.startWeek() }, u.again), win && el('button.btn.light', { onclick: () => g.keepGoing() }, u.endless)),
       el('div.row', photos.length && filmType() ? el('button.btn.light', { onclick: (e) => this.film(photos, e.currentTarget) }, icon(UI_ICON.play), u.film) : null, el('button.btn.ghost', { onclick: () => this.saveAlbum() }, u.saveAlbum), el('button.btn.ghost', { onclick: () => this.shareText(week, photos, where) }, u.copyText), photos.length ? el('button.btn.ghost', { onclick: () => this.shareLink([...photos].sort((a, b) => b.total - a.total)[0]) }, u.copyLink) : null, el('button.btn.ghost', { onclick: () => g.toTitle() }, u.quit)))));
     this.hud.screen(s);
     drawAlbum({ photos, score: S.score, head: win ? u.win : `${where}, ${u.lose}`, stats: stat, foot: g.address() }).then((c) => { this.album = c; img.src = c.toDataURL('image/jpeg', 0.9); });
   }
 
-  async saveAlbum() { const u = T().ui; if (!this.album) return; const r = await saveCanvas(this.album, 'while-you-werent-looking.jpg'); this.hud.toast(r === 'no' ? u.cantSave : u.saved); }
+  async saveAlbum() { const u = T().ui; if (!this.album) return; const r = await saveCanvas(this.album, 'lake-believe.jpg'); this.hud.toast(r === 'no' ? u.cantSave : u.saved); }
   async shareLink(p) { const u = T().ui; const ok = await copy(this.g.address(encode(p), true)); this.hud.toast(ok ? u.linkCopied : u.cantSave); }
   async shareText(week, photos, where) {
     const t = T(), top = [...photos].sort((a, b) => b.total - a.total).slice(0, 4);
@@ -199,7 +202,7 @@ export class Screens {
     url = URL.createObjectURL(out.blob);
     this.lastFilm = out;
     film.draw(film.albumAt + 2.2);
-    fill(row, el('button.btn.main', { onclick: async () => { const r = await saveFile(out.blob, `while-you-werent-looking.${out.ext}`); if (r !== 'cancel') this.hud.toast(r === 'no' ? u.cantSaveFilm : u.saved); } }, u.filmSave),
+    fill(row, el('button.btn.main', { onclick: async () => { const r = await saveFile(out.blob, `lake-believe.${out.ext}`); if (r !== 'cancel') this.hud.toast(r === 'no' ? u.cantSaveFilm : u.saved); } }, u.filmSave),
       el('button.btn', { onclick: () => { const v = $('video', stage) || el('video', { src: url, controls: true, playsinline: true, loop: true }); fill(stage, v); v.currentTime = 0; v.play().catch(() => {}); } }, u.filmAgain));
   }
 
@@ -208,7 +211,7 @@ export class Screens {
     const g = this.g, t = T(), u = t.ui, n = today(), had = save.daily[n], cfg = g.dailyConfig(n);
     let close = () => {};
     const w = t.weather[cfg.weather];
-    close = this.sheet(el('div.panel', { style: { width: 'min(620px, 100%)' } }, el('header', el('div', el('h2', { text: u.dailyTitle(n) }), el('p', { text: u.dailySub })), el('button.x', { html: UI_ICON.close, 'aria-label': u.close, onclick: () => close() })), el('div.scroll',
+    close = this.sheet(el('div.panel', { style: { width: 'min(620px, 100%)' } }, el('header', el('div', el('h2', { text: u.dailyTitle(n) }), cfg.id && el('p.festline', el('b', t.holidays[cfg.id][0]), t.holidays[cfg.id][1]), el('p', { text: u.dailySub(Math.round(60 * (WEATHER[cfg.weather].secs || 1))) })), el('button.x', { html: UI_ICON.close, 'aria-label': u.close, onclick: () => close() })), el('div.scroll',
       el('div.grid', { style: { gridTemplateColumns: 'repeat(auto-fill, minmax(92px, 1fr))' } }, cfg.kinds.map(([k, c]) => el('div.item', { title: kindRule(k) }, el('img', { src: g.icon(k, c), alt: '' }), thingName(k, c)))),
       el('div', { style: { display: 'flex', gap: '12px', flexWrap: 'wrap', margin: '16px 0 4px', alignItems: 'center' } }, cfg.gear.map((id) => el('div', { style: { display: 'flex', gap: '10px', alignItems: 'center', flex: '1 1 240px' } }, el('span', { html: GEAR_ICON[id], style: { fontSize: '27px', width: '46px', height: '46px', borderRadius: '50%', background: 'var(--ink)', color: '#fff', display: 'grid', placeItems: 'center', flex: 'none' } }), el('div', el('b', { text: gearName(id), style: { display: 'block' } }), el('small', { text: gearRule(id) })))), cfg.weather !== 'clear' && el('div', { style: { display: 'flex', gap: '10px', alignItems: 'center', flex: '1 1 240px' } }, el('span', { html: WEATHER_ICON[cfg.weather], style: { fontSize: '27px', width: '46px', height: '46px', borderRadius: '50%', background: 'var(--yellow)', display: 'grid', placeItems: 'center', flex: 'none' } }), el('div', el('b', { text: w[0], style: { display: 'block' } }), el('small', { text: w[1] })))),
       had && el('p', { style: { margin: '12px 0 0', fontWeight: 800 } }, `${u.dailyDone}. ${u.yourBest} ${num(had.score)}`),
@@ -222,7 +225,7 @@ export class Screens {
       el('div.row', el('button.btn.main', { onclick: async () => this.hud.toast((await copy(text)) ? u.copied : u.cantSave) }, u.copyText), el('button.btn.light', { onclick: () => this.saveAlbum() }, u.saveAlbum)),
       el('div.row', photos.length && filmType() ? el('button.btn.ghost', { onclick: (e) => this.film(photos, e.currentTarget) }, icon(UI_ICON.play), u.film) : null, el('button.btn.ghost', { onclick: () => g.startDaily(true) }, u.dailyAgain), photos.length ? el('button.btn.ghost', { onclick: () => this.shareLink([...photos].sort((a, b) => b.total - a.total)[0]) }, u.copyLink) : null, el('button.btn.ghost', { onclick: () => g.toTitle() }, u.quit)))));
     this.hud.screen(s);
-    drawAlbum({ photos, score, head: u.dailyTitle(n), stats: t.tagline, foot: g.address() }).then((c) => { this.album = c; img.src = c.toDataURL('image/jpeg', 0.9); });
+    drawAlbum({ photos, score, head: u.dailyTitle(n) + (holiday(n) ? `  ${t.holidays[holiday(n)][0]}` : ''), stats: t.tagline, foot: g.address() }).then((c) => { this.album = c; img.src = c.toDataURL('image/jpeg', 0.9); });
   }
 
   /* just wandering ---------------------------------------------------------------------- */

@@ -24,7 +24,9 @@ export class Week {
     this.postRng = this.rng.fork('post');
     this.camera = camera;
     const cam = CAMERAS[camera];
-    this.baseFilms = cam.films;
+    this.baseFilms = cam.films || 0;
+    this.roll = cam.roll || 0;                                       // frames left on a film that has to last all week
+    this.camX = cam.x || 0;
     this.baseSecs = cam.secs;
     this.grow0 = cam.grow || 3;
     this.day = 0;
@@ -51,7 +53,7 @@ export class Week {
   weather(day = this.day) {
     if (this.plan[day]) return this.plan[day];
     if (day > DAYS && day % 2) {
-      const list = [...WEATHER_BY_DAY[3], ...WEATHER_BY_DAY[5], 'eclipse'];
+      const list = [...WEATHER_BY_DAY[3], ...WEATHER_BY_DAY[5], ...WEATHER_BY_DAY[7]];
       return (this.plan[day] = list[(day * 7 + (typeof this.seed === 'number' ? this.seed : 3)) % list.length]);
     }
     return 'clear';
@@ -62,11 +64,14 @@ export class Week {
   startDay(opts = {}) {
     this.day++;
     this.target = this.targetFor(this.day);
-    const secs = this.baseSecs + (this.gear.has('watch') ? GEAR.watch.secs : 0), films = this.baseFilms + (this.gear.has('roll') ? GEAR.roll.films : 0);
+    const secs = this.baseSecs + (this.gear.has('watch') ? GEAR.watch.secs : 0), films = (this.roll || this.baseFilms) + (this.gear.has('roll') ? GEAR.roll.films : 0);
     this.request = this.day > 1 && !this.noPost ? makeRequest(this, this.postRng) : null;
     this.lake = new Lake(this, { weather: this.weather(), secs, films, guests: this.day > 1 ? 1 : 0, ...opts });
     return this.lake;
   }
+
+  /** how many frames today can still spare: all of them, or a fair share of the week's film */
+  get share() { const L = this.lake, n = Math.max(1, L.films - L.shot); return this.roll ? Math.max(1, Math.min(n, Math.ceil(n / Math.max(1, DAYS + 1 - this.day)))) : n; }
 
   /** a letter was answered */
   answer() { this.request.done = true; this.thanks = (this.thanks || 0) + this.request.pay; this.stats.letters = (this.stats.letters || 0) + 1; }
@@ -76,7 +81,8 @@ export class Week {
 
   /** the day's light, counted when the target is met */
   endDay() {
-    const L = this.lake, frames = Math.max(0, L.films - L.shot);
+    const L = this.lake, spare = Math.max(0, L.films - L.shot), frames = this.roll ? 0 : spare;
+    if (this.roll) this.roll = spare + (this.day >= DAYS ? 3 : 0);     // after Sunday somebody leaves three more on the doorstep each night
     const pay = { base: INCOME.base, secs: Math.floor(L.left / INCOME.every), frames: frames * INCOME.film, extra: this.bonusLight || 0, thanks: this.thanks || 0 };
     this.bonusLight = 0; this.thanks = 0;
     pay.total = pay.base + pay.secs + pay.frames + pay.extra + pay.thanks;
@@ -151,14 +157,14 @@ export class Week {
   toJSON() {
     return {
       v: 1, seed: this.seed, camera: this.camera, day: this.day, light: this.light, photos: this.photos, nextId: this.nextId, forgetPrice: this.forgetPrice, gear: [...this.gear],
-      deck: this.deck.map((c) => [c.id, c.kind, c.color, c.memo, c.shots]), plan: this.plan, stats: this.stats, lastRequest: this.lastRequest, dice: [this.rng.s, this.shopRng.s, this.postRng.s],
+      deck: this.deck.map((c) => [c.id, c.kind, c.color, c.memo, c.shots]), plan: this.plan, stats: this.stats, lastRequest: this.lastRequest, roll: this.roll, dice: [this.rng.s, this.shopRng.s, this.postRng.s],
       shop: { rerolls: this.shop.rerolls, printed: this.shop.printed, offers: this.shop.offers.map(({ card, ...o }) => o) },
     };
   }
   static fromJSON(d) {
     if (!d || d.v !== 1 || !CAMERAS[d.camera] || !d.deck?.every((c) => KINDS[c[1]]) || !d.gear?.every((g) => GEAR[g])) return null;
     const w = new Week({ seed: d.seed, camera: d.camera });
-    for (const k of ['day', 'light', 'photos', 'nextId', 'forgetPrice', 'plan', 'stats', 'lastRequest']) w[k] = d[k];
+    for (const k of ['day', 'light', 'photos', 'nextId', 'forgetPrice', 'plan', 'stats', 'lastRequest', 'roll']) if (d[k] !== undefined) w[k] = d[k];
     w.gear = new Set(d.gear);
     w.deck = d.deck.map(([id, kind, color, memo, shots]) => ({ id, kind, color, memo, shots }));
     [w.rng.s, w.shopRng.s, w.postRng.s] = d.dice;

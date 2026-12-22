@@ -102,6 +102,8 @@ export const CAMERAS = {
   simple: { films: 4, secs: 60 },
   instant: { films: 3, secs: 60, grow: 7 },
   slr: { films: 5, secs: 48, gear: 'filter' },
+  roll: { roll: 24, secs: 60 },                       // one film for the whole week
+  pinhole: { films: 2, secs: 70, x: 2.2 },
 };
 
 // special weather, on the calendar from the start of the week. ease = how much the day's target is lowered,
@@ -117,5 +119,6 @@ export const WEATHER = {
   meteor: { every: 3.4, ease: 0.92 },
   eyes: { add: ['eye', 'eye', 'eye'], ease: 0.82 },
   eclipse: { add: ['shadow', 'shadow'], dark: true, ease: 0.8 },
+  slip: { slip: 4, ease: 0.82 },                                                         // the last rule breaks: things change even while you look
 };
-export const WEATHER_BY_DAY = { 3: ['fog', 'upside', 'blink', 'solstice'], 5: ['rain', 'wind', 'meteor', 'eyes'], 7: ['eclipse'] };
+export const WEATHER_BY_DAY = { 3: ['fog', 'upside', 'blink', 'solstice'], 5: ['rain', 'wind', 'meteor', 'eyes'], 7: ['eclipse', 'slip'] };

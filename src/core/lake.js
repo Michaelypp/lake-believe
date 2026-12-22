@@ -209,6 +209,17 @@ export class Lake {
         if (t.stare > k.secs) { (this.hole ||= new Set()).add(i); this.forget(t, 'shy'); }
       }
     }
+    if (dt && this.W.slip) {
+      for (const t of [...this.slots]) {
+        if (!t || !t.visible || t.kind === 'cat' || this.keeps(t)) continue;
+        t.limit ??= this.W.slip * this.rng.range(0.8, 1.35);
+        if (t.seen < t.limit) continue;
+        const i = t.slot;
+        this.forget(t, 'slip');
+        const n = this.draw(i);
+        if (n) this.events.push({ type: 'become', t: n });
+      }
+    }
     if (near && nd < half * 0.22) { this.focusT = this.focus === near ? this.focusT + dt : 0; this.focus = near; if (this.focusT > 0.25) this.pinned = near; }
     // weather
     if (dt && this.weather === 'blink') {
@@ -270,7 +281,7 @@ export class Lake {
   context() {
     return {
       gear: this.run.gear, grow: this.grow, sunk: 1 - this.left / this.secs, left: this.left, filmsLeft: this.films - this.shot, shot: this.shot, waited: this.waited,
-      still: this.still, spin: this.spin, deckSize: this.run.deck.length, photos: this.run.photos || 0, colorless: !!this.W.colorless,
+      still: this.still, spin: this.spin, deckSize: this.run.deck.length, photos: this.run.photos || 0, colorless: !!this.W.colorless, camX: this.run.camX,
     };
   }
 

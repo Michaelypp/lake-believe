@@ -3,7 +3,7 @@ import fs from 'fs';
 import { Week, DAYS, TARGETS } from '../../src/core/week.js';
 import { Rng } from '../../src/core/rng.js';
 import { playDay, shopper } from './bots.mjs';
-const N = +(process.argv[2] || 200), free = process.argv.includes('--free');
+const N = +(process.argv[2] || 200), free = process.argv.includes('--free'), camera = (process.argv.find((a) => a.startsWith('--camera=')) || '--camera=simple').slice(9);
 let power = {};
 try { power = JSON.parse(fs.readFileSync(new URL('./power.json', import.meta.url))); } catch { /* first run */ }
 const pct = (a, p) => [...a].sort((x, y) => x - y)[Math.min(a.length - 1, Math.floor(a.length * p))] ?? 0;
@@ -11,7 +11,7 @@ for (const skill of ['novice', 'decent', 'expert']) {
   const reach = new Array(DAYS + 2).fill(0), totals = Array.from({ length: DAYS + 1 }, () => []), light = Array.from({ length: DAYS + 1 }, () => []), left = Array.from({ length: DAYS + 1 }, () => []);
   let wins = 0, gear = 0, deck = 0, end = 0, letters = 0, days = 0;
   for (let i = 0; i < N; i++) {
-    const w = new Week({ seed: 5000 + i * 31 }), rng = new Rng(i * 77 + 1);
+    const w = new Week({ seed: 5000 + i * 31, camera }), rng = new Rng(i * 77 + 1);
     let alive = true;
     for (let d = 1; d <= DAYS && alive; d++) {
       const L = w.startDay();

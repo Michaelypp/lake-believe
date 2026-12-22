@@ -1,0 +1,23 @@
+{
+ "name": "湖里湖涂 / Lake Believe",
+ "short_name": "湖里湖涂",
+ "description": "Everything you look away from turns into something else.",
+ "start_url": "./",
+ "scope": "./",
+ "display": "fullscreen",
+ "background_color": "#17131f",
+ "theme_color": "#17131f",
+ "icons": [
+  {
+   "src": "assets/icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any maskable"
+  },
+  {
+   "src": "assets/icon-180.png",
+   "sizes": "180x180",
+   "type": "image/png"
+  }
+ ]
+}

@@ -1,5 +1,5 @@
 // Every word in the game, in Chinese and English. Numbers come from core/kinds.js so text and rules can't drift apart.
-import { KINDS as K, GEAR as G, GROW } from '../core/kinds.js';
+import { KINDS as K, GEAR as G, CAMERAS as C, GROW } from '../core/kinds.js';
 
 export const lang = { id: 'zh' };
 export const pick = () => {
@@ -10,7 +10,7 @@ export const pick = () => {
 const pc = (x) => Math.round(Math.abs(x - 1) * 100);
 
 const zh = {
-  title: '转头就忘',
+  title: '湖里湖涂',
   tagline: '凡是你看不见的，都会变成别的东西。',
   colors: { red: '红', yellow: '黄', blue: '蓝', white: '白', black: '黑', kind: '同款', web: '蜘蛛丝', gray: '黑白' },
   kinds: {
@@ -95,10 +95,14 @@ const zh = {
     meteor: ['流星雨', '被星星砸中的东西，会变成别的。'],
     eyes: ['被盯着', '湖里混进了三只眼睛。看着它，太阳就落得飞快。'],
     eclipse: ['日食', '只有画面中间看得见颜色。湖里还混进了两个影子。'],
+    slip: ['记不住了', '今天，就算你一直看着，它们也会变。'],
   },
+  holidays: { solstice: ['冬至', '一年里最短的一天，手要快。'], christmas: ['圣诞', '湖上下过一场雪。'], eve: ['跨年夜', '太阳一下山，就是明年。'], newyear: ['元旦', '今年的第一片湖。'], spring: ['春节', '红色的东西多了起来。'], valentine: ['情人节', '它们都是成双来的。'], fools: ['愚人节', '今天别信任何东西，包括重力。'], midautumn: ['中秋', '月亮全都来了。'], halloween: ['万圣夜', '有东西一直在看你。'] },
   days: ['', '周一', '周二', '周三', '周四', '周五', '周六', '周日'],
   dayN: (n) => `第 ${n} 天`,
   diary: ['', '湖上什么都有，只是什么都留不住。', '昨天那把椅子，今天大概是一头鲸鱼了。', '你发现，被拍过的东西会记得久一点。', '转头之前，先想好舍不舍得。', '有些东西只在你看着的时候存在。也许你也是。', '相册越来越厚，湖越来越轻。', '最后一天。太阳看起来不太对劲。'],
+  diary2: ['', '又是周一。昨晚你把相机放在枕头边上睡的。', '昨天的照片还在。昨天的湖不在了。', '你试着倒着走路，想骗过它。没用。', '有一头大象认出了你。它谁都认得。', '你闭着眼睛站了一会儿，听见很多东西在换位置。', '相册比你先记起上周的事。', '太阳起得很晚，像是不太想来。'],
+  diary3: ['', '他们说湖上什么都没有。你带了相机。', '有人问你在拍什么。你说，刚才那个。', '一把椅子要站多久，才算是在等人？', '你开始给每样东西起名字。转头就忘了。', '如果没有人看着，湖还是蓝的吗？', '你寄出去的照片，有人贴在了冰箱上。', '今天别太难过。照片拍得下来的，都不算没了。'],
   diaryMore: ['湖没有说你可以走。', '又一周。有些椅子开始认得你了。', '你已经不太确定，是谁在看谁。'],
   ui: {
     start: '开始这一周', again: '再来一周', resume: '接着这一周', daily: '今日的湖', stroll: '随便逛逛', book: '图鉴', settings: '设置', back: '返回', close: '关上', next: '去睡觉', tomorrow: '明天',
@@ -111,20 +115,20 @@ const zh = {
     lose: '太阳下山了', loseSub: (n) => `今天的照片还差 ${n} 分。`, loseNote: '没关系。反正湖也不记得。', win: '你记住了这一周', winNote: '照片从不转头。', endless: '继续住在湖上',
     stats: (a, b, c) => `转了 ${a} 圈，忘掉 ${b} 样东西，留下 ${c} 张照片。`, answered: (n) => `回了 ${n} 封信。`, best: '最好的一张', score: '这一周的总分', record: '新纪录', bestEver: (n) => `最高 ${n}`, reached: (d) => `到了${d}`,
     saveAlbum: '保存相册', savePhoto: '保存照片', copyText: '复制战绩', copied: '已复制', copyLink: '复制链接', linkCopied: '链接已复制', share: '分享', saved: '已保存', cantSave: '这里存不了图片，长按或右键图片保存。',
-    dailyTitle: (n) => `今日的湖 第 ${n} 天`, dailySub: '所有人今天面对同一片湖。60 秒，5 张胶片，一次机会。', dailyGo: '开始', dailyDone: '今天已经拍过了', dailyAgain: '再练一次（不计分）', dailyNext: '下一片湖', yourBest: '你的成绩',
+    dailyTitle: (n) => `今日的湖 第 ${n} 天`, dailySub: (s) => `所有人今天面对同一片湖。${s} 秒，5 张胶片，一次机会。`, dailyGo: '开始', dailyDone: '今天已经拍过了', dailyAgain: '再练一次（不计分）', dailyNext: '下一片湖', yourBest: '你的成绩',
     strollSub: '没有太阳下山，也没有分数。', time: '时间', weather: '天气', photo: '拍照',
     lookHint: '移动鼠标转头，点击按快门', lookTouch: '拖动画面转头，按圆钮拍照', dragHint: '拖动转头，空格按快门', pause: '停一下', resumeGame: '接着看', quit: '回到标题', clickToLook: '点一下画面，接着看',
-    music: '音乐', sound: '音效', language: '语言', sens: '转头速度', gyro: '用手机转身来转头', motion: '减少晃动', reset: '清空存档', resetSure: '真的清空？再点一次', on: '开', off: '关',
+    music: '音乐', sound: '音效', language: '语言', sens: '转头速度', gyro: '用手机转身来转头', motion: '减少晃动', full: '全屏', reset: '清空存档', resetSure: '真的清空？再点一次', on: '开', off: '关',
     things: '东西', lenses: '镜头和配件', unseen: '还没见过', camera: '相机', locked: '还没解锁',
-    credit: 'Michael Pu Yang 的游戏', viewTitle: '有人给你看一张照片', viewSub: (n) => `这张 ${n} 分。你也来拍一张？`, viewGo: '去湖上',
+    credit: 'Michaelyp 的游戏', viewTitle: '有人给你看一张照片', viewSub: (n) => `这张 ${n} 分。你也来拍一张？`, viewGo: '去湖上',
     letter: '有人来信', letterDone: '谢谢你', letterPay: '回信里夹着的', week: '新的一周', resumeWeek: (d) => `接着这一周，${d}`,
     absentTitle: '你刚才没看着这里。', absentDay: (n) => `你走开了 ${n} 秒。湖上的东西全变了，太阳也往下走了一截。`, absentTabs: ['趁你没看…', '它们在动', '别回头'], absentBack: '变了', stand: '站起来，用身体转头', standOn: '转身吧，湖就在你周围', standNo: '这台设备感觉不到转身',
     film: '做成视频', filmMaking: '正在冲洗这一周…', filmSave: '保存视频', filmNo: '这个浏览器录不了视频。', cantSaveFilm: '这里存不了视频。先点“再放一遍”，再在视频上右键或长按保存。', filmAgain: '再放一遍',
-    newKind: '第一次见到', newRecord: '最高分', skip: '跳过', linkRule: '同色、同款的东西会连线。每条线，倍率 +1。',
+    newKind: '第一次见到', newRecord: '最高分', newCamera: (n) => `新相机：${n}`, skip: '跳过', linkRule: '同色、同款的东西会连线。每条线，倍率 +1。',
   },
-  cameras: { simple: ['傻瓜相机', '4 张胶片，60 秒。什么都不挑。', ''], instant: ['拍立得', '只有 3 张胶片，但被拍过的东西每次 +7 分。', '撑到周四解锁'], slr: ['单反', '5 张胶片，白天只有 48 秒，自带一片滤镜。', '过完一整周解锁'] },
+  cameras: { simple: ['傻瓜相机', '4 张胶片，60 秒。什么都不挑。', ''], instant: ['拍立得', '只有 3 张胶片，但被拍过的东西每次 +7 分。', '撑到周四解锁'], slr: ['单反', '5 张胶片，白天只有 48 秒，自带一片滤镜。', '过完一整周解锁'], roll: ['一次性相机', `一卷 ${C.roll.roll} 张，要用一整周。每天拍几张随你。`, '回够 10 封信解锁'], pinhole: ['针孔相机', `只有 ${C.pinhole.films} 张胶片，但白天有 ${C.pinhole.secs} 秒，总分 ×${C.pinhole.x}。`, '拍出一张 10,000 分的照片解锁'] },
   why: {
-    infinity: '无限镜', flamingo: '火烈鸟', signal: '绿灯', cake: '蛋糕', tele: '长焦', still: '倒影', golden: '黄金时刻', last: '最后一张', crowd: '大合影', shadow: '影子', first: '第一眼', long: '长曝光', shaky: '手抖', tripod: '三脚架', sym: '对称', four: '四色', album: '旧相册', tidy: '断舍离', hoard: '囤积癖', both: '同时按下',
+    infinity: '无限镜', flamingo: '火烈鸟', signal: '绿灯', cake: '蛋糕', tele: '长焦', still: '倒影', golden: '黄金时刻', last: '最后一张', crowd: '大合影', shadow: '影子', first: '第一眼', long: '长曝光', shaky: '手抖', tripod: '三脚架', sym: '对称', four: '四色', album: '旧相册', tidy: '断舍离', hoard: '囤积癖', both: '同时按下', pinhole: '针孔',
   },
   tut: {
     look: '看着它。', away: '现在，转过头去。', back: '再转回来。', wow: '它变了。', rule: '凡是你看不见的，都会变成别的东西。', link: '同色、同款的东西会连线。', link2: '线越多，照片越值钱。按下快门。', keep: '盯住想要的，把不要的甩出画面。', go: '太阳下山前，拍够分数。',
@@ -152,7 +156,7 @@ const zh = {
 };
 
 const en = {
-  title: 'While You Weren’t Looking',
+  title: 'Lake Believe',
   tagline: 'Everything you look away from turns into something else.',
   colors: { red: 'red', yellow: 'yellow', blue: 'blue', white: 'white', black: 'black', kind: 'same kind', web: 'spider silk', gray: 'black and white' },
   kinds: {
@@ -237,10 +241,14 @@ const en = {
     meteor: ['Falling stars', 'Whatever a star hits turns into something else.'],
     eyes: ['Being watched', 'Three eyes got into the lake. Look at one and the sun drops fast.'],
     eclipse: ['Eclipse', 'You only see colour in the middle. Two shadows got into the lake.'],
+    slip: ['Slipping', 'Today they change even while you look at them.'],
   },
+  holidays: { solstice: ['Shortest day', 'The shortest day of the year. Be quick.'], christmas: ['Christmas', 'It snowed on the lake.'], eve: ['New Year’s Eve', 'When this sun goes down, it’s next year.'], newyear: ['New Year’s Day', 'The first lake of the year.'], spring: ['Lunar New Year', 'There is a lot more red than usual.'], valentine: ['Valentine’s Day', 'They all came in pairs.'], fools: ['April Fools’', 'Don’t trust anything today, gravity included.'], midautumn: ['Mid-Autumn', 'All the moons came.'], halloween: ['Halloween', 'Something keeps looking at you.'] },
   days: ['', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
   dayN: (n) => `Day ${n}`,
   diary: ['', 'The lake has everything. It just can’t keep any of it.', 'Yesterday’s chair is probably a whale by now.', 'Things you photograph seem to last a little longer.', 'Before you turn your head, be sure you can live without it.', 'Some things only exist while you look at them. Maybe you too.', 'The album gets thicker. The lake gets lighter.', 'The last day. Something is wrong with the sun.'],
+  diary2: ['', 'Monday again. You slept with the camera next to your pillow.', 'Yesterday’s photos are still here. Yesterday’s lake is not.', 'You tried walking backwards to trick it. No use.', 'An elephant recognised you. It recognises everyone.', 'You stood with your eyes shut and heard a lot of things swap places.', 'The album remembers last week before you do.', 'The sun got up late, as if it would rather not.'],
+  diary3: ['', 'They say there is nothing out on the lake. You brought a camera.', 'Someone asked what you were photographing. You said: that, a moment ago.', 'How long does a chair have to stand there before it is waiting?', 'You started naming things. Then you turned round.', 'If nobody is looking, is the lake still blue?', 'Somebody put one of your photos on their fridge.', 'Don’t be too sad today. What you photographed isn’t gone.'],
   diaryMore: ['The lake never said you could leave.', 'Another week. Some of the chairs know you now.', 'You’re no longer sure who is watching whom.'],
   ui: {
     start: 'Start the week', again: 'Another week', resume: 'Back to this week', daily: 'Today’s lake', stroll: 'Just wander', book: 'Field guide', settings: 'Settings', back: 'Back', close: 'Close', next: 'Go to sleep', tomorrow: 'Tomorrow',
@@ -253,20 +261,20 @@ const en = {
     lose: 'The sun went down', loseSub: (n) => `Today’s photos were ${n} short.`, loseNote: 'It’s all right. The lake won’t remember either.', win: 'You remembered the week', winNote: 'Photographs never look away.', endless: 'Stay on the lake',
     stats: (a, b, c) => `You turned around ${a} times, forgot ${b} things and kept ${c} photos.`, answered: (n) => ` You answered ${n} letter${n > 1 ? 's' : ''}.`, best: 'Best photo', score: 'Week total', record: 'New record', bestEver: (n) => `best ${n}`, reached: (d) => `reached ${d}`,
     saveAlbum: 'Save album', savePhoto: 'Save photo', copyText: 'Copy result', copied: 'Copied', copyLink: 'Copy link', linkCopied: 'Link copied', share: 'Share', saved: 'Saved', cantSave: 'Saving isn’t possible here. Long-press or right-click the picture instead.',
-    dailyTitle: (n) => `Today’s lake, no. ${n}`, dailySub: 'Everyone gets the same lake today. 60 seconds, 5 frames, one try.', dailyGo: 'Begin', dailyDone: 'You’ve had today’s go', dailyAgain: 'Practise (doesn’t count)', dailyNext: 'Next lake in', yourBest: 'Your score',
+    dailyTitle: (n) => `Today’s lake, no. ${n}`, dailySub: (s) => `Everyone gets the same lake today. ${s} seconds, 5 frames, one try.`, dailyGo: 'Begin', dailyDone: 'You’ve had today’s go', dailyAgain: 'Practise (doesn’t count)', dailyNext: 'Next lake in', yourBest: 'Your score',
     strollSub: 'No sunset. No score.', time: 'Time', weather: 'Weather', photo: 'Photo',
     lookHint: 'Move the mouse to look, click to shoot', lookTouch: 'Drag to look around, tap the button to shoot', dragHint: 'Drag to look, Space to shoot', pause: 'Paused', resumeGame: 'Keep looking', quit: 'Back to title', clickToLook: 'Click the picture to keep looking',
-    music: 'Music', sound: 'Sound', language: 'Language', sens: 'Turning speed', gyro: 'Turn yourself to look around', motion: 'Less motion', reset: 'Erase save', resetSure: 'Really? Tap again', on: 'On', off: 'Off',
+    music: 'Music', sound: 'Sound', language: 'Language', sens: 'Turning speed', gyro: 'Turn yourself to look around', motion: 'Less motion', full: 'Full screen', reset: 'Erase save', resetSure: 'Really? Tap again', on: 'On', off: 'Off',
     things: 'Things', lenses: 'Lenses and gear', unseen: 'Not seen yet', camera: 'Camera', locked: 'Locked',
-    credit: 'A game by Michael Pu Yang', viewTitle: 'Someone wants to show you a photo', viewSub: (n) => `It’s worth ${n}. Can you beat it?`, viewGo: 'Go to the lake',
+    credit: 'A game by Michaelyp', viewTitle: 'Someone wants to show you a photo', viewSub: (n) => `It’s worth ${n}. Can you beat it?`, viewGo: 'Go to the lake',
     letter: 'A letter came', letterDone: 'Thank you', letterPay: 'Tucked into the reply', week: 'New week', resumeWeek: (d) => `Back to ${d}`,
     absentTitle: 'You were looking at something else just now.', absentDay: (n) => `You were gone for ${n} seconds. Everything on the lake has changed, and the sun has moved on.`, absentTabs: ['While you’re not looking…', 'Something moved', 'Don’t turn around'], absentBack: 'It changed', stand: 'Stand up and turn with your body', standOn: 'Turn around. The lake is all around you.', standNo: 'This device can’t feel you turning',
     film: 'Make a video', filmMaking: 'Developing your week…', filmSave: 'Save video', filmNo: 'This browser can’t record video.', cantSaveFilm: 'Saving isn’t possible here. Play it again, then right-click or long-press the video.', filmAgain: 'Play it again',
-    newKind: 'First sighting', newRecord: 'Top score', skip: 'Skip', linkRule: 'Things that share a colour or a kind get linked. Each link: multiplier +1.',
+    newKind: 'First sighting', newRecord: 'Top score', newCamera: (n) => `New camera: ${n}`, skip: 'Skip', linkRule: 'Things that share a colour or a kind get linked. Each link: multiplier +1.',
   },
-  cameras: { simple: ['Point-and-shoot', '4 frames, 60 seconds. Not fussy.', ''], instant: ['Instant camera', 'Only 3 frames, but photographed things grow by 7.', 'Reach Thursday to unlock'], slr: ['SLR', '5 frames, 48-second days, comes with a filter.', 'Finish a week to unlock'] },
+  cameras: { simple: ['Point-and-shoot', '4 frames, 60 seconds. Not fussy.', ''], instant: ['Instant camera', 'Only 3 frames, but photographed things grow by 7.', 'Reach Thursday to unlock'], slr: ['SLR', '5 frames, 48-second days, comes with a filter.', 'Finish a week to unlock'], roll: ['Disposable', `One roll of ${C.roll.roll} for the whole week. Use as many a day as you like.`, 'Answer 10 letters to unlock'], pinhole: ['Pinhole', `Only ${C.pinhole.films} frames, but ${C.pinhole.secs}-second days and every total ×${C.pinhole.x}.`, 'Take a photo worth 10,000 to unlock'] },
   why: {
-    infinity: 'Infinity mirror', flamingo: 'Flamingo', signal: 'Green light', cake: 'Cake', tele: 'Long lens', still: 'Reflections', golden: 'Golden hour', last: 'Last frame', crowd: 'Group shot', shadow: 'Shadow', first: 'First look', long: 'Long exposure', shaky: 'Shaky hands', tripod: 'Tripod', sym: 'Symmetry', four: 'Four colours', album: 'Old album', tidy: 'Clear-out', hoard: 'Hoarder', both: 'At the same moment',
+    infinity: 'Infinity mirror', flamingo: 'Flamingo', signal: 'Green light', cake: 'Cake', tele: 'Long lens', still: 'Reflections', golden: 'Golden hour', last: 'Last frame', crowd: 'Group shot', shadow: 'Shadow', first: 'First look', long: 'Long exposure', shaky: 'Shaky hands', tripod: 'Tripod', sym: 'Symmetry', four: 'Four colours', album: 'Old album', tidy: 'Clear-out', hoard: 'Hoarder', both: 'At the same moment', pinhole: 'Pinhole',
   },
   tut: {
     look: 'Look at it.', away: 'Now look away.', back: 'And look back.', wow: 'It changed.', rule: 'Everything you look away from turns into something else.', link: 'Things that share a colour or a kind get linked.', link2: 'More links, better photo. Press the shutter.', keep: 'Hold on to what you want. Swing the rest out of view.', go: 'Get enough points before sunset.',

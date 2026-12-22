@@ -4,7 +4,7 @@ import { T, num, lang, caption } from './ui/i18n.js';
 
 // Links store a thing as its place in this list, so new kinds only ever go at the end.
 const KIND_LIST = Object.keys(KINDS), COLOR_LIST = 'rybwk', COLOR_NAME = { r: 'red', y: 'yellow', b: 'blue', w: 'white', k: 'black' };
-const SKIES = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'], WEATHERS = ['clear', 'fog', 'upside', 'blink', 'solstice', 'rain', 'wind', 'meteor', 'eyes', 'eclipse'];
+const SKIES = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'], WEATHERS = ['clear', 'fog', 'upside', 'blink', 'solstice', 'rain', 'wind', 'meteor', 'eyes', 'eclipse', 'slip'];
 const ABC = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
 const EMOJI = { red: '🟥', yellow: '🟨', blue: '🟦', white: '⬜', black: '⬛' };
 
@@ -32,7 +32,7 @@ export function encode(p) {
   return `p-${SKIES.indexOf(p.theme)}${b(p.light * 35)}${b(WEATHERS.indexOf(p.weather))}-${things}-${Math.round(p.total).toString(36)}`;
 }
 export function decode(hash) {
-  const m = /^#?p-([0-6])([0-9a-z])([0-9])-((?:[0-9a-zA-Z][rybwk][0-9a-z][0-3]){1,16})-([0-9a-z]{1,8})$/.exec(hash || '');
+  const m = /^#?p-([0-6])([0-9a-z])([0-9a])-((?:[0-9a-zA-Z][rybwk][0-9a-z][0-3]){1,16})-([0-9a-z]{1,8})$/.exec(hash || '');
   if (!m) return null;
   const list = [];
   for (let i = 0; i < m[4].length; i += 4) {
@@ -40,7 +40,27 @@ export function decode(hash) {
     if (!kind) return null;
     list.push({ kind, color: COLOR_NAME[m[4][i + 1]], angle: parseInt(m[4][i + 2], 36) / 35 - 0.5, air: !!(f & 1), points: f & 2 ? -1 : 1 });
   }
-  return { theme: SKIES[+m[1]], light: parseInt(m[2], 36) / 35, weather: WEATHERS[+m[3]], list, total: parseInt(m[5], 36) };
+  return { theme: SKIES[+m[1]], light: parseInt(m[2], 36) / 35, weather: WEATHERS[parseInt(m[3], 36)], list, total: parseInt(m[5], 36) };
+}
+
+const PAINT = { red: '#ee4b34', yellow: '#ffcb2b', blue: '#2b62ea', white: '#ffffff' };
+const HUES = { 湖里湖涂: ['red', 'yellow', 'blue', 'white'], 湖里: ['red', 'yellow'], 湖涂: ['blue', 'white'], Lake: ['yellow', 'blue', 'red', 'white'], Believe: ['red', 'yellow', 'blue', 'white', 'red', 'yellow', 'blue'] };
+export const hues = (word) => (HUES[word] || ['red', 'yellow', 'blue', 'white']).map((c) => PAINT[c]);
+/** words in a row, each letter in its own colour with a dark outline; returns the width */
+export function paintTitle(x, words, cx, y, size, { face, gap = 0.3, outline = 0.15, show = () => 1 }) {
+  x.font = `900 ${size}px ${face}`; x.textBaseline = 'alphabetic'; x.textAlign = 'left'; x.lineJoin = 'round';
+  const list = [];
+  let w = 0;
+  for (const word of words) { [...word].forEach((ch, i) => { const cw = x.measureText(ch).width; list.push({ ch, at: w, cw, color: hues(word)[i % hues(word).length] }); w += cw; }); w += size * gap; }
+  w -= size * gap;
+  for (const pass of [0, 1]) list.forEach((l, i) => {
+    const k = show(i);
+    if (k <= 0) return;
+    x.save(); x.translate(cx - w / 2 + l.at + l.cw / 2, y - size * 0.36); x.scale(k, k); x.rotate((1 - k) * 0.3);
+    if (pass) { x.fillStyle = l.color; x.fillText(l.ch, -l.cw / 2, size * 0.36); } else { x.lineWidth = size * outline; x.strokeStyle = '#17131f'; x.strokeText(l.ch, -l.cw / 2, size * 0.36); }
+    x.restore();
+  });
+  return w;
 }
 
 const load = (src) => new Promise((r) => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = src; });
@@ -49,7 +69,7 @@ const load = (src) => new Promise((r) => { const i = new Image(); i.onload = () 
 export async function drawAlbum({ photos, score, head, stats, foot }) {
   const W = 1080, H = 1440, c = document.createElement('canvas'), x = c.getContext('2d');
   c.width = W; c.height = H;
-  try { await Promise.all([document.fonts.load('900 40px Round', '转头就忘0123'), document.fonts.load('500 30px Hand', '照片')]); } catch { /* system fonts then */ }
+  try { await Promise.all([document.fonts.load('900 40px Round', T().title + '0123'), document.fonts.load('500 30px Hand', '照片')]); } catch { /* system fonts then */ }
   const g = x.createLinearGradient(0, 0, 0, H);
   [[0, '#5b6fc6'], [0.26, '#c98bb6'], [0.44, '#ffb562'], [0.5, '#ffd79a'], [0.505, '#f6b878'], [0.66, '#c587ab'], [1, '#3a3f86']].forEach(([p, col]) => g.addColorStop(p, col));
   x.fillStyle = g; x.fillRect(0, 0, W, H);
@@ -73,11 +93,7 @@ export async function drawAlbum({ photos, score, head, stats, foot }) {
     x.restore();
   };
   // the title in the four colours of the lake
-  const parts = lang.id === 'zh' ? [...T().title] : T().title.split(' '), cols = ['#ee4b34', '#ffcb2b', '#2b62ea', '#ffffff'], fs = lang.id === 'zh' ? 118 : 68;
-  x.font = `900 ${fs}px Round, "PingFang SC", sans-serif`; x.textBaseline = 'alphabetic'; x.textAlign = 'left'; x.lineJoin = 'round';
-  const gap = lang.id === 'zh' ? 4 : 18, tw = parts.reduce((s, p) => s + x.measureText(p).width + gap, -gap);
-  let tx = (W - tw) / 2;
-  parts.forEach((p, i) => { x.lineWidth = fs * 0.15; x.strokeStyle = '#17131f'; x.strokeText(p, tx, 150); x.fillStyle = cols[i % 4]; x.fillText(p, tx, 150); tx += x.measureText(p).width + gap; });
+  paintTitle(x, T().title.split(' '), W / 2, 150, 118, { face: 'Round, "PingFang SC", sans-serif' });
   x.fillStyle = '#17131f'; x.textAlign = 'center'; x.font = '900 34px Round, "PingFang SC", sans-serif'; x.fillText(head, W / 2, 210);
   if (hero) {
     const a = hero.w / hero.h, tall = a < 1, bh = tall ? 590 : Math.min(450, 860 / a), bw = bh * a, shown = rest.slice(0, tall ? 3 : 6);

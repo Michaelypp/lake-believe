@@ -1,8 +1,8 @@
-# 转头就忘
+# 湖里湖涂
 
 **凡是你看不见的，都会变成别的东西。**
 
-[**点这里在浏览器里玩**](https://michaelypp.github.io/look-away/)，电脑手机都行，不用安装。[English](README.md)
+[**点这里在浏览器里玩**](https://michaelypp.github.io/lake-believe/)，电脑手机都行，不用安装。[English](README.md)
 
 ![看着一把红椅子，转过头去，再转回来，它变成了鲸鱼](docs/media/look-away-zh.webp)
 
@@ -53,6 +53,6 @@ npm run balance   # 机器人各打 200 周
 
 ## 署名和许可
 
-Michael Pu Yang 的游戏。
+Michaelyp 的游戏。
 
 代码和素材使用 [MIT 许可证](LICENSE)。字体 Chiron GoRound TC 和霞鹜文楷使用 SIL 开放字体许可证（[说明](assets/FONTS.md)）。
