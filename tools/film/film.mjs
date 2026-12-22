@@ -1,7 +1,7 @@
 // Films the trailer: the game plays the storyboard in scenes.js one frame at a time, a second pass writes the sound.
 //   npm i puppeteer-core   (needs Chrome and ffmpeg)
 //   node tools/film/film.mjs --lang en --size 1920x1080 --out trailer-en.mp4
-//   --plain    without words
+//   --plain    without words        --days    the film about the seven days instead of the one on foot
 //   --scenes hook,photo    only these       --stills 1.2,3.4    just these moments as pictures       --silent    no sound
 import http from 'http';
 import fs from 'fs';
@@ -28,7 +28,7 @@ async function open() {
   p.on('pageerror', (e) => console.error('page error:', e.message));
   await p.goto(url, { waitUntil: 'load' });
   await p.waitForFunction('window.game && game.state === "title" && game.R.whole && game.sound.raw', { timeout: 120000 });
-  await p.evaluate(async () => { await document.fonts.load('900 60px Round', '看着它'); await document.fonts.load('500 30px Hand', '猫'); const m = await import('/tools/film/scenes.js'); window.film = m; for (const k in game.R.meshes) window.game.hud && (await import('/src/save.js')).save && ((await import('/src/save.js')).save.seenKinds[k] = 1); window.D = new m.Director(game); });
+  await p.evaluate(async (days) => { await document.fonts.load('900 60px Round', '看着它'); await document.fonts.load('500 30px Hand', '猫'); const m = await import('/tools/film/scenes.js'), f = await import('/tools/film/onfoot.js'); window.film = { ...m, TRAILER: days ? m.TRAILER : f.ONFOOT }; for (const k in game.R.meshes) window.game.hud && (await import('/src/save.js')).save && ((await import('/src/save.js')).save.seenKinds[k] = 1); window.D = new m.Director(game); }, !!arg('days', false));
   if (arg('plain', false)) await p.evaluate(() => { D.plain = true; });
   return { b, p };
 }

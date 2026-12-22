@@ -98,13 +98,15 @@ export class Screens {
   sameEnd(r) {
     const g = this.g, t = T(), u = t.ui, mm = `${Math.floor(r.secs / 60)}:${String(r.secs % 60).padStart(2, '0')}`, day = r.how.day, code = r.how.code;
     const shape = { style: { aspectRatio: String(r.wanted.w / r.wanted.h) } }, print = (q, words, onclick) => el('button.want.hand', { onclick }, el('div.pic', shape, el('img', { src: q.url, alt: '' })), el('span', { text: words }));
-    const line = `${day ? u.pictureDay(day) : u.sameTitle}  ${u.alike(r.p)}\n${u.used(r.shots, mm)}`, link = day ? 'today' : code;
+    let row = 0;
+    while (day && save.same[day - row]) row++;                       // days in a row
+    const path = r.tries.length > 1 ? `📷 ${r.tries.slice(-6).map((p) => `${p}%`).join(' → ')}` : `📷 ${r.p}%`, line = [day ? u.pictureDay(day) : u.sameTitle, path, u.used(r.shots, mm) + (row > 1 ? `${lang.id === 'zh' ? '，' : ', '}${u.inRow(row)}` : '')].join('\n'), link = day ? 'today' : code;
     return this.hud.screen(el('div.screen.placeend.sameend', el('div.wrap',
       el('p.num', { text: day ? u.pictureDay(day) : u.viewTitle }), el('h2', { text: u.alike(r.p) }),
       el('div.prints.two', print(r.wanted, u.original), print(r.photo, u.yours, () => this.big(r.photo, u.alike(r.p)))),
-      el('div.badges', el('small', { text: u.used(r.shots, mm) })),
+      el('div.badges', row > 1 && el('span.on', icon(UI_ICON.star), u.inRow(row)), el('small', { text: u.used(r.shots, mm) })),
       el('div.row', el('button.btn.main', { onclick: () => this.dare(link, `${t.title}\n${line}`) }, day ? u.sendDay : u.sendBack), el('button.btn.light', { onclick: async () => { const c = await drawPair({ a: r.wanted, b: r.photo, words: [u.original, u.yours], head: u.alike(r.p), sub: day ? u.pictureDay(day) : u.sameTitle, foot: g.address() }), k = await saveCanvas(c, 'lake-believe.jpg'); this.hud.toast(k === 'no' ? u.cantSave : u.saved); } }, u.savePhoto)),
-      el('div.row', el('button.btn.ghost', { onclick: () => r.again() }, u.againPlace), el('button.btn.ghost', { onclick: () => g.startStroll() }, u.makeOne), el('button.btn.ghost', { onclick: () => g.toTitle() }, u.quit)))));
+      el('div.row', el('button.btn.ghost', { onclick: () => r.again() }, u.againPlace), !Object.keys(save.walk.done).length && el('button.btn.light', { onclick: () => g.walk.enter(0) }, u.fromStart), el('button.btn.ghost', { onclick: () => g.startStroll() }, u.makeOne), el('button.btn.ghost', { onclick: () => g.toTitle() }, u.quit)))));
   }
 
 
@@ -247,7 +249,7 @@ export class Screens {
       news && el('p.news', { text: news }),
       inGame && el('div', { style: { display: 'flex', gap: '10px', flexWrap: 'wrap', margin: '4px 0 14px' } }, el('button.btn.main', { onclick: () => close() }, u.resumeGame), el('button.btn.light', { style: { background: '#e8e5ec' }, onclick: () => { leaving = true; close(); g.toTitle(); } }, u.quit),
         foot && el('button.btn.light', { style: { background: '#e8e5ec' }, onclick: () => { leaving = true; close(); copy ? g.walk.same(w.from, w.how) : g.walk.enter(w.i); } }, u.startOver)),
-      foot && hints.length > 0 && el('dl.howto', hints.map(([name, how]) => [name && el('dt.hand', { text: name }), el('dd', { text: how })])),
+      foot && el('dl.howto', [...hints, [null, g.look.touch ? u.walkTouch : u.walkKeys]].map(([name, how]) => [name && el('dt.hand', { text: name }), el('dd', { text: how })])),
       pair(u.music, 'music', onoff, () => g.applySettings()), pair(u.sound, 'sfx', onoff, () => g.applySettings()),
       el('div.set', u.sens, el('input', { type: 'range', min: 0.4, max: 2.2, step: 0.1, value: S.sens, 'aria-label': u.sens, oninput: (e) => { S.sens = +e.target.value; keep(); } })),
       'DeviceOrientationEvent' in window && matchMedia('(pointer: coarse)').matches && pair(u.gyro, 'gyro', onoff, (v) => g.setGyro(v)),

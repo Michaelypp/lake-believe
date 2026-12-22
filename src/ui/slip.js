@@ -48,6 +48,8 @@ export class WalkHud {
     this.dots = [el('i.bead'), el('i.bead.b')];
     this.pause = el('button.round.halt', { html: UI_ICON.pause, onclick: () => this.onPause?.() });
     g.look.onStick = (p) => this.stick(p);
+    this.lens = el('div.lens');
+    g.look.onZoom = (z) => { this.lens.textContent = `${z.toFixed(1)}×`; this.lens.classList.add('on'); clearTimeout(this.lensOff); this.lensOff = setTimeout(() => this.lens.classList.remove('on'), 900); g.walker?.zoomed(); };
   }
 
   show(walker, onPause) {
@@ -62,7 +64,7 @@ export class WalkHud {
     this.film ||= el('div.viewfinder');
     if (L.same) this.h.over.append(this.film);
     this.h.over.append(this.svg, ...this.dots, this.markBox, this.slip, this.lastBox, this.wayBox);
-    this.h.root.append(this.pause, this.ring);
+    this.h.root.append(this.pause, this.ring, this.lens);
     this.way(null); this.thread(null); this.stick(null);
     if (walker.last) this.last(walker.last, true, true);
   }
@@ -75,6 +77,7 @@ export class WalkHud {
   }
   /** what is there already, and how alike it looks from here */
   alike(r) {
+    if (this.w.sim.asks[0].done) return;                         // it stays at what the photograph was worth
     const n = Math.round(r.like * 100), text = r.missing.length ? T().ui.sameLine : T().ui.alike(n);
     this.w.sim.asks[0].view.toys.forEach((a, i) => this.needs[i]?.classList.toggle('on', r.right.has(a)));
     if (this.label && this.label.textContent !== text) this.label.textContent = text;
@@ -82,7 +85,7 @@ export class WalkHud {
     const S = this.w.sim, w = Math.min(1, S.lens.tx / S.tx), h = Math.min(1, S.lens.ty / S.ty);
     if (w !== this.fw || h !== this.fh) { this.fw = w; this.fh = h; Object.assign(this.film.style, { width: `${w * 100}%`, height: `${h * 100}%`, left: `${50 - w * 50}%`, top: `${50 - h * 50}%` }); }
   }
-  hide() { for (const n of [this.film, this.svg, ...this.dots, this.markBox, this.slip, this.lastBox, this.wayBox, this.pause, this.ring]) n?.remove(); }
+  hide() { for (const n of [this.film, this.svg, ...this.dots, this.markBox, this.slip, this.lastBox, this.wayBox, this.pause, this.ring, this.lens]) n?.remove(); }
 
   /** where one request follows another, the later ones wait face down */
   stepwise() { const S = this.w.sim; if (!S.level.steps) return; const at = S.asks.findIndex((a) => !a.done); this.cards.forEach((c, i) => c.classList.toggle('later', at >= 0 && i > at)); }

@@ -4,53 +4,62 @@
 
 [**Play it in your browser**](https://michaelypp.github.io/lake-believe/). Desktop or phone, nothing to install. [中文说明](README.zh.md)
 
-![You look at a red chair, look away, look back, and it is a whale](docs/media/look-away.webp)
+![Walking around a ring of columns: every time one of them passes, something else stands in the middle](docs/media/ring.webp)
 
-You stand in the middle of a lake that has everything in it and can’t keep any of it. Turn your head and whatever was behind you is gone, replaced by something new. Turn back, and the chair is a whale. The only thing that stays the way it was is a photograph.
+You are out on a lake with a camera. Whatever you can’t see changes: behind your back, and behind a column too. The one thing the lake holds on to is your last photograph. What is on it waits for you.
 
 ## How to play
 
-- **Hold on, let go.** What is in view stays. What leaves the view changes. Keep the good things at one side of the picture and swing the rest out.
-- **Make links.** Things that share a colour or a kind get linked. Every link raises the multiplier.
-- **Shoot before sunset.** A few frames, sixty seconds, a number of points to reach. Sunlight you didn’t need is money in the darkroom, where you print new things into the lake and pick up lenses.
+Twelve places. Each one hands you a slip with three photographs it wants. Take them, and a door opens behind you.
 
-Seven days. Mouse or arrow keys to look, click or Space to shoot. On a phone, drag, or stand up and turn with your whole body.
+- **Look away to change things, take a picture to keep them.** The lake only remembers the last one, so photographing something else lets go of the rest.
+- **Stand in the right place.** Far is small and near is big: from the right spot an elephant fits in a boat, a flamingo stands on a plinth and the sun lies in the palm of a hand.
+- **Every place has its own trouble.** Rabbits that multiply whenever you look back, fog, whales that jump together once they have been photographed together, ghosts that can’t stand being stared at, a day when everything is upside down, and somebody else with a camera.
+
+WASD to walk, mouse to look, wheel to zoom, click to shoot. On a phone the left thumb walks, the right thumb looks and two fingers zoom.
 
 | | |
 | --- | --- |
-| ![A photograph being scored](docs/media/shot-score.jpg) | ![The darkroom shop](docs/media/shot-darkroom.jpg) |
-| ![The day gravity got it wrong](docs/media/shot-upside.jpg) | ![Somebody else is taking a picture of you](docs/media/shot-someone.jpg) |
+| ![An elephant that seems to sit in a boat](docs/media/boat-en.jpg) | ![The moon on the roof of a house at night](docs/media/roof-en.jpg) |
+| ![Taking the photo of the day again, 100 % alike](docs/media/same-en.jpg) | ![Somebody else on the lake](docs/media/other.jpg) |
 
-## What’s in it
+### And when you’re through
 
-- 38 things that behave differently when watched: a cat that follows your eyes, a ghost you mustn’t look straight at, an egg that only hatches while you watch, a goldfish that forgets who it is.
-- 29 lenses and bits of gear, 5 cameras, 10 kinds of strange weather, and letters from people who want one particular picture.
-- **Today’s lake**: the same lake for everyone, once a day, with a result you can paste as coloured squares. Holidays get lakes of their own.
-- **Send a photo**: a link rebuilds your photograph as a place your friend can stand in.
-- **Make a video**: the week becomes a short upright film in which every photo plays the notes of what is in it.
-- The rule doesn’t stop at the edge of the window. Try looking at another tab.
+- **Photo of the day.** One photograph a day, the same for everybody. Find where it was taken, wait for the right things to turn up, stand in the same spot, and see how alike yours is.
+- **Dare a friend.** Any photograph you take can be sent as a link. It opens the same place on the lake, with your picture to copy.
+- **Seven days.** The other way to play: you stand still, things that share a colour or a kind get linked, and you have until sunset to make the points. At night, leftover sunlight buys new things for the lake and lenses for the camera.
+- **Just wander.** No slip, no clock, and the time of day on a slider.
+
+The rule doesn’t stop at the edge of the window. Try looking at another tab.
 
 ## How it is made
 
-No engine, no libraries, no downloaded art or sound. The whole thing is about 5,000 lines of plain JavaScript and some tools.
+No engine, no libraries, no downloaded art or sound. The whole thing is about 6,500 lines of plain JavaScript and some tools.
 
 | Part | How |
 | --- | --- |
-| Rendering | Hand-written WebGL2: planar reflections, procedural water, soft contact shadows, links, a lens pass. Resolution adapts to the device. |
-| Models | The 38 things and the letters of the title are sculpted in Python as signed distance fields, then turned into meshes with baked shading ([`tools/sculpt`](tools/sculpt)) |
-| Loading | 350 KB until the title is up, the rest while you look at it. All 48 models take 560 KB: each is stored as a walk over its surface, every new corner as its distance from where you would expect it. |
+| Rendering | Hand-written WebGL2: planar reflections, procedural water, soft contact shadows, fog, a lens pass. Resolution adapts to the device. |
+| Photographs | A photograph is judged by geometry, not by pixels: every outline is projected into the picture, along with what hides it, its mirror image, the sun, and the place on a boat or a roof where something could seem to sit ([`src/core/walk.js`](src/core/walk.js), [`asks.js`](src/core/asks.js)) |
+| Links | A photograph fits into about a hundred letters: the place, the camera and what stood where. That is enough to rebuild it anywhere and to compare two of them ([`src/core/same.js`](src/core/same.js)) |
+| Photo of the day | The game takes a few thousand pictures of one unseen place and keeps the best looking one. No server. |
+| Models | 57 models sculpted in Python as signed distance fields, then turned into meshes with baked shading ([`tools/sculpt`](tools/sculpt)). Each is stored as a walk over its surface; together they take 810 KB, and the title is up after the first 160. |
 | Clouds | A small volumetric ray marcher in C, baked to two panoramas ([`tools/clouds`](tools/clouds)) |
 | Sound | Every sound is synthesised in the browser. Each kind of thing is a step of the scale and each colour an octave, so turning your head plays the lake like a music box ([`src/audio`](src/audio)) |
-| Rules | Pure functions with no drawing in them, shared by the game, the tests and the bots ([`src/core`](src/core)) |
 | Trailer | The game films itself from a storyboard, one frame at a time, and writes its own sound ([`tools/film`](tools/film)) |
-| Balance | Three simulated players of different skill play hundreds of weeks ([`tools/sim`](tools/sim)) |
 
-Win rates over 200 simulated weeks: beginner 18 %, average 44 %, expert 60 %. The reasoning behind the design is in [docs/DESIGN.md](docs/DESIGN.md).
+### Checked by players who aren’t there
+
+- A solver looks for a place to stand for each of the 36 photographs, on a wide screen and on a phone. If one couldn’t be taken, the tests would fail.
+- A test player walks through all twelve places at human speed, using only what it has seen. Its runs set the number of photographs that earns a star.
+- For the seven days, three simulated players of different skill play hundreds of weeks: the beginner gets through 18 % of them, the average player 44 %, the expert 60 %.
+
+The reasoning behind the design is in [docs/DESIGN.md](docs/DESIGN.md).
 
 ```sh
 npm start         # serves the folder on localhost:8123
-npm test          # 37 tests of the rules, the words and the models
-npm run balance   # bots play 200 weeks each
+npm test          # 53 tests of the rules, the places, the words and the models
+npm run places    # the test player walks through every place 20 times
+npm run balance   # bots play 200 weeks of the seven days
 ```
 
 ## Credits and licence

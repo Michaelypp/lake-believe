@@ -14,7 +14,7 @@ export const LEVELS = [
     asks: [{ is: 'count', kind: 'chair' }, { is: 'count', kind: 'cat' }, { is: 'close', kind: 'cat', size: 0.5 }],
   },
   {
-    id: 'memory', sky: ['tue', 0.3, 0.72, -40], start: [0, 3, 0], radius: 12, par: 7, lucky: 0.42,
+    id: 'memory', sky: ['tue', 0.3, 0.72, -40], start: [0, 3, 0], radius: 12, par: 8, lucky: 0.42,
     props: [['tree', -8.4, -7, { color: 'yellow' }], ['stairs', 8.2, -6.5, { color: 'white', turn: -28, s: 0.9 }]],
     spots: [[-3.6, -2.6], [-1.3, -5.2], [1.5, -4.4], [4, -2.2], [3.2, 5.6], [-3.4, 6.2]],
     pool: [['cat', 2], 'chair', 'lamp', 'cactus', 'goldfish', 'owl'],

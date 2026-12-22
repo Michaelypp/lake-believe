@@ -250,11 +250,12 @@ export const SCENES = {
     },
   },
 };
+/** the seven days; the film about the twelve places is in onfoot.js */
 export const TRAILER = ['hook', 'around', 'photo', 'dark', 'upside', 'rain', 'meteor', 'eclipse', 'someone', 'title'];
 
 /** a quiet pulse under the middle of the trailer; t counts from the start of the scene */
 export function pulse(sound, name, beat) {
-  const on = { around: [0, 8], photo: [0, 3.5], dark: [0, 3], upside: [0, 2], rain: [0, 2], meteor: [0, 2], eclipse: [0, 2] }[name];
+  const on = { behind: [0, 12.6], boat: [0, 5.4], stand: [0, 2], hold: [0, 2], roof: [0, 2], leap: [0, 2.5], rabbits: [0, 4], over: [0, 2], same: [0, 5], around: [0, 8], photo: [0, 3.5], dark: [0, 3], upside: [0, 2], rain: [0, 2], meteor: [0, 2], eclipse: [0, 2] }[name];
   if (!on || beat < on[0] || beat >= on[1]) return;
   const q = Math.round(beat * 4) % 4;
   if (q === 0) sound.play('thump', { gain: 0.30, rate: 1.5 });

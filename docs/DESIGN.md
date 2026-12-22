@@ -4,9 +4,93 @@
 
 Everything you look away from turns into something else.
 
-The whole game is a set of consequences of that sentence. The view is a hand of cards. Turning your head is drawing new ones. Keeping something means not taking your eyes off it. Pressing the shutter is playing the hand.
+The whole game is a set of consequences of that sentence.
 
 It is a rule people understand by watching for three seconds, and one that only works on a screen with an edge.
+
+There are two games in it. On foot, a photograph is something you compose. In the seven days, it is a hand you play.
+
+# On foot
+
+## Why walking
+
+Turning your head decides what is there. Walking decides what it looks like. As long as you stand still, a photograph is a selection. Once you can move, it has a near and a far: things cover each other, shrink, and line up. That is also where the jokes are. An elephant in a boat is only funny if you know how far away the elephant is.
+
+It makes the rule bigger, too. “Can’t see” no longer means “behind me”. It means behind a column, inside the fog, or on the other side of a house.
+
+## One photograph of memory
+
+What is on your last photograph doesn’t change. That is the whole inventory: one slot, and it holds everything in the picture, wanted or not. So framing matters. To keep two red things and get rid of the lamp between them, you have to find a place from which the lamp isn’t in the picture. And to let go, you photograph something else.
+
+The zoom follows from the same sentence. A longer lens sees less, and what it doesn’t see changes, so zooming in is a way of looking away from everything but one thing.
+
+## Twelve places, one idea each
+
+Every place takes one more consequence of the rule and asks for three photographs that need it.
+
+| Place | What it is about |
+| --- | --- |
+| The shore | Unseen things change |
+| It remembers | The last photograph holds on |
+| Perspective | Near is big, far is small |
+| Rabbits | Something that doesn’t change, only multiplies |
+| Catch the sun | One thing so far away that only you can move |
+| Columns | Hidden counts as unseen |
+| Fog | So does too far away |
+| Whales | Photographed together, they jump together |
+| Night | Ghosts vanish when you look straight at them |
+| Upside down | The reflection is the picture |
+| Somebody else | What another camera looks at doesn’t change either |
+| The middle of the lake | The letters of the title are things as well |
+
+## What a photograph shows
+
+Requests are checked with geometry. Every thing has an outline in the picture, a share of it that is inside the frame and not hidden, a mirror image, and sometimes a seat or an opening. “An elephant in the boat” means that its feet fall inside the boat’s seat on the picture, that it is further away than the boat, and that it is small enough to fit. The same numbers draw the yellow marks when a photograph would count and the dotted line between two things that nearly meet.
+
+## Luck, but not too much
+
+- No place can be won by opening your eyes: if the first view already answers a request, it is dealt again.
+- The lake is a little kind. What is still wanted turns up more often the longer it hasn’t.
+- Whoever has been stuck for forty seconds gets a hint, and the pause sheet has all of them.
+
+A test player walks through every place at human speed and only uses what it has seen. It doesn’t get bored or lost, so people need several times as long.
+
+| 30 runs each | Wide screen | Photographs | Phone |
+| --- | --- | --- | --- |
+| The shore | 4 s (3 to 8) | 4 | 6 s |
+| It remembers | 17 s (6 to 47) | 8 | 34 s |
+| Perspective | 13 s (7 to 20) | 6 | 15 s |
+| Rabbits | 19 s (13 to 29) | 5 | 19 s |
+| Catch the sun | 7 s (7 to 7) | 3 | 7 s |
+| Columns | 48 s (14 to 120) | 8 | 77 s |
+| Fog | 21 s (10 to 52) | 6 | 20 s |
+| Whales | 18 s (6 to 60) | 4 | 48 s |
+| Night | 12 s (5 to 58) | 6 | 19 s |
+| Upside down | 9 s (6 to 13) | 6 | 13 s |
+| Somebody else | 13 s (8 to 87) | 3 | 14 s |
+| The middle | 98 s (4 to 240) | 10 | 119 s |
+
+That is the middle run, with the quickest and the slowest in brackets. All 720 were finished.
+
+## The same picture
+
+A photograph is a place, a camera and a list of what stood where, so it can be sent as a short link and taken again by somebody else. Two photographs are compared by where things are in the picture and how big. Scenery counts as well, because it is what tells you where the camera stood.
+
+| Distance from the right spot | 0.1 m | 0.25 m | 0.5 m | 1 m | 2 m |
+| --- | --- | --- | --- | --- | --- |
+| Alike, at best | 96 % | 93 % | 87 % | 75 % | 60 % |
+
+From 80 % on it counts. The number is on screen while you move, so the last few steps are a game of hot and cold.
+
+The photo of the day needs no server and no editor. The number of the day gives a piece of lake that nobody has seen, the game takes a few thousand pictures of it, throws out the ones where things are cut off or hidden, and keeps the best. Something that seems to stand on something else is worth extra.
+
+# The seven days
+
+The view is a hand of cards. Turning your head is drawing new ones. Keeping something means not taking your eyes off it. Pressing the shutter is playing the hand.
+
+| | |
+| --- | --- |
+| ![A photograph being scored](media/shot-score.jpg) | ![The darkroom shop](media/shot-darkroom.jpg) |
 
 ## Why it is a decision and not a lottery
 

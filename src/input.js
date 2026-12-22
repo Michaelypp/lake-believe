@@ -22,6 +22,7 @@ export class Look {
     this.touch = matchMedia('(pointer: coarse)').matches;
     this.feet(false);
     this.stick = null;     // the thumb that walks
+    this.zoom = 1;         // the lens, on foot: the wheel, or two fingers
     this.gyro = null;
     const on = (t, e, f, o) => t.addEventListener(e, f, o);
     on(el, 'pointerdown', (e) => this.down(e));
@@ -34,6 +35,7 @@ export class Look {
     on(window, 'keyup', (e) => this.key(e, false));
     on(window, 'blur', () => { this.keys.clear(); this.drag = null; this.stick = null; this.onStick?.(null); });
     on(el, 'contextmenu', (e) => e.preventDefault());
+    on(el, 'wheel', (e) => { if (!this.on || !this.walk) return; e.preventDefault(); this.lens(this.zoom * Math.exp(-e.deltaY * (e.deltaMode ? 0.045 : 0.0014))); }, { passive: false });
     on(el, 'touchstart', (e) => { if (this.on && e.cancelable) e.preventDefault(); }, { passive: false });
   }
 
@@ -50,7 +52,7 @@ export class Look {
   unlock() { this.wantLock = false; if (document.pointerLockElement) document.exitPointerLock(); }
 
   /** on foot you can also look at the ground and the sky */
-  feet(on) { this.walk = on; this.low = on ? -1.2 : -0.13; this.high = on ? 1 : 0.24; this.tilt = on ? 1.35 : 1; this.stick = null; this.onStick?.(null); }
+  feet(on) { this.zoom = 1; this.pinch = null; this.walk = on; this.low = on ? -1.2 : -0.13; this.high = on ? 1 : 0.24; this.tilt = on ? 1.35 : 1; this.stick = null; this.onStick?.(null); }
   /** which way the feet want to go: right and ahead, -1 to 1 */
   go() {
     const k = (...a) => a.some((x) => this.keys.has(x)), s = this.stick;
@@ -59,7 +61,8 @@ export class Look {
     return { right, ahead, speed: k('shift') ? 4.6 : 2.9 };
   }
 
-  scale() { return (this.fov / this.width) * this.set.sens; }
+  scale() { return (this.fov / this.width / (this.walk ? this.zoom : 1)) * this.set.sens; }
+  lens(z) { const was = this.zoom; this.zoom = clamp(z, 1, this.most || 2.6); if (this.zoom !== was) this.onZoom?.(this.zoom); }
 
   down(e) {
     if (!this.on) { if (this.locked) this.tap?.(); return; }
@@ -72,6 +75,12 @@ export class Look {
       try { this.el.setPointerCapture(e.pointerId); } catch { /* fine without */ }
       return;
     }
+    if (this.walk && this.drag && e.pointerType === 'touch' && this.drag.id !== e.pointerId) {      // a second finger: closer, or further away
+      const d = this.drag;
+      this.pinch = { a: d.id, b: e.pointerId, p: { [d.id]: [d.x, d.y], [e.pointerId]: [e.clientX, e.clientY] }, zoom: this.zoom, far: Math.hypot(d.x - e.clientX, d.y - e.clientY) || 1 };
+      try { this.el.setPointerCapture(e.pointerId); } catch { /* fine without */ }
+      return;
+    }
     this.drag = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), sx: e.clientX, sy: e.clientY, st: performance.now() };
     this.vel = 0;
     this.moved = 0;
@@ -80,9 +89,10 @@ export class Look {
 
   move(e) {
     if (!this.on) return;
-    if (this.locked) { this.turn(e.movementX * this.scale() * 1.15, -e.movementY * this.scale() * 0.7 * this.tilt); return; }
+    if (this.locked) { const k = this.scale() * (this.walk ? 0.95 : 1.15); this.turn(e.movementX * k, -e.movementY * k * 0.62 * this.tilt); return; }      // on foot you aim, so the head is a little slower
     if (this.stick?.id === e.pointerId) { this.stick.x = e.clientX; this.stick.y = e.clientY; this.onStick?.(this.stick); return; }
-    const d = this.drag;
+    const d = this.drag, q = this.pinch;
+    if (q && q.p[e.pointerId]) { q.p[e.pointerId] = [e.clientX, e.clientY]; const [a, b] = [q.p[q.a], q.p[q.b]]; this.lens(q.zoom * Math.hypot(a[0] - b[0], a[1] - b[1]) / q.far); return; }
     if (!d || d.id !== e.pointerId) return;
     const dx = e.clientX - d.x, dy = e.clientY - d.y, now = performance.now(), dt = Math.max(1, now - d.t) / 1000;
     this.moved += Math.abs(dx) + Math.abs(dy);
@@ -94,6 +104,7 @@ export class Look {
 
   up(e) {
     if (this.stick?.id === e.pointerId) { this.stick = null; this.onStick?.(null); return; }
+    if (this.pinch?.p[e.pointerId]) { this.pinch = null; this.drag = null; this.vel = 0; return; }      // lift both and put one down again to look around
     const d = this.drag;
     if (!d || d.id !== e.pointerId) return;
     this.drag = null;
@@ -104,10 +115,10 @@ export class Look {
   }
 
   key(e, down) {
-    const k = e.key.toLowerCase();
+    const k = /^Key[A-Z]$/.test(e.code || '') && !e.ctrlKey && !e.metaKey && !e.altKey ? e.code[3].toLowerCase() : (e.key || '').toLowerCase();      // letters by where they are, so that WASD stays together on every keyboard
     if (down && !e.repeat && this.onKey?.(k, e)) { e.preventDefault(); return; }
     if (!this.on) return;
-    if (['arrowleft', 'arrowright', 'a', 'd'].includes(k) || (this.walk && ['w', 's', 'arrowup', 'arrowdown', 'shift'].includes(k))) { down ? this.keys.add(k) : this.keys.delete(k); e.preventDefault(); }
+    if (['arrowleft', 'arrowright', 'a', 'd'].includes(k) || (this.walk && ['w', 's', 'q', 'e', 'arrowup', 'arrowdown', 'shift'].includes(k))) { down ? this.keys.add(k) : this.keys.delete(k); e.preventDefault(); }
     if (down && !e.repeat && (k === ' ' || k === 'enter')) { e.preventDefault(); this.shoot(); }
   }
 
@@ -137,6 +148,7 @@ export class Look {
 
   /** returns how far to turn this frame */
   step(dt) {
+    if (this.walk && (this.keys.has('e') || this.keys.has('q'))) this.lens(this.zoom * Math.exp((this.keys.has('e') ? 1.3 : -1.3) * dt));
     let dir = 0;
     if (this.keys.has('arrowleft') || (!this.walk && this.keys.has('a'))) dir -= 1;
     if (this.keys.has('arrowright') || (!this.walk && this.keys.has('d'))) dir += 1;

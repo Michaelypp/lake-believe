@@ -318,6 +318,7 @@ button.item:hover { background: #d8e6ea; }
 .halt { position: absolute; right: calc(20px + var(--sar)); top: calc(18px + var(--sat)); z-index: 4; zoom: var(--u); background: rgba(23, 19, 31, .62); }
 .stick { position: absolute; width: 108px; height: 108px; margin: -54px; border-radius: 50%; border: 3px solid rgba(255, 255, 255, .75); background: rgba(23, 19, 31, .16); opacity: 0; pointer-events: none; z-index: 4; transition: opacity .12s; } .stick.on { opacity: 1; }
 .stick i { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px; border-radius: 50%; background: rgba(255, 255, 255, .9); }
+.lens { position: absolute; left: 50%; bottom: 9%; transform: translateX(-50%); z-index: 4; zoom: var(--u); font-weight: 900; font-size: 22px; padding: 5px 16px; border-radius: 20px; background: rgba(23, 19, 31, .62); opacity: 0; transition: opacity .25s; pointer-events: none; } .lens.on { opacity: 1; transition: none; }
 .walk.touch #shutter { display: block; right: calc(26px + var(--sar)); bottom: calc(30px + var(--sab)); width: 78px; height: 78px; }
 .walk .say { top: auto; bottom: 21%; font-size: clamp(22px, 3.2vw, 36px); } .walk .toast { bottom: auto; top: calc(24px + var(--sat)); }
 .place .num, .placeend .num { font-weight: 900; font-size: 20px; color: var(--yellow); } .place h2 { font-size: clamp(54px, 10vw, 112px); } .dawn.place .hand { margin: 8px 0 22px; }

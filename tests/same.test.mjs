@@ -16,6 +16,7 @@ test('a code brings back the same photograph, from anywhere on the lake', () => 
   for (let seed = 1; seed <= 60; seed++) {
     const R = new Rng(seed * 3), i = seed % 3 ? -1 : (seed / 3) % LEVELS.length, world = i < 0 ? { seed: 1000 + seed } : { level: i }, L = i < 0 ? { ...wild(1000 + seed), pool: ['cat', 'whale', 'elephant', 'signal', 'hand', 'chair'] } : levelFor(i, 'zh');
     const S = make({ ...L, asks: [] }, seed, R.pick([0.47, 1, 1.78]));
+    S.zoomTo(R.chance(0.4) ? R.range(1, 2.6) : 1);
     wander(S, R);
     for (const s of S.spots) if (s.t?.kind === 'whale') { s.t.air = R.chance(0.5); s.t.jump = s.t.air ? R.range(0.2, 0.8) : 0; }
     const d = note(S, world, R.range(0, 1.2)), seen = S.frame().filter((o) => !o.prop && !o.t.actor && o.in > 0.5 && o.w > 0.05).map((o) => [o.kind, o.color, o.X, o.Y, o.h]);
@@ -27,7 +28,7 @@ test('a code brings back the same photograph, from anywhere on the lake', () => 
     const B = make(sameLevel(e), seed + 500);
     recreate(B, e);
     const there = B.frame().filter((o) => !o.prop);
-    for (const [kind, color, X, Y, h] of seen) assert.ok(there.some((o) => o.kind === kind && o.color === color && Math.abs(o.X - X) < 0.025 && Math.abs(o.Y - Y) < 0.05 && Math.abs(o.h / h - 1) < 0.06), `${kind} is not where it was (seed ${seed})`);
+    for (const [kind, color, X, Y, h] of seen) assert.ok(there.some((o) => o.kind === kind && o.color === color && Math.abs(o.X - X) < 0.05 && Math.abs(o.Y - Y) < 0.08 && Math.abs(o.h / h - 1) < 0.06), `${kind} is not where it was (seed ${seed})`);
     const v = study(B), r = likeness(v, B.frame(), B);
     assert.ok(r.like > 0.999 && !r.missing.length);
   }
@@ -35,7 +36,7 @@ test('a code brings back the same photograph, from anywhere on the lake', () => 
 });
 
 test('nonsense is not a photograph', () => {
-  for (const h of ['', '#', '#s-', '#s-w1-abc-', '#s-l99-aaaaaaaaaaaa-', '#s-w1-aaaaaaaaaaaa-aaaaZZaaaa', '#l-3', '#p-000-xx-1', '#s-w1-aaaaaaaaaaaa-' + 'a'.repeat(131), null, undefined]) assert.equal(decode(h), null, String(h));
+  for (const h of ['', '#', '#s-', '#s-w1-abc-', '#s-l99-aaaaaaaaaaaaa-', '#s-w1-aaaaaaaaaaaaa-aaaaZZaaaa', '#l-3', '#p-000-xx-1', '#s-w1-aaaaaaaaaaaaa-' + 'a'.repeat(131), null, undefined]) assert.equal(decode(h), null, String(h));
 });
 
 test('there is a photograph for every day, it is the same for everybody, and it can be taken again', () => {

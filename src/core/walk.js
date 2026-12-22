@@ -68,12 +68,14 @@ export class Walk {
     this.events.length = 0;
   }
 
-  /** the window, and how much of the lake fits into it. While a photograph is being taken again the lens is wide enough for all of it */
+  /** the window, and how much of the lake fits into it. While a photograph is being taken again, always all of that */
   setView(aspect, hfov) {
-    this.aspect = aspect; this.tx = Math.tan(hfov / 2);
-    if (this.lens) this.tx = Math.min(1.2, Math.max(this.lens.tx, this.lens.ty * aspect) * 1.04);
+    this.aspect = aspect; this.wide = hfov; this.tx = Math.tan(hfov / 2) / (this.zoom || 1);
+    if (this.lens) this.tx = Math.min(1.2, Math.max(this.tx, this.lens.tx * 1.04, this.lens.ty * aspect * 1.04));
     this.hfov = 2 * Math.atan(this.tx); this.ty = this.tx / aspect;
   }
+  /** closer: what no longer fits into the picture is out of sight, and changes */
+  zoomTo(z) { if (z === this.zoom) return; this.zoom = z; this.setView(this.aspect, this.wide); }
   /** is enough of it on the photograph, if that shows less than the window? */
   onFilm(o) { const L = this.lens; if (!L) return true; const w = Math.min(o.x1 * this.tx, L.tx) - Math.max(o.x0 * this.tx, -L.tx), h = Math.min(o.e * this.ty, L.ty) - Math.max(o.b * this.ty, -L.ty); return w > 0 && h > 0 && w * h > 0.3 * (o.x1 - o.x0) * this.tx * (o.e - o.b) * this.ty; }
 
@@ -119,7 +121,7 @@ export class Walk {
     let kind = null, color = null;
     // some things like to stand where they belong
     const due = spot.due || (spot.at !== undefined && this.level.spell && [this.level.spell[spot.at]]);
-    if (!this.fair && due && R.chance((spot.due ? 0.42 : 0.3) + clamp((this.time - this.luck - 20) / 60) * 0.4)) return (spot.last = [due[0], due[1] || R.pick(colors)]);
+    if (!this.fair && due && R.chance((spot.due ? 0.42 : 0.36) + clamp((this.time - this.luck - 20) / 60) * 0.4)) return (spot.last = [due[0], due[1] || R.pick(colors)]);
     // now and then the lake is kind: what is asked for turns up, the sooner the longer it hasn't
     const w = this.fair ? [] : this.wants().filter((x) => !x.kind || fits(x.kind));
     if (w.length && R.chance((this.level.lucky || 0.26) + this.dry * 0.09 + clamp((this.time - this.luck - 30) / 60) * 0.35)) { const p = R.pick(w); kind = p.kind || null; color = p.color || null; this.dry = 0; } else this.dry++;

@@ -96,6 +96,17 @@ test('behind a column counts as out of sight', () => {
   assert.notEqual(S.spots[0].t, seen, 'and it changes when you step back behind the column');
 });
 
+test('a longer lens sees less, and what it doesn’t see changes', () => {
+  const S = go({ ...plain, spots: [[0, -6], [3.4, -6]] }, 8), [mid, side] = S.spots.map((s) => s.t);
+  assert.ok(mid.sees && side.sees);
+  for (let i = 0; i < 30; i++) { S.zoomTo(1 + i / 29 * 1.4); S.step(1 / 60); }
+  rest(S, 0.3);
+  assert.equal(S.spots[0].t, mid, 'what is still in the picture stays');
+  assert.notEqual(S.spots[1].t, side, 'the rest is out of sight');
+  const o = S.outline(S.camera(), S.spots[0].t); S.zoomTo(1);
+  assert.ok(o.h > S.outline(S.camera(), S.spots[0].t).h * 2, 'and it looks closer');
+});
+
 test('the picture is where the outlines say it is', () => {
   const S = go(plain, 3), c = S.camera(), o = S.outline(c, S.spots[0].t);
   assert.ok(Math.abs(o.X) < 0.12 && o.in === 1, 'straight ahead is the middle of the picture');

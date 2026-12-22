@@ -154,7 +154,7 @@ export class Game {
     this.look.width = r.width;
     const base = fovFor(this.aspect);
     if (this.lake && (this.state === 'day' || this.state === 'count') && Math.abs(base - this.baseFov) > 0.03) { this.lake.reshape(base); this.stage.views.clear(); }
-    this.baseFov = base;
+    this.baseFov = base; this.look.most = base < 0.95 ? 2 : 2.6;
     this.walker?.sim?.setView(this.aspect, base);
     if (this.titleLake) {
       const T = this.titleLake, foot = this.titleFoot(r, base), tallest = Math.max(1.2, (foot - (T.tall ? 84 : Math.min(46, r.height * 0.06))) / (r.width / 2 / Math.tan(base / 2)) * T.foot);
@@ -338,7 +338,7 @@ export class Game {
   key(k) {
     if (this.state === 'count' && (k === ' ' || k === 'enter')) { this.speed = 6; return true; }
     if ((this.state === 'dawn' || this.state === 'card') && (k === ' ' || k === 'enter')) { $('.dawn')?.click(); return true; }
-    if ((k === 'escape' || k === 'p') && (this.state === 'day' || this.state === 'walk')) { this.pause(); return true; }
+    if ((k === 'escape' || k === 'p') && ['day', 'walk', 'stroll'].includes(this.state)) { this.pause(); return true; }
     return false;
   }
 

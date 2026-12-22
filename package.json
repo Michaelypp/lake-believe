@@ -1,7 +1,7 @@
 {
   "name": "lake-believe",
-  "version": "0.1.0",
-  "description": "Everything you look away from turns into something else. A photography roguelike in the browser.",
+  "version": "0.2.0",
+  "description": "Everything you look away from turns into something else. Twelve places on a lake, thirty-six photographs to take.",
   "author": "Michaelyp",
   "license": "MIT",
   "private": true,
@@ -9,6 +9,7 @@
   "scripts": {
     "start": "python3 -m http.server 8123",
     "test": "node --test tests/*.test.mjs",
+    "places": "node tools/sim/onfoot.mjs",
     "balance": "node tools/sim/week.mjs 200"
   }
 }

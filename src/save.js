@@ -2,7 +2,7 @@
 import { dayNumber } from './core/daily.js';
 
 const KEY = 'lake-believe.v1';
-const fresh = () => ({ runs: 0, wins: 0, best: 0, bestPhoto: 0, bestDay: 0, letters: 0, tutored: false, seenKinds: {}, seenGear: {}, camera: 'simple', unlocked: { simple: true }, daily: {}, walk: { at: 0, done: {} }, same: {}, walkTold: false, set: { music: true, sfx: true, sens: 1, lang: null, calm: false, gyro: false } });
+const fresh = () => ({ runs: 0, wins: 0, best: 0, bestPhoto: 0, bestDay: 0, letters: 0, tutored: false, seenKinds: {}, seenGear: {}, camera: 'simple', unlocked: { simple: true }, daily: {}, walk: { at: 0, done: {} }, same: {}, walkTold: false, zoomTold: false, set: { music: true, sfx: true, sens: 1, lang: null, calm: false, gyro: false } });
 export const save = fresh();
 try {
   const d = JSON.parse(localStorage.getItem(KEY) || 'null');

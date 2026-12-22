@@ -49,16 +49,16 @@ const turn = (a) => { a = (a + Math.PI) % (Math.PI * 2); return a < 0 ? a + Math
 export function encode(d) {
   const w = d.world.level === undefined ? 'w' + d.world.seed.toString(36) : 'l' + d.world.level.toString(36), c = d.cam;
   const things = d.things.slice(0, 12).map((t) => kindTo(t.kind) && put(t.x, -25, 25) + put(t.z, -25, 25) + kindTo(t.kind) + ABC[COLORS.indexOf(t.color)] + put(turn(t.yaw), -Math.PI, Math.PI) + put(t.s, 0.4, 1.8, 1) + (t.kind === 'whale' ? put(t.jump || 0, 0, 1, 1) : t.kind === 'signal' ? ABC[LAMPS.indexOf(t.light)] : t.points < 0 ? '1' : '0')).filter(Boolean).join('');
-  return `s-${w}-${put(d.t, 0, 1.3) + put(c.x, -25, 25) + put(c.z, -25, 25) + put(turn(c.yaw), -Math.PI, Math.PI) + put(c.pitch, -1.3, 1.3) + put(d.aspect, 0.3, 3)}-${things}`;
+  return `s-${w}-${put(d.t, 0, 1.3) + put(c.x, -25, 25) + put(c.z, -25, 25) + put(turn(c.yaw), -Math.PI, Math.PI) + put(c.pitch, -1.3, 1.3) + put(d.aspect, 0.3, 3) + put(d.zoom || 1, 1, 2.6, 1)}-${things}`;
 }
 export function decode(hash) {
-  const m = /^#?s-([wl])([0-9a-z]{1,8})-([0-9a-zA-Z]{12})-((?:[0-9a-zA-Z]{10}){0,12})$/.exec(hash || '');
+  const m = /^#?s-([wl])([0-9a-z]{1,8})-([0-9a-zA-Z]{13})-((?:[0-9a-zA-Z]{10}){0,12})$/.exec(hash || '');
   if (!m) return null;
   const n = parseInt(m[2], 36), h = m[3], world = m[1] === 'w' ? { seed: n } : { level: n };
   if (world.level !== undefined && !LEVELS[n]) return null;
   const things = (m[4].match(/.{10}/g) || []).map((q) => { const kind = kindFrom(q[4]), color = COLORS[ABC.indexOf(q[5])], e = q[9]; return kind && color && { x: get(q.slice(0, 2), -25, 25), z: get(q.slice(2, 4), -25, 25), kind, color, yaw: get(q.slice(6, 8), -Math.PI, Math.PI), s: get(q[8], 0.4, 1.8), jump: kind === 'whale' ? get(e, 0, 1) : 0, light: kind === 'signal' ? LAMPS[ABC.indexOf(e)] || 'green' : 'green', points: e === '1' && kind !== 'whale' && kind !== 'signal' ? -1 : 1 }; });
   if (things.some((t) => !t)) return null;
-  return { world, t: get(h.slice(0, 2), 0, 1.3), cam: { x: get(h.slice(2, 4), -25, 25), z: get(h.slice(4, 6), -25, 25), yaw: get(h.slice(6, 8), -Math.PI, Math.PI), pitch: get(h.slice(8, 10), -1.3, 1.3) }, aspect: get(h.slice(10, 12), 0.3, 3), things };
+  return { world, t: get(h.slice(0, 2), 0, 1.3), cam: { x: get(h.slice(2, 4), -25, 25), z: get(h.slice(4, 6), -25, 25), yaw: get(h.slice(6, 8), -Math.PI, Math.PI), pitch: get(h.slice(8, 10), -1.3, 1.3) }, aspect: get(h.slice(10, 12), 0.3, 3), zoom: get(h[12], 1, 2.6), things };
 }
 
 /** what a photograph taken now would need to be taken again; null if there is nothing on it */
@@ -66,7 +66,7 @@ export function note(S, world, t) {
   const v = S.frame().filter((o) => !o.prop && !o.t.actor && o.in > 0.12 && o.open > 0.15 && kindTo(o.kind)).sort((a, b) => b.w * b.h * b.in - a.w * a.h * a.in).slice(0, 12);
   const q = study(S);
   if (!q.toys.length && !q.props.length) return null;
-  return { world, t, cam: { x: S.x, z: S.z, yaw: S.yaw, pitch: S.pitch }, aspect: S.aspect, things: v.map(({ t: o }) => ({ x: o.x, z: o.z, kind: o.kind, color: o.color, yaw: o.yaw, s: o.k / S.size(o.kind), jump: o.air ? o.jump : 0, light: o.light, points: o.points })) };
+  return { world, t, cam: { x: S.x, z: S.z, yaw: S.yaw, pitch: S.pitch }, aspect: S.aspect, zoom: S.zoom || 1, things: v.map(({ t: o }) => ({ x: o.x, z: o.z, kind: o.kind, color: o.color, yaw: o.yaw, s: o.k / S.size(o.kind), jump: o.air ? o.jump : 0, light: o.light, points: o.points })) };
 }
 
 /* the photograph to match ----------------------------------------------------------------------- */
@@ -85,16 +85,17 @@ export function recreate(S, d) {
     S.make(s, [q.kind, q.color], { yaw: q.yaw, k: S.size(q.kind, q.s), air: q.jump > 0, jump: q.jump, light: q.light, points: q.points, fresh: false, visible: true });
   }
   Object.assign(S, { x: d.cam.x, z: d.cam.z, yaw: d.cam.yaw, pitch: d.cam.pitch });
-  S.lens = null; S.setView(d.aspect, fovFor(d.aspect));
+  S.lens = null; S.zoom = d.zoom || 1; S.setView(d.aspect, fovFor(d.aspect));
 }
 /** and let it go again: S is somewhere else, other things are about, and the photograph is what is asked for */
 export function forget(S, view, shape) {
   const L = S.level, from = (p) => [Math.atan2(p.x - S.x, S.z - p.z), Math.hypot(p.x - S.x, p.z - S.z)], ends = view.toys.map((q) => from(q.spot));
-  // nothing may turn up where you have to stand, or in front of what has to be seen
-  S.spots = S.spots.filter((s) => { if (view.toys.some((q) => q.spot === s)) return true; const [a, d] = from(s); return d > 1.5 && !ends.some(([b, e]) => d < e + 0.4 && Math.abs(turn(a - b)) < Math.atan2(1, d) + Math.atan2(0.5, e)); });
+  // nothing may turn up where you have to stand, in front of what has to be seen, or where the photograph shows only water
+  const c = S.camera(), wet = (s) => { const p = S.project(c, s.x, 0.7, s.z); return !s.t && p[2] > 0.3 && Math.abs(p[0]) < 1.06 && Math.abs(p[1]) < 1.2; };
+  S.spots = S.spots.filter((s) => { if (view.toys.some((q) => q.spot === s)) return true; const [a, d] = from(s); return d > 1.5 && !wet(s) && !ends.some(([b, e]) => d < e + 0.4 && Math.abs(turn(a - b)) < Math.atan2(1, d) + Math.atan2(0.5, e)); });
   for (const s of S.spots) { const q = view.toys.find((p) => p.spot === s); s.due = q ? [q.kind, q.color, q.yaw] : null; }
   Object.assign(S, { x: L.start[0], z: L.start[1], yaw: L.start[2] * DEG, pitch: 0 });
-  S.lens = { tx: view.tx, ty: view.tx / view.aspect }; S.setView(...shape);
+  S.zoom = 1; S.lens = { tx: view.tx, ty: view.tx / view.aspect }; S.setView(...shape);
   S.asks[0].view = view;
   S.deal(true);
 }
