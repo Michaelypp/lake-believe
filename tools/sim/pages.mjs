@@ -21,6 +21,7 @@ export function solvePage(i, k, [aspect, fov], { tries = 60000, seed = 1, answer
   if (i === 3 && k > 0) for (const p of S.props) if (p.sinks) p.sunk = p.sinks;
   if (L.id === 'shore' && k === 1) L.after[0](S);
   if (L.id === 'chair') L.after[0](S);
+  if (L.fogs) S.sight = L.fogs[k];
   const set = S.spots.length;
   for (; n < tries; n++) {
     if (n % 40 === 0 && L.id !== 'shore') {
@@ -28,7 +29,7 @@ export function solvePage(i, k, [aspect, fov], { tries = 60000, seed = 1, answer
       for (const s of S.spots) if (!s.first && !s.still && s.fate !== 'grow') S.make(s, S.draw(s));
       const free = S.spots.filter((s) => !s.first && !s.still && s.fate !== 'grow').sort(() => rng.next() - 0.5), put = (kind) => { const s = free.pop(); if (s) S.make(s, [kind, L.tint?.[kind] || 'red']); return s; };
       for (const s of S.spots) if (s.fate === 'grow') { s.age = q.is === 'size' && q.b === 'cat' ? rng.int(3) : rng.int(5); if (q.is === 'none' && rng.chance(0.5)) { s.t = null; s.empty = true; } else { s.empty = false; S.make(s, ['kid', 'yellow']); } }
-      if (q.is === 'each') { for (const s of S.spots) if (s.first) S.make(s, ['rabbit', 'white']); for (let j = 0; j < 60 && S.spots.filter((s) => s.t?.kind === 'rabbit').length < 3 + (n / 40) % 3; j++) { for (const s of S.spots) if (s.t) s.t.bred = -9; S.yaw = rng.next() * 6.28; S.breed(S.spots.find((s) => s.first).t); } }
+      if (q.is === 'each') { for (const s of S.spots) if (s.first) S.make(s, ['rabbit', 'white']); for (const [x, z] of L.seats.slice(1, 3 + (n / 40) % 2)) { const r = { x, z, s: 1, t: null, last: null }; S.spots.push(r); S.make(r, ['rabbit', rng.pick(['red', 'yellow', 'blue'])]); } }
       if (q.is === 'last') { S.phase = 'leave'; for (const s of S.spots) if (s.first) S.make(s, ['rabbit', 'white']); }
       if (q.kind === 'rabbit' && q.is !== 'last' || q.a === 'rabbit' && q.is === 'on') put('rabbit');
       for (const w of ASKS[q.is].wants?.(q, S) || []) if (w.kind && L.pool.some((x) => (Array.isArray(x) ? x[0] : x) === w.kind)) for (let j = 0; j < (q.n || 1); j++) put(w.kind);
@@ -39,7 +40,7 @@ export function solvePage(i, k, [aspect, fov], { tries = 60000, seed = 1, answer
       const c = rng.pick(b), o = q.is === 'sun' ? { x: c.x + Math.sin(S.sun.az) * 50, z: c.z - Math.cos(S.sun.az) * 50 } : rng.pick(a), front = q.is === 'face', m = front ? o : c, f = front ? c : o;      // in line with the two that should meet
       const h = q.is === 'hook' ? { x: c.x + 2.1 * c.k * Math.cos(c.yaw), z: c.z - 2.1 * c.k * Math.sin(c.yaw) } : m, dx = h.x - f.x, dz = h.z - f.z, l = Math.hypot(dx, dz) || 1, d = 0.9 + rng.next() * 9;
       S.x = h.x + dx / l * d + rng.range(-0.25, 0.25); S.z = h.z + dz / l * d + rng.range(-0.25, 0.25); S.yaw = Math.atan2(h.x - S.x, -(h.z - S.z)) + rng.range(-0.2, 0.2);
-    } else { const r = Math.sqrt(rng.next()) * R, w = rng.next() * 6.283; S.x = Math.cos(w) * r; S.z = Math.sin(w) * r; S.yaw = rng.next() * 6.283; }
+    } else if (q.is === 'each') { S.x = rng.range(-2, 2); S.z = rng.range(4, R); S.yaw = Math.atan2(-S.x, S.z + 2) + rng.range(-0.3, 0.3); } else { const r = Math.sqrt(rng.next()) * R, w = rng.next() * 6.283; S.x = Math.cos(w) * r; S.z = Math.sin(w) * r; S.yaw = rng.next() * 6.283; }
     S.pitch = q.is === 'mirror' ? rng.range(-1.1, -0.2) : q.is === 'hook' || q.is === 'both' ? rng.range(-0.5, 0.1) : rng.chance(0.4) ? rng.range(-0.1, 0.12) : rng.range(-0.6, 0.45);
     for (const c of S.actors) if (c.far) { c.x = 0.6; c.z = Math.min(-11, S.z - c.far); }
     if (Math.hypot(S.x, S.z) > R || [...S.all()].some((t) => t.solid && Math.hypot(t.x - S.x, t.z - S.z) < t.solid + 0.33)) continue;

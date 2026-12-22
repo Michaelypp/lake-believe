@@ -18,7 +18,7 @@ export const TALL = {
   chair: 1.55, lamp: 1.9, door: 2.35, tub: 1.35, cactus: 1.9, phone: 1.0, whale: 1.6, cat: 1.35, elephant: 2.3, goldfish: 1.45, rabbit: 1.3, egg: 1.3, chameleon: 1.35, octopus: 1.5, spider: 1.35,
   ghost: 1.7, owl: 1.45, flamingo: 1.95, dino: 1.7, clock: 1.5, candle: 1.5, snowman: 1.8, signal: 2.3, mirror: 2.0, streetlamp: 2.7, fridge: 1.9, hourglass: 1.6, vending: 2.0, moon: 1.75, blackhole: 1.5,
   ufo: 1.5, copier: 1.35, hand: 1.7, cake: 1.35, gift: 1.25, eye: 1.7, shadow: 2.4, photographer: 1.65,
-  boy: 2.0, angler: 1.75, soldier: 1.85, helmet: 0.44, hat: 0.36, fullmoon: 0.86, grandpa: 1.95, wick: 1.13, table: 1.0, kid: 1.55, granny: 1.5, sitter: 1.66, girl: 1.25, hen: 1.15, sewing: 1.5, radio: 1.15, thermos: 1.25, city: 11,
+  boy: 1.72, angler: 1.75, soldier: 1.85, helmet: 0.44, hat: 0.36, fullmoon: 0.86, grandpa: 1.95, wick: 1.13, table: 1.0, kid: 1.55, granny: 1.5, sitter: 1.66, girl: 1.25, hen: 1.15, sewing: 1.5, radio: 1.15, thermos: 1.25, city: 11,
   column: 3.9, palm: 1.9, frame: 2.7, boat: 0.72, print: 0.036, plinth: 1.05, stairs: 2.9, tree: 3.6, house: 2.7, zh0: 2.0, zh1: 2.0, zh2: 2.0, enL: 1.7, enA: 1.7, enK: 1.7, enE: 1.7, enB: 1.7, enI: 1.7, enV: 1.7,
 };
 /** how high floating things hang */
@@ -32,6 +32,9 @@ export const SEAT = {
   chair: { x: 0, y: 1.15, w: 0.46, d: 0.42, back: true }, boy: { x: 0.405, y: 2.19, w: 0.26, d: 0.10 }, helmet: { x: 0, y: 0.50, w: 0.50, d: 0.50, into: true }, wick: { x: 0, y: 1.72, w: 0.15, d: 0.1 }, phone: { x: -0.05, y: 1.41, w: 0.72, d: 0.24 },
   table: { x: 0, y: 0.93, w: 0.9, d: 0.9 }, sewing: { x: -0.03, y: 1.71, w: 0.42, d: 0.10 }, radio: { x: 0, y: 1.15, w: 0.72, d: 0.24 }, elephant: { x: 0, y: 1.68, w: 0.42, d: 0.5 }, fridge: { x: 0, y: 2.0, w: 0.55, d: 0.5 }, gift: { x: 0, y: 1.2, w: 0.7, d: 0.6 },
   cake: { x: 0, y: 1.34, w: 0.46, d: 0.46 }, candle: { x: 0, y: 1.72, w: 0.15, d: 0.1 }, house: { x: 0, y: 1.92, w: 0.34, d: 0.6 }, column: { x: 0, y: 2.97, w: 0.52, d: 0.52 }, moon: { x: 0.22, y: 1.26, w: 0.3, d: 0.15 },
+  // for the page where anything may sit on anything
+  lamp: { x: 0, y: 2.2, w: 0.32, d: 0.32 }, whale: { x: -0.1, y: 1.15, w: 0.6, d: 0.4 }, cat: { x: 0, y: 1.9, w: 0.36, d: 0.15 }, octopus: { x: 0, y: 1.96, w: 0.34, d: 0.3 }, flamingo: { x: -0.62, y: 2.4, w: 0.24, d: 0.12 },
+  clock: { x: 0, y: 2.16, w: 0.45, d: 0.12 }, snowman: { x: 0.08, y: 2.46, w: 0.3, d: 0.26 }, granny: { x: 0, y: 1.68, w: 0.26, d: 0.26 }, hen: { x: -0.1, y: 1.2, w: 0.4, d: 0.3 },
 };
 /** what you can look through: half width, bottom and top of the opening */
 export const HOLE = { frame: { w: 0.95, lo: 0.36, hi: 2.27 }, door: { w: 0.58, lo: 0.12, hi: 2.36 } };
@@ -60,6 +63,7 @@ export class Walk {
     this.roll = level.upside ? Math.PI : 0;
     this.time = 0; this.shots = 0; this.turned = 0; this.walked = 0; this.changes = 0; this.stride = 0;
     this.events = []; this.list = []; this.spots = []; this.actors = []; this.door = null;
+    this.sight = level.fogs?.[0] || level.sight || 0;
     this.dry = 0; this.luck = 0;             // how long the lake hasn't been kind, and when a request was last answered
     this.setView(aspect, hfov);
     this.asks = level.asks.map((a, i) => ({ ...a, i, done: false }));
@@ -203,7 +207,7 @@ export class Walk {
     o.mirror = o.front ? cut(o.x0, o.x1) * cut(o.m0, o.m1) : 0;
     o.face = Math.cos(a);
     o.open = 1 - this.hidden(c, t, X, Z, nx, nz, d, y1);
-    if (this.level.sight) o.open *= clamp((this.level.sight - d) / 1.2);
+    if (this.sight) o.open *= clamp((this.sight - d) / 1.2);
     return o;
   }
 
@@ -272,6 +276,8 @@ export class Walk {
     const cx = t.x + s.x * cs * t.k, cz = t.z - s.x * sn * t.k, y = this.height(t) + s.y * t.k, n = this.project(c, cx - dx / d * hd, y, cz - dz / d * hd), f = this.project(c, cx + dx / d * hd, y, cz + dz / d * hd);
     return { X: p[0], Y: p[1], near: n[1], far: f[1], w: hw / (p[2] * c.tx), d, into: s.into };
   }
+  /** could something on the water seem to stand on it? Not if its top is above the horizon */
+  low(t) { return this.height(t) + SEAT[t.kind].y * t.k < EYE - 0.12; }
   /** where a face is in the picture, and how big */
   head(c, t) {
     const h = HEAD[t.kind], y = this.height(t) + h.y * t.k, d = Math.hypot(t.x - c.x, t.z - c.z), p = this.project(c, t.x, y, t.z);
@@ -305,7 +311,7 @@ export class Walk {
         if (!t.visible) {
           t.visible = true;
           this.events.push({ type: t.fresh ? 'enter' : 'back', t });
-          if (t.kind === 'rabbit' && this.phase === 'leave') this.counted = true;
+          if (t.kind === 'rabbit' && (this.phase === 'leave' || this.level.seats)) this.counted = true;
           else if (!t.fresh && this.level.breeds && t.kind === 'rabbit' && !this.grown) this.breed(t);
           t.fresh = false;
         }
@@ -320,7 +326,10 @@ export class Walk {
   /** nobody is looking at it */
   unseen(t) {
     const s = t.spot;
-    if (this.phase === 'leave' && t.kind === 'rabbit') {               // they go one at a time, photograph or not
+    if (this.level.seats && t.kind === 'rabbit' && !this.grown) {          // somebody else has come to the table
+      const at = this.counted && this.level.seats.find(([x, z]) => !this.spots.some((q) => q.t && Math.hypot(q.x - x, q.z - z) < 0.5) && this.away({ x, z }));
+      if (at) { this.counted = false; const q = { x: at[0], z: at[1], s: 1, t: null, last: null }; this.spots.push(q); this.make(q, ['rabbit', this.rng.pick(COLORS)]); this.events.push({ type: 'breed', t: q.t }); }
+    } else if (this.phase === 'leave' && t.kind === 'rabbit') {               // they go one at a time, photograph or not
       if (!this.counted) return;
       this.counted = false; this.lose(t, 'left');
     } else if (s.fate === 'grow') { if (!t.pinned || s.free) this.grow(t); } else if (s.fate === 'vanish') { if (!t.pinned) this.lose(t, 'gone'); } else if (s.fate === 'door') { if (!t.pinned) this.make(s, t.kind === 'door' ? this.draw(s) : ['door', this.level.door || 'red']); } else if (!this.keeps(t)) this.change(t, 'away');

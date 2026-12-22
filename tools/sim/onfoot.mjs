@@ -69,8 +69,8 @@ export class Player {
         const q = ask.is === 'sun' ? { x: b.x + Math.sin(S.sun.az) * 50, z: b.z - Math.cos(S.sun.az) * 50 } : over[i % over.length], front = ask.is === 'face', hand = ask.b === 'boy' ? 0.405 * b.k : ask.is === 'hook' ? 2.1 * b.k : 0, near = front ? q : { x: b.x + hand * Math.cos(b.yaw), z: b.z - hand * Math.sin(b.yaw) }, far = front ? b : q, dx = near.x - far.x, dz = near.z - far.z, l = Math.hypot(dx, dz) || 1, d = R.range(0.9, 9.9);
         S.x = near.x + dx / l * d + R.range(-0.2, 0.2); S.z = near.z + dz / l * d + R.range(-0.2, 0.2); S.yaw = this.to(near) + R.range(-0.15, 0.15);
       } else {
-        if (i % 3) { S.x = keep[0] + R.range(-3.5, 3.5); S.z = keep[1] + R.range(-3.5, 3.5); } else { const r = Math.sqrt(R.next()) * far, w = R.next() * 6.283; S.x = Math.cos(w) * r; S.z = Math.sin(w) * r; }
-        S.yaw = all.length && i % 4 ? this.to(all[i % all.length]) + R.range(-0.55, 0.55) : R.next() * 6.283;
+        if (ask.is === 'each') { S.x = R.range(-2, 2); S.z = R.range(4, far); S.yaw = Math.atan2(-S.x, S.z + 2) + R.range(-0.2, 0.2); } else if (i % 3) { S.x = keep[0] + R.range(-3.5, 3.5); S.z = keep[1] + R.range(-3.5, 3.5); } else { const r = Math.sqrt(R.next()) * far, w = R.next() * 6.283; S.x = Math.cos(w) * r; S.z = Math.sin(w) * r; }
+        if (ask.is !== 'each') S.yaw = all.length && i % 4 ? this.to(all[i % all.length]) + R.range(-0.55, 0.55) : R.next() * 6.283;
       }
       S.pitch = ask.is === 'mirror' ? R.range(-1.1, -0.2) : ask.is === 'hook' || ask.is === 'both' ? R.range(-0.5, 0.1) : R.range(-0.25, 0.25);
       if (Math.hypot(S.x, S.z) > far || [...S.all()].some((t) => t.solid && t.y < 0.8 && Math.hypot(t.x - S.x, t.z - S.z) < t.solid + 0.42)) continue;

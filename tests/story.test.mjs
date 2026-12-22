@@ -59,6 +59,24 @@ test('what she asks for only turns up where it is any use', () => {
   for (const [i, L] of STORY.entries()) for (const [kind, spots] of Object.entries(L.where || {})) for (const [k, a] of L.asks.entries()) if (a.a === kind || (a.kind === kind && !a.prop)) for (const at of spots) for (const shape of [WIDE, PHONE]) assert.ok(rate(i, k, kind, at, shape, 2500) > 2, `${L.id} ${k + 1}: ${kind} at ${L.spots[at]}`);
 });
 
+test('whichever child is the last one, the telephone is within reach', () => {
+  const L = pageFor(pageIndex('dinner')), q = L.asks[2], rng = new Rng(9);
+  for (const shape of [WIDE, PHONE]) for (const [x, z] of L.seats) {
+    const S = page('dinner', 1, shape), b = S.props.find((p) => p.kind === 'phone');
+    for (const s of S.spots) { s.t = null; s.empty = true; }
+    const t = S.addSpot({ x, z, first: ['rabbit', 'white'] }).t;
+    let hits = 0;
+    for (let n = 0; n < 700; n++) {
+      const dx = b.x - t.x, dz = b.z - t.z, l = Math.hypot(dx, dz), d = rng.range(0.9, 9);
+      S.x = b.x + dx / l * d + rng.range(-0.15, 0.15); S.z = b.z + dz / l * d + rng.range(-0.15, 0.15);
+      if (Math.hypot(S.x, S.z) > L.radius - 0.4) continue;
+      S.yaw = Math.atan2(b.x - S.x, S.z - b.z) + rng.range(-0.1, 0.1); S.pitch = rng.range(-0.15, 0.1);
+      if (ASKS.on.test(q, S.frame(), S)) hits++;
+    }
+    assert.ok(hits > 30, `from ${x}, ${z}: ${hits}`);
+  }
+});
+
 test('there is one of everything', () => {
   for (const L of STORY) for (let seed = 1; seed <= 6; seed++) {
     const S = page(L.id, seed);
@@ -116,6 +134,20 @@ test('a child grows every time you look away, unless there is a photograph', () 
   for (const q of S.spots) if (q.t) q.t.pinned = false;
   for (let i = 0; i < AGES.length && s.t; i++) { look(S, s.t); rest(S, 0.3); turn(S, 180); rest(S, 0.4); }
   assert.equal(s.t, null, 'and one day there is nobody');
+});
+
+test('once you were as tall as the cat, no photograph keeps you small', () => {
+  const S = page('you', 3), s = S.spots.find((q) => q.fate === 'grow');
+  look(S, s.t); rest(S, 0.3); S.shoot();
+  S.asks[0].done = true; S.level.after[0](S);
+  for (let i = 1; i < 4; i++) { turn(S, 180); rest(S, 0.4); assert.equal(s.age, i); look(S, s.t); rest(S, 0.3); }
+});
+
+test('the fog gets thicker with every photograph, and anything may sit on anything', () => {
+  const S = page('names', 2), far = S.sight;
+  S.asks[0].done = true; rest(S, 12); const mid = S.sight; S.asks[1].done = true; rest(S, 12);
+  assert.ok(far > mid && mid > S.sight, `${far} ${mid} ${S.sight}`);
+  for (const L of STORY) if (L.asks.some((a) => a.is === 'on' && !a.b)) for (const k of L.pool.map(kindOf)) assert.ok(SEAT[k], `somewhere to sit on a ${k}`);
 });
 
 test('she is there as long as she is on the last photograph, and the door is no better than anything else', () => {

@@ -600,7 +600,7 @@ export class Game {
       time: this.stage.time, sky, things, ripples: this.stage.ripples, dots: this.stage.allDots(), cloudSet: this.cloudSet || 0, cloudDrift: ((this.clock || 0) * 0.00035) % 1, rain: f.rain || 0, wash: f.wash || 0, wind: f.wind || 0,
       lens: { gray: G && G.has('mono') ? 1 : 0, fish: G && G.has('fish') ? 1 : 0, edge: this.lake || this.walker ? 1 : 0.55, blur: this.lens.blur, flash: this.lens.flash, dim: this.lens.dim, blink: this.lids, warm: 0 },
     };
-    if (f.haze === 1) sc.mist = this.walker?.level.mist || [2.6, 8.2];
+    if (f.haze === 1) sc.mist = this.walker?.sim?.mist || [2.6, 8.2];
     if (this.walker?.level.clear) sc.front = true;
     sc.glass = this.walker?.level.glass || 0;
     if (!still && this.live && this.lake) sc.links = this.stage.arcs(this.live.list, this.live.links, w, h, { upto: this.live.upto ?? this.live.links.length, alpha: this.state === 'count' ? 0.85 : 0.62 });

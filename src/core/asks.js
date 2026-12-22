@@ -42,15 +42,14 @@ export const ASKS = {
       for (const b of some(v, { kind: q.b })) {
         if (!SEAT[b.kind] || b.in < 0.7 || free(b, v) < 0.55 || (SEAT[b.kind].back && Math.abs(S.facing(v.cam, b.t)) > 0.7)) continue;      // the back of a chair would be in the way
         const s = S.seat(v.cam, b.t);
-        for (const a of some(q.a ? v : toys(v), { kind: q.a })) if (a !== b && a.in > (a.kind === 'tree' ? 0.5 : 0.75) && free(a, v, b) > 0.6 && fit(a, b, s, S)) return [a, b];
+        for (const a of some(q.a ? v : toys(v), { kind: q.a })) if (a !== b && a.in > (a.kind === 'tree' ? 0.5 : 0.75) && free(a, v, b) > 0.6 && fit(a, b, s, S, q.ease)) return [a, b];
       }
       return null;
     },
     gap(q, v, S) {
       let best = null;
-      if (!q.b) return null;
-      for (const b of some(v, { kind: q.b })) for (const a of some(v, { kind: q.a })) {
-        if (a === b || a.in < 0.4 || b.in < 0.4) continue;
+      for (const b of some(v, { kind: q.b })) for (const a of some(q.a ? v : toys(v), { kind: q.a })) {
+        if (a === b || a.in < 0.4 || b.in < 0.4 || !SEAT[b.kind] || (!q.b && a.t.y < 0.4 && !S.low(b.t))) continue;
         const s = S.seat(v.cam, b.t), d = Math.hypot(a.foot[0] - s.X, a.foot[1] - s.Y);
         if (a.d > b.d && (!best || d < best.d)) best = { d, a: [a.foot[0], a.foot[1]], b: [s.X, s.Y] };
       }
@@ -161,7 +160,7 @@ export const ASKS = {
   },
   /** the thing and its mirror image, both complete */
   both: {
-    test(q, v) { const a = toys(v).find((o) => is(o, q) && o.in > 0.97 && o.mirror > 0.97 && free(o, v) > 0.7 && wet(o, v) > 0.6 && Math.max(o.h, o.w) > (q.size || 0.13)); return a ? [a] : null; },
+    test(q, v) { const a = toys(v).find((o) => is(o, q) && o.in > (q.ease || 0.97) && o.mirror > (q.ease || 0.97) && free(o, v) > 0.7 && wet(o, v) > 0.6 && Math.max(o.h, o.w) > (q.size || 0.13)); return a ? [a] : null; },
     wants: (q) => [{ kind: q.kind }],
   },
   /** as big as each other, by standing in the right place */
@@ -275,11 +274,11 @@ const disc = (s) => ({ sun: true, x0: s.X - s.w, x1: s.X + s.w, b: s.Y - s.h, e:
 const STEM = { tree: 0.17 };
 
 /** does a, far away, look as if it stood on b (or sat in it)? */
-function fit(a, b, s, S) {
+function fit(a, b, s, S, ease = 1) {
   const w = STEM[a.kind] ? a.w * STEM[a.kind] : a.w;
-  if (a.t.y > 0.4) return near(a.X, s.X, Math.max(s.w, 0.02) * 0.9) && near(a.foot[1], s.Y, a.h * (b.kind === 'boy' ? 0.42 : 0.28)) && a.d > b.d * 1.05 && a.w > b.w * (b.kind === 'chair' || b.kind === 'boy' ? 0.4 : 0.24) && a.w < b.w * 3.4;      // floating things settle on roofs
-  if (a.d < b.d * 1.12 || !near(a.foot[0], s.X, s.w * (s.into ? 0.62 : 0.72)) || w > s.w * (s.into ? 1.12 : 2.6)) return false;
+  if (a.t.y > 0.4) return near(a.X, s.X, Math.max(s.w, 0.02) * 0.9 * ease) && near(a.foot[1], s.Y, a.h * (b.kind === 'boy' ? 0.42 : 0.28) * ease) && a.d > b.d * 1.05 && a.w > b.w * (b.kind === 'chair' || b.kind === 'boy' ? 0.4 : 0.24) && a.w < b.w * 3.4;      // floating things settle on roofs
+  if (a.d < b.d * 1.12 || !near(a.foot[0], s.X, s.w * (s.into ? 0.62 : 0.72) * ease) || w > s.w * (s.into ? 1.12 : 2.6) * ease) return false;
   const y = a.foot[1], up = S.roll ? -1 : 1, lo = Math.min(s.near, s.far), hi = Math.max(s.near, s.far);
   if (s.into) return up * (s.Y - y) > -b.h * 0.10 && up * (y - b.foot[1]) > -b.h * 0.12 && a.h * 2 > (up * (s.Y - y)) * 2.1;
-  return y > lo - Math.max(a.h * 0.10, 0.012) && y < hi + Math.max(a.h * 0.12, 0.014);
+  return y > lo - Math.max(a.h * 0.10, 0.012) * ease && y < hi + Math.max(a.h * 0.12, 0.014) * ease;
 }
