@@ -34,6 +34,7 @@ export class Story extends Walker {
     super.build();
     const g = this.g, L = this.level;
     this.sitting = false; this.sat = 0; this.misses = 0; this.talk = 0; this.count = 0;
+    this.revealed = false;
     if (L.rain) { Object.assign(g.fx, { rain: 1, wash: 0.22, gray: 0.55 }); g.sound.setMood('rain'); g.sound.bed('rain', 0.12); }
     if (L.war) { g.sound.setMood('sun'); g.sound.bed('gale', 0.07); }
     if (L.id === 'names') g.sound.setMood('thu');
@@ -56,7 +57,7 @@ export class Story extends Walker {
     if (!S) return;
     this.since += dt;
     if (this.next && S.time > this.next.at) { const n = this.next; this.next = null; n.go(); }
-    this.hud.develop(clamp((this.since + this.misses * 6 - SLOW) / (CLEAR - SLOW)));
+    this.hud.develop(this.revealed ? 1 : clamp((this.since + this.misses * 6 - SLOW) / (CLEAR - SLOW)));
     if (g.state !== 'walk') return;
     this.guide(dt);
     if (g.state !== 'walk') return;
@@ -70,6 +71,13 @@ export class Story extends Walker {
   guide(dt) {
     const S = this.sim, id = this.level.id, t = tale(), a = S.asks.find((q) => !q.done);
     let label = '', seat = false;
+    if (id === 'chair' && !this.next) {
+      if (S.door) label = t.walkDoor;
+      else if (this.ids) label = this.g.look.touch ? t.tapIt : this.g.look.pad ? t.padIt : t.takeIt;
+      else if (a && this.revealed) label = !a.i ? t.findChair : t.pages.chair.asks[a.i][2];
+      else if (a?.i === 1 && this.since > 3 && !S.list.some((o) => o.kind === 'cat')) label = t.findCat;
+      else if (a?.i === 2 && this.since > 6) label = t.alignCat;
+    }
     if (id === 'birthday' && a?.i === 1) label = t.candles(S.candles);
     if (id === 'moving') {
       const bag = S.packed || [], n = bag.filter(([k]) => MEMORIES.includes(k)).length;
@@ -159,6 +167,19 @@ export class Story extends Walker {
     if (t.kind === 'door' && Math.hypot(t.x - S.x, t.z - S.z) < 1.3 && !(this.g.sayUntil > this.g.clock)) this.say(tale().pages.shore.asks[1][2], 4);
   }
 
+  hint() {
+    const S = this.sim;
+    if (!S || this.sitting || this.g.state !== 'walk') return;
+    const a = S.asks.find((q) => !q.done), t = tale();
+    if (S.door) { this.say(t.walkDoor, 4); return; }
+    if (this.next || !a) { this.say(t.waitPrint, 1.2); return; }
+    this.revealed = this.warm = true;
+    this.idle = 0;
+    this.hud.develop(1);
+    if (this.level.id === 'chair') this.say('', 0);
+    else this.say(pageText(this.level).asks[a.i][2], 6.5);
+  }
+
   helpOut(dt) {
     if (this.sitting || this.next) return;
     this.idle = (this.idle || 0) + dt;
@@ -208,6 +229,7 @@ export class Story extends Walker {
   press() {
     const g = this.g, S = this.sim, L = this.level;
     if (this.sitting) { this.standUp(); return; }
+    if (this.next) return;
     if (L.id === 'herturn' && S.asks[0].done) return;
     if (g.lids > 0.4 || this.busy > g.clock) return;
     this.busy = g.clock + 0.38;
@@ -247,6 +269,8 @@ export class Story extends Walker {
   /** the next sentence, once this one has sunk in */
   moveOn(secs) {
     const S = this.sim, L = this.level;
+    this.say('', 0);
+    this.revealed = false;
     this.since = 0; this.idle = 0; this.misses = 0; this.lastWord = ''; this.warm = false; this.hush(secs);
     this.next = { at: S.time + secs, go: () => {
       const a = S.asks.find((q) => !q.done);

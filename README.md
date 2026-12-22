@@ -26,9 +26,9 @@ After the first page, open the album from **All places**. Swipe or use the left 
 - **Stand in the right place.** Far is small and near is big: from the right spot an elephant fits in a boat, a flamingo stands on a plinth and the sun lies in the palm of a hand.
 - **Every place has its own trouble.** Rabbits that multiply whenever you look back, fog, whales that jump together once they have been photographed together, ghosts that can’t stand being stared at, a day when everything is upside down, and somebody else with a camera.
 
-WASD to walk, mouse to look, left and right arrows to turn, wheel to zoom, click or Space to shoot. On a phone the left thumb walks, the right thumb looks and two fingers zoom.
+WASD to walk, mouse to look, left and right arrows to turn, wheel to zoom, click or Space to shoot. On a phone the left thumb walks, the right thumb looks and two fingers zoom. In story mode you can also tap the magnification beside the shutter to zoom with one thumb.
 
-Use I / K to look up or down and Q / E to zoom out or in. Press P to pause for a hint, adjust sensitivity and inertia separately or turn on a rule of thirds grid. On a standard gamepad, move with the left stick, look with the right and zoom with the triggers. A takes a picture, Y sits down and Menu pauses.
+Use I / K to look up or down and Q / E to zoom out or in. For a story hint and a clear sketch, press H, tap the question mark or press X on a gamepad. Press P to pause, adjust sensitivity and inertia separately or turn on a rule of thirds grid. On a standard gamepad, move with the left stick, look with the right and zoom with the triggers. A takes a picture, Y sits down and Menu pauses.
 
 | | |
 | --- | --- |

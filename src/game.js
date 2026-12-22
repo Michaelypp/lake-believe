@@ -362,6 +362,7 @@ export class Game {
   paintAgain() { const L = this.lake, d = this.week.day, t = T(), q = this.week.request; this.hud.last = {}; this.hud.note(q && !q.done ? this.mail() : null, q?.pay); this.hud.day(this.mode === 'daily' ? t.ui.daily : d <= DAYS ? t.days[d] : t.dayN(d), L.weather, () => this.pause()); this.hud.gear([...this.week.gear]); this.hud.film(L.films, this.shots); }
 
   key(k) {
+    if (k === 'h' && this.state === 'walk' && this.walker?.tale) { this.walker.hint(); return true; }
     if (this.state === 'paused' && k === 'p') { $('.sheet .panel.small .btn.main')?.click(); return true; }
     if (k === 'f' && this.state === 'walk' && this.walker?.level.id === 'shore') { this.walker.sit(); return true; }
     if (this.state === 'count' && (k === ' ' || k === 'enter')) { this.speed = 6; return true; }

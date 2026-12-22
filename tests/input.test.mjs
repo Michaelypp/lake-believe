@@ -31,6 +31,26 @@ test('gamepad ignores drift, fires once per press and stops when disconnected', 
   l.readPad(null, 'walk'); assert.equal(turn(l, 1), 0); assert.equal(l.go().ahead, 0);
 });
 
+test('gamepad X asks for one hint per press without firing the shutter', () => {
+  const l = aim(), keys = [], pad = { axes: [0, 0, 0, 0], buttons: [{}, {}, { pressed: true }] };
+  l.onKey = (k) => keys.push(k);
+  l.shoot = () => assert.fail('unexpected shutter');
+  l.readPad(pad, 'walk'); l.readPad(pad, 'walk');
+  pad.buttons[2].pressed = false; l.readPad(pad, 'walk');
+  pad.buttons[2].pressed = true; l.readPad(pad, 'walk');
+  assert.deepEqual(keys, ['h', 'h']);
+});
+
+test('one-thumb zoom cycles through the available stops and respects pinch and pause', () => {
+  const l = aim();
+  l.most = 2;
+  const readings = [];
+  l.onZoom = (z) => readings.push(z);
+  l.nextZoom(); l.nextZoom(); l.nextZoom(); l.lens(1.78); l.nextZoom();
+  l.on = false; l.nextZoom();
+  assert.deepEqual(readings, [1.5, 2, 1, 1.78, 2]);
+});
+
 test('pitch keys and mouse inertia use separate controls', () => {
   const l = aim();
   key(l, 'i', true); turn(l, 5); key(l, 'i', false); assert.ok(l.pitch > 0);

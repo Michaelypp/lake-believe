@@ -85,7 +85,17 @@ export class WalkHud {
     this.pause = el('button.round.halt', { html: UI_ICON.pause, onclick: () => this.onPause?.() });
     g.look.onStick = (p) => this.stick(p);
     this.lens = el('div.lens');
-    g.look.onZoom = (z) => { this.lens.textContent = `${z.toFixed(1)}×`; this.lens.classList.add('on'); clearTimeout(this.lensOff); this.lensOff = setTimeout(() => this.lens.classList.remove('on'), 900); g.walker?.zoomed(); };
+    this.zoomStep = el('button.round.zoomstep', { onclick: () => g.look.nextZoom() });
+    this.hint = el('button.round.askher', { onclick: () => this.w.hint() }, '?');
+    g.look.onZoom = (z) => {
+      const value = z.toFixed(1) + '×';
+      this.zoomStep.textContent = value;
+      if (!this.zoomStep.isConnected) {
+        this.lens.textContent = value; this.lens.classList.add('on'); clearTimeout(this.lensOff);
+        this.lensOff = setTimeout(() => this.lens.classList.remove('on'), 900);
+      }
+      g.walker?.zoomed();
+    };
   }
 
   show(walker, onPause) {
@@ -104,6 +114,12 @@ export class WalkHud {
     this.bits?.remove(); this.bits = null;
     this.h.over.append(this.svg, ...this.dots, this.markBox, this.slip, this.lastBox, this.wayBox);
     this.h.root.append(this.pause, this.ring, this.lens);
+    if (g.look.touch && L.story) {
+      this.zoomStep.textContent = g.look.zoom.toFixed(1) + '×';
+      this.zoomStep.setAttribute('aria-label', tale().zoomStep);
+      this.hint.setAttribute('aria-label', tale().hint);
+      this.h.root.append(this.zoomStep, this.hint);
+    }
     this.way(null); this.thread(null); this.stick(null);
     if (walker.last) this.last(walker.last, true, true);
   }
@@ -141,7 +157,10 @@ export class WalkHud {
     this.h.over.append(this.print);
     this.h.root.classList.add('printed');
   }
-  hide() { this.h.root.classList.remove('handed', 'printed', 'sitting'); for (const n of [this.cue, this.seat, this.print, this.bits, this.film, this.her, this.svg, ...this.dots, this.markBox, this.slip, this.lastBox, this.wayBox, this.pause, this.ring, this.lens]) n?.remove(); }
+  hide() {
+    this.h.root.classList.remove('handed', 'printed', 'sitting', 'inframe', 'developing');
+    for (const n of [this.zoomStep, this.hint, this.cue, this.seat, this.print, this.bits, this.film, this.her, this.svg, ...this.dots, this.markBox, this.slip, this.lastBox, this.wayBox, this.pause, this.ring, this.lens]) n?.remove();
+  }
 
   /* sayings: the words themselves, and which of them are true already */
   words(bits) {
@@ -178,6 +197,10 @@ export class WalkHud {
 
   /** which requests a photograph would answer right now, and what it is about */
   now(ready) {
+    if (this.w.level.story) {
+      this.h.root.classList.toggle('inframe', ready.length > 0);
+      this.h.root.classList.toggle('developing', !!this.w.next);
+    }
     const on = new Set(ready.map((r) => r.ask.i));
     this.cards.forEach((c, i) => c.classList.toggle('now', on.has(i)));
     // a number means that number: show how many there are in the picture

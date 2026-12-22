@@ -103,7 +103,7 @@ export class Look {
     this.pad = null;
     if (!pad) { this.buttons = []; return; }
     const down = pad.buttons.map((b) => b.pressed), pressed = (i) => down[i] && !this.buttons?.[i];
-    const menu = pressed(9), take = pressed(0), sit = pressed(3);
+    const menu = pressed(9), take = pressed(0), sit = pressed(3), hint = pressed(2);
     this.buttons = down;
     if (menu) { this.onKey?.('p'); return; }
     if (take && (state === 'title' || state === 'end')) { this.advance?.(); return; }
@@ -115,12 +115,18 @@ export class Look {
     };
     const [x, y] = stick(0), [yaw, pitch] = stick(2);
     this.pad = { x, y, yaw, pitch, run: down[10], zoom: (pad.buttons[7]?.value || 0) - (pad.buttons[6]?.value || 0) };
-    if (sit && state === 'walk') this.onKey?.('f');
+    if (hint && state === 'walk') this.onKey?.('h');
+    else if (sit && state === 'walk') this.onKey?.('f');
     else if (take) this.shoot();
   }
 
   scale() { return (this.fov / this.width / (this.walk ? this.zoom : 1)) * this.set.sens; }
   lens(z) { const was = this.zoom; this.zoom = clamp(z, 1, this.most || 2.6); if (this.zoom !== was) this.onZoom?.(this.zoom); }
+  nextZoom() {
+    if (!this.on || !this.walk) return;
+    const max = this.most || 2.6;
+    this.lens(this.zoom >= max - 0.05 ? 1 : this.zoom < 1.45 ? 1.5 : max);
+  }
 
   down(e) {
     if (!this.on) { if (this.locked) this.tap?.(); return; }
