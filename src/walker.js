@@ -212,6 +212,8 @@ export class Walker {
     // the second place is where you learn to hold on, and to let go
     if (shot.hit.length && !shot.all && this.i === 1 && !this.told.go) { this.told.go = true; setTimeout(() => { if (this.sim === S) this.say(u.letGo, 4.5); }, 2600); }
     if (shot.hit.length && L.later && !this.told.later) { this.told.later = true; for (const [x, z] of L.later) S.addSpot({ x, z, wait: true }); setTimeout(() => { if (this.sim === S) this.say(u.lookAwayFirst, 4.5); }, 2300); }
+    const next = S.asks.find((q) => !q.done);
+    if (shot.hit.length && next?.is === 'close' && S.walked < 1.5) setTimeout(() => { if (this.sim === S) this.say(g.look.touch ? u.walkTouch : u.walkHint, 5); }, 2600);
     if (shot.all && !S.door) setTimeout(() => { if (this.sim !== S || S.door) return; S.openDoor(); g.sound.enough(); this.say(u.doorBehind, 4); }, 1500);
   }
 

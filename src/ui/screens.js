@@ -11,7 +11,7 @@ import { shoot, filmType } from '../film.js';
 import { noteArt } from './hud.js';
 import { sketch } from './slip.js';
 import { LEVELS, levelFor } from '../core/levels.js';
-import { drawSlip, drawPair } from '../album.js';
+import { drawSlip, drawPair, drawRoll } from '../album.js';
 
 const icon = (html) => el('span', { html });
 
@@ -21,7 +21,8 @@ export class Screens {
   /* title ------------------------------------------------------------------- */
   title() {
     const t = T(), g = this.g, u = t.ui;
-    const begun = Object.keys(save.walk.done).length > 0, at = Math.min(save.walk.at || 0, LEVELS.length - 1);
+    const begun = Object.keys(save.walk.done).length > 0, at = Math.min(save.walk.at || 0, LEVELS.length - 1), through = LEVELS.every((l) => save.walk.done[l.id]);
+    const picture = [u.picture, holiday(today()) ? el('span.fest', { text: t.holidays[holiday(today())][0] }) : save.same[today()] && el('span.fest', { text: `${save.same[today()].p}%` })];
     const s = el('div.screen.title', { 'aria-label': t.title },
       el('h1', { text: t.title }),
       el('div.corner-r',
@@ -31,10 +32,10 @@ export class Screens {
         el('button.round', { html: UI_ICON.gear, 'aria-label': u.settings, title: u.settings, onclick: () => this.settings() })),
       el('p.line', { text: t.tagline }),
       el('div.row',
-        el('button.btn.main', { onclick: () => g.walk.enter(at) }, begun ? u.walkOn(at + 1, t.places[LEVELS[at].id][0]) : u.setOut)),
+        through ? el('button.btn.main', { onclick: () => g.startToday() }, picture) : el('button.btn.main', { onclick: () => g.walk.enter(at) }, begun ? u.walkOn(at + 1, t.places[LEVELS[at].id][0]) : u.setOut)),
       el('div.row.small',
         begun && el('button.btn', { onclick: () => this.roll() }, u.roll),
-        el('button.btn', { onclick: () => g.startToday() }, u.picture, holiday(today()) ? el('span.fest', { text: t.holidays[holiday(today())][0] }) : save.same[today()] && el('span.fest', { text: `${save.same[today()].p}%` })),
+        !through && el('button.btn', { onclick: () => g.startToday() }, picture),
         el('button.btn', { onclick: () => g.startStroll() }, u.stroll),
         el('button.btn', { onclick: () => this.seven() }, u.seven)),
       g.look.touch && 'DeviceOrientationEvent' in window && window.isSecureContext && el('button.cam.stand', { 'aria-pressed': String(!!g.look.gyro), onclick: async (e) => { const b = e.currentTarget, on = !g.look.gyro; const ok = await g.setGyro(on); b.setAttribute('aria-pressed', String(!!g.look.gyro)); this.hud.toast(on ? (ok ? u.standOn : u.standNo) : u.lookTouch); } }, icon(UI_ICON.turn), u.stand),
@@ -61,11 +62,17 @@ export class Screens {
       el('p.num', { text: P[0] }), el('h2', { text: next ? u.placeDone(r.i + 1) : u.rollDone }), !next && el('p.hand', { text: u.rollDoneSub }),
       el('div.prints', r.photos.map((p, i) => el('button.want.hand', { onclick: () => this.big(p, P[2][i]), style: { animationDelay: `${0.12 + i * 0.12}s` } }, el('div.pic', el('img', { src: p.thumb, alt: '' })), el('span', { text: P[2][i] })))),
       el('div.badges', words.map((w, i) => el(`span${r.got[i] ? '.on' : ''}`, icon(UI_ICON.star), w)), el('small', { text: u.used(r.shots, mm) })),
-      el('div.row', next ? el('button.btn.main', { onclick: () => g.walk.enter(r.i + 1) }, u.nextPlace(t.places[next.id][0])) : el('button.btn.main', { onclick: () => g.toTitle() }, u.quit)),
+      el('div.row', next ? el('button.btn.main', { onclick: () => g.walk.enter(r.i + 1) }, u.nextPlace(t.places[next.id][0])) : el('button.btn.main', { onclick: () => this.keepRoll() }, u.saveRoll)),
       el('div.row', el('button.btn.light', { onclick: async () => { const k = await saveCanvas(await pic(), `lake-believe-${r.i + 1}.jpg`); this.hud.toast(k === 'no' ? u.cantSave : u.saved); } }, u.savePics),
         el('button.btn.ghost', { onclick: async () => { const ok = await copy(g.address(`l-${r.i + 1}`, true)); this.hud.toast(ok ? u.placeLink : u.cantSave); } }, u.sharePlace),
-        el('button.btn.ghost', { onclick: () => g.walk.enter(r.i) }, u.againPlace), next && el('button.btn.ghost', { onclick: () => g.toTitle() }, u.quit))));
+        el('button.btn.ghost', { onclick: () => g.walk.enter(r.i) }, u.againPlace), el('button.btn.ghost', { onclick: () => g.toTitle() }, u.quit))));
     return this.hud.screen(s);
+  }
+  /** all twelve, on one picture */
+  async keepRoll() {
+    const t = T(), u = t.ui, D = save.walk.done, frames = LEVELS.map((l) => ({ name: t.places[l.id][0], pic: D[l.id]?.pic, stars: D[l.id]?.stars })), n = frames.reduce((k, f) => k + (f.stars || 0), 0);
+    const r = await saveCanvas(await drawRoll({ frames, head: u.rollDone, sub: `★ ${n} / ${LEVELS.length * 3}`, foot: this.g.address() }), 'lake-believe-roll.jpg');
+    this.hud.toast(r === 'no' ? u.cantSave : u.saved);
   }
   /** one photograph, as large as it goes */
   big(p, words) {
@@ -111,7 +118,7 @@ export class Screens {
       return el(`button.shotframe${open ? '' : '.shut'}`, { disabled: !open, title: open ? P[1] : u.lockedPlace, onclick: () => { close(); g.walk.enter(i); } },
         el('div.pic', d?.pic ? el('img', { src: d.pic, alt: '' }) : open ? sketch(g, L.asks[L.asks.length - 1]) : null), el('b', { text: i + 1 }), el('span', { text: open ? P[0] : '' }), d && el('i', { 'aria-label': `${d.stars} ${u.stars}` }, [0, 1, 2].map((k) => el(`em${k < d.stars ? '.on' : ''}`, { html: UI_ICON.star }))));
     });
-    close = this.sheet(el('div.panel.rollsheet', el('header', el('div', el('h2', { text: u.roll }), el('p', { text: u.rollSub })), el('button.x', { html: UI_ICON.close, 'aria-label': u.close, onclick: () => close() })), el('div.scroll', el('div.filmroll', frames))));
+    close = this.sheet(el('div.panel.rollsheet', el('header', el('div', el('h2', { text: u.roll }), el('p', { text: u.rollSub })), el('button.x', { html: UI_ICON.close, 'aria-label': u.close, onclick: () => close() })), el('div.scroll', el('div.filmroll', frames), LEVELS.every((l) => W.done[l.id]) && el('div', { style: { marginTop: '18px' } }, el('button.btn.light', { onclick: () => this.keepRoll() }, u.saveRoll)))));
   }
 
   /** seven days on one spot: which camera, and off you go */

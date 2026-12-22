@@ -114,9 +114,7 @@ export async function drawSlip({ photos, words, head, foot }) {
   const W = 1080, H = 1440, c = document.createElement('canvas'), x = c.getContext('2d'), face = 'Round, "PingFang SC", sans-serif';
   c.width = W; c.height = H;
   try { await Promise.all([document.fonts.load('900 40px Round', T().title + head), document.fonts.load('500 30px Hand', words.join(''))]); } catch { /* system fonts then */ }
-  const g = x.createLinearGradient(0, 0, 0, H);
-  [[0, '#5b6fc6'], [0.26, '#c98bb6'], [0.46, '#ffb562'], [0.54, '#ffd79a'], [0.545, '#f6b878'], [0.7, '#c587ab'], [1, '#3a3f86']].forEach(([p, col]) => g.addColorStop(p, col));
-  x.fillStyle = g; x.fillRect(0, 0, W, H);
+  sunset(x, W, H);
   const shots = await Promise.all(photos.map(async (p) => p && { p, im: await load(p.url) })), n = shots.length - 1;
   const print = (s, text, cx, cy, w, h, rot, size) => {
     if (!s?.im) return;
@@ -136,15 +134,47 @@ export async function drawSlip({ photos, words, head, foot }) {
   return c;
 }
 
+/** the whole roll, three strips of four, the way it comes back from the shop: 1080 x 1440 */
+export async function drawRoll({ frames, head, sub, foot }) {
+  const W = 1080, H = 1440, c = document.createElement('canvas'), x = c.getContext('2d'), face = 'Round, "PingFang SC", sans-serif', ims = await Promise.all(frames.map((f) => (f.pic ? load(f.pic) : null)));
+  c.width = W; c.height = H;
+  try { await document.fonts.load('900 40px Round', T().title + head + sub + frames.map((f) => f.name).join('') + '0123456789'); } catch { /* system fonts then */ }
+  sunset(x, W, H);
+  paintTitle(x, T().title.split(' '), W / 2, 150, 112, { face });
+  x.fillStyle = '#17131f'; x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.font = `900 38px ${face}`; x.fillText(head, W / 2, 212);
+  const w = 246, h = 198, gap = 16, x0 = (W - w * 4 - gap * 3) / 2, tall = h + 92;
+  for (let r = 0; r < 3; r++) {
+    const y = 262 + r * (tall + 26);
+    x.fillStyle = '#17131f'; x.fillRect(0, y, W, tall);
+    x.fillStyle = 'rgba(255,226,190,.88)';
+    for (let i = 0; i < 33; i++) for (const e of [y + 11, y + tall - 23]) { x.beginPath(); x.roundRect(8 + i * 33, e, 17, 12, 3); x.fill(); }
+    for (let i = 0; i < 4; i++) {
+      const k = r * 4 + i, f = frames[k], im = ims[k], X = x0 + i * (w + gap), Y = y + 33;
+      x.fillStyle = '#2c2638'; x.fillRect(X, Y, w, h);
+      if (im) x.drawImage(im, X, Y, w, h);
+      x.textBaseline = 'middle'; x.textAlign = 'left'; x.font = `900 19px ${face}`; x.fillStyle = '#ffb52e'; x.fillText(String(k + 1), X + 2, Y + h + 19);
+      const n = x.measureText(String(k + 1) + ' ').width; x.fillStyle = '#f8f7f4'; x.fillText(f.name, X + 4 + n, Y + h + 19, w - n - 74);
+      x.textAlign = 'right'; x.fillStyle = '#ffcb2b'; x.fillText('★'.repeat(f.stars || 0), X + w, Y + h + 19);
+    }
+  }
+  x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.lineJoin = 'round'; x.font = `900 54px ${face}`; x.lineWidth = 13; x.strokeStyle = '#17131f'; x.strokeText(sub, W / 2, H - 92, W - 80); x.fillStyle = '#ffcb2b'; x.fillText(sub, W / 2, H - 92, W - 80);
+  x.globalAlpha = 0.85; x.fillStyle = '#fff'; x.font = `600 23px ${face}`; x.fillText(foot, W / 2, H - 26); x.globalAlpha = 1;
+  return c;
+}
+/** the evening the album pictures are pasted on */
+function sunset(x, W, H) {
+  const g = x.createLinearGradient(0, 0, 0, H);
+  [[0, '#5b6fc6'], [0.26, '#c98bb6'], [0.46, '#ffb562'], [0.54, '#ffd79a'], [0.545, '#f6b878'], [0.7, '#c587ab'], [1, '#3a3f86']].forEach(([p, col]) => g.addColorStop(p, col));
+  x.fillStyle = g; x.fillRect(0, 0, W, H);
+}
+
 /** two photographs of the same thing, one above the other or side by side: 1080 x 1440 */
 export async function drawPair({ a, b, words, head, sub, foot }) {
   const W = 1080, H = 1440, c = document.createElement('canvas'), x = c.getContext('2d'), face = 'Round, "PingFang SC", sans-serif', ims = await Promise.all([load(a.url), load(b.url)]);
   c.width = W; c.height = H;
   try { await Promise.all([document.fonts.load('900 40px Round', T().title + head + sub), document.fonts.load('500 30px Hand', words.join(''))]); } catch { /* system fonts then */ }
-  const g = x.createLinearGradient(0, 0, 0, H);
-  [[0, '#5b6fc6'], [0.26, '#c98bb6'], [0.46, '#ffb562'], [0.54, '#ffd79a'], [0.545, '#f6b878'], [0.7, '#c587ab'], [1, '#3a3f86']].forEach(([p, col]) => g.addColorStop(p, col));
-  x.fillStyle = g; x.fillRect(0, 0, W, H);
-  const ar = a.w / a.h, tall = ar < 1.05, w = tall ? Math.min(450, 820 * ar) : Math.min(700, 440 * ar), h = w / ar, at = tall ? [[W * 0.27, 760], [W * 0.73, 760]] : [[W / 2, 262 + h / 2], [W / 2, 262 + h * 1.5 + 106]];
+  sunset(x, W, H);
+  const ar = a.w / a.h, tall = ar < 1.05, w = tall ? Math.min(450, 820 * ar) : Math.min(700, 418 * ar), h = w / ar, at = tall ? [[W * 0.27, 740], [W * 0.73, 740]] : [[W / 2, 246 + h / 2], [W / 2, 246 + h * 1.5 + 104]];
   ims.forEach((im, i) => {
     const pad = 24, base = 66;
     x.save(); x.translate(...at[i]); x.rotate(i ? 0.014 : -0.016);
