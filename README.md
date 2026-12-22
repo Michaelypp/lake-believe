@@ -16,7 +16,7 @@ In [Birthday, page eleven](https://michaelypp.github.io/lake-believe/#page-11), 
 
 What you pack and what you do on the shore lead to four endings. The album remembers each one you find. Open a print and turn it over to read what Grandma wrote. Pictures and progress stay in this browser. Earlier albums can pick up at the new pages.
 
-After the first page, open the album from **All places**. Swipe or use the left and right arrows to browse. Tap a photo to turn it over. Skip a request on a retake and your old print stays in place. After finishing the story, open the dotted entries at the back for clues to other endings.
+After the first page, open the album from **All places**. Swipe or use the left and right arrows to browse. Tap a photo to turn it over. Skip a request on a retake and your old print stays in place. After the story, open the letter inside the back cover. What you photographed in the fog and how you left the lake shape what Grandma writes. Save the letter with the last photo in your album, or download the entire book. The dotted entries offer clues to other endings.
 
 **Moving to a new device?** Open Settings on the title screen and select **Export backup**. On the other device, choose **Open backup**, select the JSON file, check the page count and choose **Merge albums**. This fills gaps and keeps existing pictures and choices. A backup contains Grandma’s album only. Other modes and settings stay on the original device.
 

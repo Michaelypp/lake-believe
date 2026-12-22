@@ -23,6 +23,20 @@ const zh = {
     tomorrow: '拍完外婆先别走。靠近她，坐下来听完那支歌。',
   },
   settle: '放下相机，坐一会儿', resting: '听她唱完这首歌，走动就能起身。', stayed: '今天不赶路了。', sits: '你没走，我就多唱了一遍。',
+  postscript: {
+    title: '夹在封底的信', sign: '外婆', save: '保存这封信',
+    answer: {
+      home: '你拍的那间屋，窗户上有个小手印。我擦了半扇，剩下那半扇没舍得。',
+      boat: '你寄来的小船，我搁在碗橱上了。下回写信，记得给它画根拴船的绳。',
+      helmet: '那顶帽子我认得。你小时候戴上它，得用两只手扶着，才看得见路。',
+      moon: '我把你拍的月亮举到窗前。那天晚上，咱们家有两个月亮。',
+      blank: '有件事忘了跟你说。那把红椅子，后来接上的那条腿，是你量的。',
+    },
+    goodbye: '门口那块松砖底下，钥匙还在老地方。回来晚了，轻点开门。猫睡得浅。',
+    together: '相片洗出来，多洗一张。猫老在玻璃上挠，以为咱俩在里头。',
+    remember: '你的小名我写在钟背面了。你别翻。我还想自己再叫你一声。',
+    tomorrow: '明天从你接上的那一句唱起。我带两个橘子，你腾只手出来。',
+  },
   endings: {
     goodbye: ['再见', '门关上了。走出好远，我还听得见她叫我把门带上。'],
     together: ['一起回家', '我给她留了半张照片的位置。她往边上挪了挪，给猫也留了点。'],
@@ -199,6 +213,20 @@ const en = {
     tomorrow: 'After her portrait, step closer and sit with her until the song ends.',
   },
   settle: 'Put the camera down and sit', resting: 'Listen to the end of her song. Move to get up.', stayed: 'We had time to sit.', sits: 'You stayed. So I sang it again.',
+  postscript: {
+    title: 'A letter inside the back cover', sign: 'Grandma', save: 'Save the letter',
+    answer: {
+      home: 'There’s a little handprint on the window of that house. I washed half the glass. I couldn’t bring myself to do the rest.',
+      boat: 'I put your boat on top of the cupboard. Next time you write, draw me a bit of rope to tie it up with.',
+      helmet: 'I know that helmet. You used to hold it up with both hands so you could see where you were going.',
+      moon: 'I held your picture of the moon up to the window. For a minute there we had two.',
+      blank: 'I forgot to tell you something. That new leg on the red chair? You measured it yourself.',
+    },
+    goodbye: 'The key’s still under the loose brick by the door. Come in quietly if you’re late. The cat’s a light sleeper.',
+    together: 'Get an extra print, will you? The cat keeps scratching at the glass. She thinks we’re in there.',
+    remember: 'I wrote your nickname on the back of the clock. Don’t turn it over. Let me say it once more on my own.',
+    tomorrow: 'Tomorrow we’ll start with the line you sang for me. Keep one hand free. I’m bringing two oranges.',
+  },
   endings: {
     goodbye: ['Goodbye', 'The door clicked shut. Halfway down the road I could still hear her telling me to close it.'],
     together: ['Home together', 'I saved her half the picture. She moved over to make room for the cat.'],
@@ -355,6 +383,13 @@ const en = {
 const dots = (x) => (typeof x === 'string' ? x.replace(/…/g, '...') : typeof x === 'function' ? x : Array.isArray(x) ? x.map(dots) : Object.fromEntries(Object.entries(x).map(([k, v]) => [k, dots(v)])));
 export const TALE = { zh, en: dots(en) };
 export const tale = () => TALE[lang.id];
+
+// The letter belongs to the current playthrough, even when the album holds several endings.
+export function lastLetter(story, t = tale()) {
+  if (!story.through || !t.endings[story.ending]) return null;
+  const p = t.postscript;
+  return [p.answer[story.answer] || p.answer.blank, p[story.ending], p.sign];
+}
 export function pageText(level) {
   const page = tale().pages[level.id], reply = page.replies?.[level.answer];
   return reply ? { ...page, asks: [reply, ...page.asks.slice(1)] } : page;

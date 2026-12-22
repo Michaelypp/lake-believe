@@ -1,12 +1,12 @@
 // The screens of the album: how it begins, the leaf before a page, the page when it is full, and the last one.
 import { el, fill } from './dom.js';
 import { T, lang } from './i18n.js';
-import { tale } from './tale.js';
+import { tale, lastLetter } from './tale.js';
 import { STORY, PHOTOS, pageIndex } from '../core/story.js';
 import { save, storageFull } from '../save.js';
 import { albumTools } from './keepsakes.js';
 import { albumName, saveCanvas, save as saveFile } from '../album.js';
-import { drawPage, drawBook } from '../book.js';
+import { drawPage, drawBook, drawLetter } from '../book.js';
 
 const said = (line) => line || '……';
 
@@ -138,6 +138,13 @@ export function book(r) {
       el('button.retake', { onclick: () => g.story.page(i) }, D[L.id] ? t.retake : t.continueBook)),
       el('div.leaf3', pages[i].map((p, k) => glued(p?.thumb, p?.line, () => viewPrint(this, all, p), k))));
   };
+  const letter = lastLetter(st);
+  const envelope = letter && el('details.letter', el('summary.hand', t.postscript.title),
+    el('div.hand', letter.map((line) => el('p', { text: line }))),
+    el('button.btn', { onclick: async () => {
+      const c = await drawLetter(g.address()), k = await saveCanvas(c, `${albumName}-letter.jpg`);
+      if (k !== 'cancel') this.hud.toast(k === 'no' ? u.cantSave : u.saved);
+    } }, t.postscript.save));
   const exits = st.through && el('div.endings',
     el('h3', t.endingsLabel + '　' + found.length + ' / ' + Object.keys(t.endings).length),
     Object.entries(t.endings).map(([id, [title, line]]) => el('details', { open: id === st.ending },
@@ -146,7 +153,7 @@ export function book(r) {
   const s = this.hud.screen(el('div.screen.placeend.book.whole', el('div.wrap',
     el('h2.hand', { text: t.album }), el('button.bookexit', { onclick: home, 'aria-label': u.quit }, '×'), resume,
     el('p.printnote', t.savedPrints(all.length, PHOTOS) + '　' + t.note), STORY.map(leaf),
-    el('footer', current && el('p.hand.end', { text: t.ready }), exits,
+    el('footer', current && el('p.hand.end', { text: t.ready }), envelope, exits,
       st.through && el('div.row', ['moving', 'shore'].map((id) => el('button.btn.ghost', { onclick: () => g.story.page(pageIndex(id)) }, t.goOn(pageIndex(id) + 1, t.pages[id].name)))),
       el('p.credit', { text: u.credit }),
       el('div.row', st.through && el('button.btn.main', { onclick: async () => {

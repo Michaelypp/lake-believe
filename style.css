@@ -76,6 +76,14 @@ h1, h2, h3, p { margin: 0; }
 .bookexit { position: fixed; top: calc(14px + var(--sat)); right: calc(16px + var(--sar)); z-index: 2; box-shadow: 0 2px 9px #0004; }
 .book .retake:hover, .filmnav button:hover, .bookexit:hover { background: #69576a; }
 .whole .endings { width: min(620px, 100%); margin: 12px auto; }
+.whole details.letter { width: min(540px, 95%); border-radius: 4px; background: #faf1d9; box-shadow: 0 6px 18px #0e081b55; }
+.whole .letter summary.hand { position: relative; cursor: pointer; color: #6e4034; padding: 20px 44px; font-size: 24px; }
+.whole .letter summary::marker { color: #ad4136; font-size: 15px; }
+.whole .letter summary::after { content: ''; position: absolute; right: 14px; top: 15px; width: 24px; height: 30px; background: radial-gradient(circle at 65% 35%, #fae6a5 20%, transparent 22%), linear-gradient(#6595a8 62%, #e9bc8e 63%, #89a19e 76%); border: 2px dashed #fcf3db; transform: rotate(7deg); }
+.whole .letter div.hand { padding: 20px 7% 24px; border-top: 1px dashed #b69c73; color: #473839; font-size: 22px; text-align: left; line-height: 1.55; }
+.whole .letter p + p { margin-top: .8em; }
+.whole .letter p:last-child { text-align: right; }
+.whole .letter .btn { justify-self: center; margin: 0 auto 14px; font-size: 18px; }
 .whole .endings h3 { color: #f3c661; font-size: 18px; margin-bottom: 12px; }
 .whole .endings details { text-align: left; border-bottom: 1px solid #fff2; padding: 10px; }
 .whole .endings summary.hand { cursor: pointer; font-size: 24px; line-height: 1.4; }

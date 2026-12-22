@@ -7,13 +7,29 @@ import { ASKS } from '../src/core/asks.js';
 import { Rng } from '../src/core/rng.js';
 import { MESH_INFO } from '../src/gfx/meshes.js';
 import { T, lang } from '../src/ui/i18n.js';
-import { TALE, tale, words, pageText } from '../src/ui/tale.js';
+import { TALE, tale, words, pageText, lastLetter } from '../src/ui/tale.js';
 import { solvePage } from '../tools/sim/pages.mjs';
 import { decorate } from '../src/atmosphere.js';
 import { rate } from '../tools/sim/spots.mjs';
 import { sunOf } from '../tools/sim/solve.mjs';
 
 const DEG = Math.PI / 180, WIDE = [1.78, 76], PHONE = [0.47, 42.4], KEPT = [['cat', 'yellow'], ['elephant', 'blue'], ['cake', 'red']], kindOf = (p) => (Array.isArray(p) ? p[0] : p);
+
+test('the letter waits for the last page and answers every choice in both languages', () => {
+  for (const t of Object.values(TALE)) {
+    assert.equal(lastLetter({ through: false, ending: 'tomorrow' }, t), null);
+    assert.equal(lastLetter({ through: true, ending: null }, t), null);
+    const letters = new Set();
+    for (const answer of [null, ...Object.keys(LETTER)]) for (const ending of Object.keys(t.endings)) {
+      const lines = lastLetter({ through: true, answer, ending }, t);
+      assert.ok(lines.every((line) => typeof line === 'string' && line.trim().length));
+      assert.equal(lines[2], t.postscript.sign);
+      letters.add(lines.join('\n'));
+    }
+    assert.equal(letters.size, 20);
+  }
+});
+
 const page = (id, seed = 1, [aspect, fov] = WIDE) => { const L = pageFor(pageIndex(id), { kept: KEPT }); return new Walk(L, { rng: new Rng(seed), info: MESH_INFO, aspect, hfov: fov * DEG, sun: sunOf(L) }); };
 const turn = (S, deg, dt = 1 / 60) => { const n = Math.max(1, Math.ceil(Math.abs(deg) / 5)); for (let i = 0; i < n; i++) S.step(dt, { yaw: S.yaw + deg / n * DEG, pitch: S.pitch }); };
 const rest = (S, secs, go = {}) => { for (let t = 0; t < secs; t += 1 / 60) S.step(1 / 60, { yaw: S.yaw, pitch: S.pitch, ...go }); };
