@@ -1,4 +1,4 @@
-// Turning your head: mouse (pointer lock), dragging, keys, or turning the phone itself.
+// Turning your head: mouse (pointer lock), dragging, keys, or turning the phone itself. And walking: WASD, or a thumb.
 import { clamp, damp, wrap } from './gfx/math.js';
 
 export class Look {
@@ -20,6 +20,8 @@ export class Look {
     this.shoot = () => {};
     this.moved = 0;
     this.touch = matchMedia('(pointer: coarse)').matches;
+    this.feet(false);
+    this.stick = null;     // the thumb that walks
     this.gyro = null;
     const on = (t, e, f, o) => t.addEventListener(e, f, o);
     on(el, 'pointerdown', (e) => this.down(e));
@@ -30,7 +32,7 @@ export class Look {
     on(document, 'pointerlockerror', () => { if (!this.had) { this.noLock = true; this.onRefused?.(); } });
     on(window, 'keydown', (e) => this.key(e, true));
     on(window, 'keyup', (e) => this.key(e, false));
-    on(window, 'blur', () => { this.keys.clear(); this.drag = null; });
+    on(window, 'blur', () => { this.keys.clear(); this.drag = null; this.stick = null; this.onStick?.(null); });
     on(el, 'contextmenu', (e) => e.preventDefault());
     on(el, 'touchstart', (e) => { if (this.on && e.cancelable) e.preventDefault(); }, { passive: false });
   }
@@ -47,6 +49,16 @@ export class Look {
   get waiting() { return this.wantLock && !this.locked && !this.noLock && !this.touch && !!this.el.requestPointerLock; }
   unlock() { this.wantLock = false; if (document.pointerLockElement) document.exitPointerLock(); }
 
+  /** on foot you can also look at the ground and the sky */
+  feet(on) { this.walk = on; this.low = on ? -1.2 : -0.13; this.high = on ? 1 : 0.24; this.tilt = on ? 1.35 : 1; this.stick = null; this.onStick?.(null); }
+  /** which way the feet want to go: right and ahead, -1 to 1 */
+  go() {
+    const k = (...a) => a.some((x) => this.keys.has(x)), s = this.stick;
+    let right = (k('d') ? 1 : 0) - (k('a') ? 1 : 0), ahead = (k('w', 'arrowup') ? 1 : 0) - (k('s', 'arrowdown') ? 1 : 0);
+    if (s) { const dx = s.x - s.sx, dy = s.y - s.sy, d = Math.hypot(dx, dy), f = clamp((d - 6) / 44) / (d || 1); right += dx * f; ahead -= dy * f; }
+    return { right, ahead, speed: k('shift') ? 4.6 : 2.9 };
+  }
+
   scale() { return (this.fov / this.width) * this.set.sens; }
 
   down(e) {
@@ -54,6 +66,12 @@ export class Look {
     if (e.pointerType === 'touch') this.touch = true;
     if (this.locked) { if (e.button === 0) this.shoot(); return; }
     if (e.pointerType === 'mouse' && this.wantLock && !this.noLock) { this.lock(); return; }
+    if (this.walk && !this.stick && e.pointerType === 'touch' && e.clientX < innerWidth * 0.42 && e.clientY > innerHeight * 0.45) {
+      this.stick = { id: e.pointerId, sx: e.clientX, sy: e.clientY, x: e.clientX, y: e.clientY };
+      this.onStick?.(this.stick);
+      try { this.el.setPointerCapture(e.pointerId); } catch { /* fine without */ }
+      return;
+    }
     this.drag = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), sx: e.clientX, sy: e.clientY, st: performance.now() };
     this.vel = 0;
     this.moved = 0;
@@ -62,18 +80,20 @@ export class Look {
 
   move(e) {
     if (!this.on) return;
-    if (this.locked) { this.turn(e.movementX * this.scale() * 1.15, -e.movementY * this.scale() * 0.7); return; }
+    if (this.locked) { this.turn(e.movementX * this.scale() * 1.15, -e.movementY * this.scale() * 0.7 * this.tilt); return; }
+    if (this.stick?.id === e.pointerId) { this.stick.x = e.clientX; this.stick.y = e.clientY; this.onStick?.(this.stick); return; }
     const d = this.drag;
     if (!d || d.id !== e.pointerId) return;
     const dx = e.clientX - d.x, dy = e.clientY - d.y, now = performance.now(), dt = Math.max(1, now - d.t) / 1000;
     this.moved += Math.abs(dx) + Math.abs(dy);
     const k = this.scale() * (e.pointerType === 'touch' ? 1.35 : 1.2);
-    this.turn(-dx * k, dy * k * 0.6);
+    this.turn(-dx * k, dy * k * 0.6 * this.tilt);
     this.vel = this.vel * 0.55 + (-dx * k / dt) * 0.45;
     d.x = e.clientX; d.y = e.clientY; d.t = now;
   }
 
   up(e) {
+    if (this.stick?.id === e.pointerId) { this.stick = null; this.onStick?.(null); return; }
     const d = this.drag;
     if (!d || d.id !== e.pointerId) return;
     this.drag = null;
@@ -87,7 +107,7 @@ export class Look {
     const k = e.key.toLowerCase();
     if (down && !e.repeat && this.onKey?.(k, e)) { e.preventDefault(); return; }
     if (!this.on) return;
-    if (['arrowleft', 'arrowright', 'a', 'd'].includes(k)) { down ? this.keys.add(k) : this.keys.delete(k); e.preventDefault(); }
+    if (['arrowleft', 'arrowright', 'a', 'd'].includes(k) || (this.walk && ['w', 's', 'arrowup', 'arrowdown', 'shift'].includes(k))) { down ? this.keys.add(k) : this.keys.delete(k); e.preventDefault(); }
     if (down && !e.repeat && (k === ' ' || k === 'enter')) { e.preventDefault(); this.shoot(); }
   }
 
@@ -118,8 +138,8 @@ export class Look {
   /** returns how far to turn this frame */
   step(dt) {
     let dir = 0;
-    if (this.keys.has('arrowleft') || this.keys.has('a')) dir -= 1;
-    if (this.keys.has('arrowright') || this.keys.has('d')) dir += 1;
+    if (this.keys.has('arrowleft') || (!this.walk && this.keys.has('a'))) dir -= 1;
+    if (this.keys.has('arrowright') || (!this.walk && this.keys.has('d'))) dir += 1;
     this.kv = damp(this.kv || 0, dir * 2.5 * this.set.sens * (this.flip || 1), dir ? 9 : 14, dt);
     if (Math.abs(this.kv) > 0.002) this.pend += this.kv * dt;
     if (!this.drag && Math.abs(this.vel) > 0.01) { this.pend += this.vel * dt * (this.flip || 1); this.vel *= Math.exp(-2.9 * dt); } else if (!this.drag) this.vel = 0;
@@ -128,8 +148,8 @@ export class Look {
     this.pend -= d;
     const p = this.pitchPend * k;
     this.pitchPend -= p;
-    this.pitch = clamp(this.pitch + p, -0.13, 0.24);
+    this.pitch = clamp(this.pitch + p, this.low, this.high);
     return d;
   }
-  stop() { this.vel = 0; this.pend = 0; this.pitchPend = 0; this.kv = 0; this.keys.clear(); this.drag = null; }
+  stop() { this.vel = 0; this.pend = 0; this.pitchPend = 0; this.kv = 0; this.keys.clear(); this.drag = null; this.stick = null; this.onStick?.(null); }
 }

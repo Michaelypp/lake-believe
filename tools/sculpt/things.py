@@ -853,6 +853,105 @@ def photographer():
     return Thing('photographer', parts, {}, wide=.5)
 
 
+# scenery for walking: these stay where they are ------------------------------
+def column():
+    flutes = cap((0, .52, .395), (0, 2.42, .345), .055).ring(12)
+    shaft = lathe([(0, .30), (.365, .30), (.35, 1.4), (.305, 2.62), (0, 2.62)], .02).cut(flutes, .03)
+    base = union(box(.54, .10, .54, .035, (0, .10, 0)), torus(.36, .085, (0, .26, 0)), k=.03)
+    neck = union(torus(.315, .055, (0, 2.60, 0)), cone(.32, .47, .10, .02, (0, 2.73, 0)), k=.03)
+    top = box(.55, .075, .55, .03, (0, 2.90, 0))
+    return Thing('column', [Part(shaft, MAIN, tris=1500, res=130), Part(base, LIGHT, tris=520, res=90), Part(neck, LIGHT, tris=420, res=80), Part(top, MAIN, tris=120, res=70)], {}, wide=.55)
+
+
+def palm():
+    """an open hand rising out of the water, to put things on"""
+    sleeve = cone(.35, .31, .32, .05, (-.10, .26, 0))
+    cuff = cyl(.34, .085, .05, (-.10, .62, 0))
+    wrist = tube(bez([(-.10, .60, 0), (-.12, .95, 0), (-.05, 1.14, 0)], 6), [.20, .19, .22])
+    flat = box(.40, .13, .36, .12, (.04, 1.24, 0)).rz(3)
+    fs = [tube(bez([(.34, 1.27, z), (.66, 1.27, z * 1.12), (.92, 1.36, z * 1.16), (1.0 - .05 * abs(i - 1.3), 1.66, z * 1.14)], 10), [.115, .108, .098, .086]) for i, z in enumerate((-.27, -.09, .09, .27))]
+    thumb = tube(bez([(-.22, 1.20, .16), (-.52, 1.24, .24), (-.66, 1.42, .22), (-.64, 1.64, .16)], 9), [.13, .12, .11, .09])
+    hd = flat.u(wrist, .10)
+    for f in fs:
+        hd = hd.u(f, .045)
+    hd = hd.u(thumb, .07).cut(ell(.42, .13, .34, (.12, 1.46, 0)), .10)
+    nails = union(*[ell(.028, .075, .06, (1.075 - .05 * abs(i - 1.3), 1.66, z * 1.14)) for i, z in enumerate((-.27, -.09, .09, .27))])
+    btn = sphere(.045, (.02, .62, .31)) | sphere(.045, (-.14, .62, .335))
+    return Thing('palm', [Part(sleeve, DARK, tris=320, res=80), Part(cuff, CREAM, tris=240, res=60), Part(hd, MAIN, tris=2700, res=150), Part(nails, LIGHT, tris=220, res=60), Part(btn, GLOW, tris=100, res=40)], {}, wide=.9)
+
+
+def frame():
+    """a big picture frame with nothing in it"""
+    ring = box(1.30, 1.30, .13, .06, (0, 1.32, 0)).cut(box(.98, .98, 1, .03, (0, 1.32, 0)), .03)
+    lip = box(1.04, 1.04, .08, .02, (0, 1.32, .02)) - box(.95, .95, 1, .02, (0, 1.32, 0))
+    c = union(ell(.21, .21, .11, (1.17, 1.17, .08)), sphere(.075, (.93, 1.21, .11)), sphere(.075, (1.21, .93, .11)), k=.05)
+    corners = SDF(lambda p: c.f(np.stack([np.abs(p[:, 0]), np.abs(p[:, 1] - F(1.32)), p[:, 2]], 1)))
+    mid = union(ell(.24, .10, .10, (0, 2.56, .07)), sphere(.09, (0, 2.68, .06)), k=.05)
+    return Thing('frame', [Part(ring, MAIN, tris=900, res=140), Part(lip, LIGHT, tris=260, res=120), Part(corners, MAIN, tris=1100, res=150), Part(mid, MAIN, tris=320, res=70)], {}, wide=1.2)
+
+
+def boat():
+    R, d, top = 2.012, 1.492, .62
+
+    def plan(p, w=0.0):
+        y = np.clip(F(top) - p[:, 1], 0, 2)
+        return np.hypot(p[:, 0] * F(.96), np.abs(p[:, 2]) + F(d)) - F(R + w) + y * y * F(.95)
+    solid = lambda w, floor: SDF(lambda p: np.maximum(np.maximum(plan(p, w), p[:, 1] - F(top)), F(floor) - p[:, 1]) * F(.75))
+    hull = solid(0, .0) - solid(-.10, .15).t(0, .02, 0)
+    rail = SDF(lambda p: np.hypot(plan(np.stack([p[:, 0], np.full(len(p), F(top)), p[:, 2]], 1)) + F(.02), p[:, 1] - F(top)) - F(.045))
+    seats = box(.13, .025, .36, .015, (-.42, .45, 0)) | box(.13, .025, .36, .015, (.42, .45, 0))
+    oars = (cap((-.75, .68, .30), (.95, .72, .62), .026) | ell(.22, .022, .07, (1.08, .725, .645)).ry(-10.6 * 0)).mz()
+    down = lambda a: a.t(0, -.13, 0)
+    return Thing('boat', [Part(down(hull), MAIN, tris=1500, res=150), Part(down(rail), LIGHT, tris=700, res=140), Part(down(seats), CREAM, tris=160, res=80), Part(down(oars), CREAM, tris=420, res=130)], {}, wide=1.2)
+
+
+def print_():
+    """photo paper lying on the water"""
+    card = box(.78, .022, .90, .018, (0, .012, 0))
+    pic = box(.66, .024, .64, .010, (0, .014, -.12))
+    return Thing('print', [Part(card, CREAM, tris=120, res=90), Part(pic, LIGHT, tris=80, res=90)], {}, wide=.8)
+
+
+def plinth():
+    body = box(.42, .42, .42, .02, (0, .48, 0))
+    slabs = box(.50, .05, .50, .02, (0, .05, 0)) | box(.50, .05, .50, .02, (0, .95, 0))
+    plate = box(.20, .075, .02, .01, (0, .60, .43))
+    return Thing('plinth', [Part(body, MAIN, tris=120, res=70), Part(slabs, LIGHT, tris=220, res=80), Part(plate, DARK, tris=60, res=40)], {}, wide=.5)
+
+
+def stairs():
+    """going up, to nowhere"""
+    n, w = 8, .62
+    steps = union(*[box(.17, (i + 1) * .15, w, .02, (-1.2 + i * .30, (i + 1) * .15, 0)) for i in range(n)])
+    under = cyl(1.15, 2, .02).rx(90).t(1.18, -.22, 0) & box(1.36, .9, 2, .02, (.02, .55, 0))
+    body = steps.cut(under, .02)
+    tread = union(*[box(.19, .028, w + .035, .02, (-1.2 + i * .30, (i + 1) * .30, 0)) for i in range(n)])
+    return Thing('stairs', [Part(body, MAIN, tris=700, res=150), Part(tread, LIGHT, tris=620, res=150)], {}, wide=1.3)
+
+
+def tree():
+    trunk = tube(bez([(0, -.05, 0), (.10, .55, .02), (-.08, 1.0, 0), (.05, 1.6, 0)], 9), [.17, .12, .11, .09]).u(tube(bez([(-.02, .95, 0), (.22, 1.25, .03), (.40, 1.5, .02)], 6), [.07, .05]), .06)
+    roots = tube(bez([(0, .12, .04), (0, .05, .22), (0, -.03, .36)], 5), [.08, .045]).ring(5, .4)
+    rng = np.random.RandomState(12)
+    puffs = [ell(.62, .50, .58, (0, 2.12, 0)), ell(.46, .36, .42, (.56, 1.78, .06)), ell(.44, .36, .42, (-.52, 1.80, -.02)), ell(.42, .36, .40, (.16, 2.55, -.02))]
+    puffs += [sphere(rng.uniform(.17, .27), (rng.uniform(-.75, .8), rng.uniform(1.65, 2.6), rng.uniform(-.42, .42))) for _ in range(12)]
+    crown = union(*puffs, k=.10)
+    fruit = union(*[sphere(.075, on(crown, (np.sin(a), e, np.cos(a)), (0, 2.1, 0))) for a, e in ((.4, .1), (1.6, -.3), (2.9, .3), (4.1, -.1), (5.2, .4), (5.9, -.35))])
+    return Thing('tree', [Part(trunk.u(roots, .08), DARK, tris=700, res=110), Part(crown, MAIN, tris=2300, res=130), Part(fruit, GLOW, tris=260, res=90)], {}, wide=.9)
+
+
+def house():
+    walls = box(.78, .62, .66, .03, (0, .60, 0)) | (extrude([(-.76, 1.15), (.76, 1.15), (0, 1.86)], .63, .02))
+    roof = (box(.66, .055, .82, .03).rz(-43).t(.42, 1.54, 0)).mx()
+    chim = box(.11, .30, .11, .02, (.42, 1.86, -.18)) | box(.14, .035, .14, .02, (.42, 2.15, -.18))
+    door_ = box(.19, .36, .03, .02, (0, .38, .665))
+    knob = sphere(.03, (.12, .38, .71))
+    win = (box(.15, .15, .02, .02, (.48, .74, .665)).mx() | cyl(.13, .02, .01).rx(90).t(0, 1.38, .635) | box(.02, .17, .17, .02, (.785, .76, 0)).mx())
+    sill = box(.19, .025, .05, .015, (.48, .565, .68)).mx()
+    step = box(.27, .05, .14, .02, (0, .03, .78))
+    return Thing('house', [Part(walls, CREAM, tris=320, res=110), Part(roof, MAIN, tris=260, res=110), Part(chim, DARK, tris=160, res=50), Part(door_, MAIN, tris=80, res=50), Part(knob, GLOW, tris=60, res=20), Part(win, GLOW, tris=420, res=100), Part(sill, DARK, tris=120, res=70), Part(step, DARK, tris=80, res=50)], {}, wide=.9)
+
+
 # the title, standing in the lake ---------------------------------------------
 def _word(text, height, depth=.30, grow=.018, tight=0.0):
     """letters as puffy toys: outline from a font, distance field, soft pillow front"""
@@ -909,9 +1008,10 @@ def enI(): return Thing('enI', [Part(_word('I', 1.0, .26), MAIN, tris=300, res=1
 def enV(): return Thing('enV', [Part(_word('V', 1.0, .26), MAIN, tris=520, res=110)], {}, wide=.7)
 
 
-ALL = {f.__name__: f for f in (
+ALL = {f.__name__.strip('_'): f for f in (
     chair, lamp, door, tub, cactus, phone,
     whale, cat, elephant, goldfish, rabbit, egg, chameleon, octopus, spider, ghost, owl, flamingo, dino,
     clock, candle, snowman, signal, mirror, streetlamp, fridge, hourglass, vending, moon, blackhole, ufo, copier, hand, cake, gift,
     eye, shadow, photographer,
+    column, palm, frame, boat, print_, plinth, stairs, tree, house,
     zh0, zh1, zh2, enL, enA, enK, enE, enB, enI, enV)}

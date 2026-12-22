@@ -2,6 +2,7 @@
 import { lin, clamp, lerp, damp, wrap, smooth, backOut, TAU } from './gfx/math.js';
 import { MESH_INFO } from './gfx/meshes.js';
 import { KINDS } from './core/kinds.js';
+import { LEAP } from './core/walk.js';
 
 export const HEX = { red: '#ee4b34', yellow: '#ffcb2b', blue: '#2b62ea', white: '#f3efe6', black: '#17131f', kind: '#35d39a', web: '#e9e4f5', gray: '#d8d4dc' };
 export const LIN = Object.fromEntries(Object.entries(HEX).map(([k, v]) => [k, lin(v)]));
@@ -54,6 +55,7 @@ export class Stage {
   }
 
   place(lake, t, v) {
+    if (lake.placed) { v.a = -t.yaw; v.d = 5; v.x = t.x; v.z = t.z; v.turn = 0; v.k = t.k / fit(t.kind).s; return; }      // on foot, things stand where they stand
     const row = t.slot % 2 ? this.far : this.near, a = t.slot * lake.gap - this.blown + v.jx * lake.gap, d = row.d + v.jd;
     v.a = a; v.d = d;
     v.x = Math.sin(a) * d; v.z = -Math.cos(a) * d;
@@ -118,13 +120,13 @@ export class Stage {
     this.place(lake, t, v);
     const pop = clamp((c - v.born) / 0.42), grow = pop < 1 ? 0.55 + 0.45 * backOut(pop, 2.2) : 1;
     const b = v.bounce > 0 ? Math.sin(v.bounce * Math.PI) : 0;
-    let scale = v.k * f.s * (0.9 + 0.1 * grow), y = f.y * v.k, squash = (pop < 1 ? lerp(0.72, 1, backOut(pop, 2.6)) : 1) + b * 0.16, tilt = 0, jelly = (pop < 1 ? (1 - pop) * 0.12 : 0) + v.excite * 0.05, melt = 0, fade = 1, extra = null, base = f.w * f.s * v.k * 0.40;
+    let scale = v.k * f.s * (0.9 + 0.1 * grow), y = lake.placed ? t.y : f.y * v.k, squash = (pop < 1 ? lerp(0.72, 1, backOut(pop, 2.6)) : 1) + b * 0.16, tilt = 0, jelly = (pop < 1 ? (1 - pop) * 0.12 : 0) + v.excite * 0.05, melt = 0, fade = 1, extra = null, base = f.w * f.s * v.k * 0.40;
     y += b * 0.28 * v.k;
     const q = this.time + t.phase;
     if (kind === 'whale') {
-      if (t.air) { const j = clamp(t.jump); y += Math.sin(j * Math.PI) * 2.25 * v.k - 0.55 * v.k * Math.cos(j * Math.PI) ** 2 * 0.4; tilt = lerp(-0.62, 0.55, j); base = 0; } else y += (-0.34 + 0.05 * Math.sin(q * 1.3)) * v.k;
-    } else if (kind === 'ghost') { y += Math.sin(q * 1.6) * 0.10; fade = clamp(1 - (t.stare || 0) / K.secs * 0.85, 0.12, 1); base = 0.01; tilt = Math.sin(q * 0.9) * 0.06; } else if (kind === 'ufo' || kind === 'moon' || kind === 'blackhole') { y += Math.sin(q * 1.1) * 0.08; base *= 0.4; } else if (kind === 'snowman') melt = clamp((t.seen || 0) * K.rate / K.pts) * 0.95;
-    else if (kind === 'egg') { const s = clamp(t.seen / K.secs); jelly += s * s * 0.09; tilt = Math.sin(q * 26) * s * s * 0.09; } else if (kind === 'goldfish') { const s = clamp((t.seen - K.secs + 1.6) / 1.6); jelly += s * 0.1; } else if (kind === 'eye') { v.excite = Math.max(v.excite, 0.2); }
+      if (t.air) { const j = clamp(t.jump); y += Math.sin(j * Math.PI) * (lake.placed ? LEAP : 2.25 * v.k) - 0.55 * v.k * Math.cos(j * Math.PI) ** 2 * 0.4; tilt = lerp(-0.62, 0.55, j); base = 0; } else y += (-0.34 + 0.05 * Math.sin(q * 1.3)) * v.k;
+    } else if (kind === 'ghost') { y += Math.sin(q * 1.6) * 0.10; fade = clamp(1 - (t.stare || 0) / (lake.placed ? 0.55 : K.secs) * 0.85, 0.12, 1); base = 0.01; tilt = Math.sin(q * 0.9) * 0.06; } else if (kind === 'ufo' || kind === 'moon' || kind === 'blackhole') { y += Math.sin(q * 1.1) * 0.08; base *= 0.4; } else if (kind === 'snowman' && !lake.placed) melt = clamp((t.seen || 0) * K.rate / K.pts) * 0.95;
+    else if (kind === 'egg' && !lake.placed) { const s = clamp(t.seen / K.secs); jelly += s * s * 0.09; tilt = Math.sin(q * 26) * s * s * 0.09; } else if (kind === 'goldfish' && !lake.placed) { const s = clamp((t.seen - K.secs + 1.6) / 1.6); jelly += s * 0.1; } else if (kind === 'eye') { v.excite = Math.max(v.excite, 0.2); }
     if (t.limit) { const s = clamp((t.seen - t.limit + 1.7) / 1.7); jelly += s * s * 0.14; tilt += Math.sin(q * 30) * s * s * 0.05; }     // about to slip away
     if (kind === 'signal') out.signal = t.light === 'red' ? 0 : t.light === 'yellow' ? 1 : 2;
     if (kind === 'candle') out.excite = clamp((t.seen || 0) / 12) * 1.6;

@@ -109,6 +109,33 @@ export async function drawAlbum({ photos, score, head, stats, foot }) {
   return c;
 }
 
+/** the photographs from one place on foot, as one picture to post: 1080 x 1440 */
+export async function drawSlip({ photos, words, head, foot }) {
+  const W = 1080, H = 1440, c = document.createElement('canvas'), x = c.getContext('2d'), face = 'Round, "PingFang SC", sans-serif';
+  c.width = W; c.height = H;
+  try { await Promise.all([document.fonts.load('900 40px Round', T().title + head), document.fonts.load('500 30px Hand', words.join(''))]); } catch { /* system fonts then */ }
+  const g = x.createLinearGradient(0, 0, 0, H);
+  [[0, '#5b6fc6'], [0.26, '#c98bb6'], [0.46, '#ffb562'], [0.54, '#ffd79a'], [0.545, '#f6b878'], [0.7, '#c587ab'], [1, '#3a3f86']].forEach(([p, col]) => g.addColorStop(p, col));
+  x.fillStyle = g; x.fillRect(0, 0, W, H);
+  const shots = await Promise.all(photos.map(async (p) => p && { p, im: await load(p.url) })), n = shots.length - 1;
+  const print = (s, text, cx, cy, w, h, rot, size) => {
+    if (!s?.im) return;
+    const pad = w * 0.035, base = size * 2.2, [sx, sy, sw, sh] = s.p.crop, a = w / h, b = sw / sh, cw = b > a ? sh * a : sw, ch = b > a ? sh : sw / a;
+    x.save(); x.translate(cx, cy); x.rotate(rot);
+    x.shadowColor = 'rgba(20,10,35,.45)'; x.shadowBlur = 34; x.shadowOffsetY = 14;
+    x.fillStyle = '#f8f7f4'; x.fillRect(-w / 2 - pad, -h / 2 - pad, w + pad * 2, h + pad + base); x.shadowColor = 'transparent';
+    x.drawImage(s.im, sx + (sw - cw) / 2, sy + (sh - ch) / 2, cw, ch, -w / 2, -h / 2, w, h);
+    x.fillStyle = '#17131f'; x.textBaseline = 'middle'; x.textAlign = 'center'; x.font = `500 ${size}px Hand, "Kaiti SC", KaiTi, serif`; x.fillText(text, 0, h / 2 + base * 0.5, w);
+    x.restore();
+  };
+  paintTitle(x, T().title.split(' '), W / 2, 146, 112, { face });
+  x.fillStyle = '#17131f'; x.textAlign = 'center'; x.font = `900 36px ${face}`; x.fillText(head, W / 2, 206);
+  print(shots[0], words[0], W * 0.27, 1160, 400, 312, -0.035, 30); print(shots[1], words[1], W * 0.73, 1160, 400, 312, 0.03, 30);
+  print(shots[n], words[n], W / 2, 560, 800, 600, -0.012, 42);
+  x.globalAlpha = 0.85; x.fillStyle = '#fff'; x.font = `600 23px ${face}`; x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.fillText(foot, W / 2, H - 24); x.globalAlpha = 1;
+  return c;
+}
+
 /** save through whatever this page is allowed to use */
 export const saveCanvas = async (canvas, name) => save(await new Promise((r) => canvas.toBlob(r, 'image/jpeg', 0.92)), name);
 export async function save(blob, name) {

@@ -9,6 +9,9 @@ import { holiday } from '../core/daily.js';
 import { drawAlbum, saveCanvas, save as saveFile, copy, squares, encode } from '../album.js';
 import { shoot, filmType } from '../film.js';
 import { noteArt } from './hud.js';
+import { sketch } from './slip.js';
+import { LEVELS, levelFor } from '../core/levels.js';
+import { drawSlip } from '../album.js';
 
 const icon = (html) => el('span', { html });
 
@@ -18,7 +21,7 @@ export class Screens {
   /* title ------------------------------------------------------------------- */
   title() {
     const t = T(), g = this.g, u = t.ui;
-    const cams = Object.keys(CAMERAS), open = cams.filter((c) => save.unlocked[c]), old = loadWeek();
+    const begun = Object.keys(save.walk.done).length > 0, at = Math.min(save.walk.at || 0, LEVELS.length - 1);
     const s = el('div.screen.title', { 'aria-label': t.title },
       el('h1', { text: t.title }),
       el('div.corner-r',
@@ -27,16 +30,72 @@ export class Screens {
         el('button.round', { html: UI_ICON.book, 'aria-label': u.book, title: u.book, onclick: () => this.guide() }),
         el('button.round', { html: UI_ICON.gear, 'aria-label': u.settings, title: u.settings, onclick: () => this.settings() })),
       el('p.line', { text: t.tagline }),
-      open.length > 1 && el('div.cams', { role: 'group', 'aria-label': u.camera }, cams.map((c) => el('button.cam', { 'aria-pressed': String(save.camera === c), disabled: !save.unlocked[c], title: save.unlocked[c] ? t.cameras[c][1] : t.cameras[c][2], onclick: (e) => { save.camera = c; keep(); for (const b of e.currentTarget.parentNode.children) b.setAttribute('aria-pressed', String(b === e.currentTarget)); this.hud.toast(t.cameras[c][1]); g.sound.play('wood', { gain: 0.4 }); } }, t.cameras[c][0]))),
       el('div.row',
-        old ? el('button.btn.main', { onclick: () => g.resumeWeek() }, u.resumeWeek(old.week.day + 1 <= DAYS ? t.days[old.week.day + 1] : t.dayN(old.week.day + 1))) : el('button.btn.main', { onclick: () => g.startWeek() }, u.start),
-        old && el('button.btn', { onclick: () => g.startWeek() }, u.week),
+        el('button.btn.main', { onclick: () => g.walk.enter(at) }, begun ? u.walkOn(at + 1, t.places[LEVELS[at].id][0]) : u.setOut)),
+      el('div.row.small',
+        begun && el('button.btn', { onclick: () => this.roll() }, u.roll),
+        el('button.btn', { onclick: () => this.seven() }, u.seven),
         el('button.btn', { onclick: () => this.daily() }, `${u.daily} ${today()}`, holiday(today()) && el('span.fest', { text: t.holidays[holiday(today())][0] })),
         el('button.btn', { onclick: () => g.startStroll() }, u.stroll)),
       g.look.touch && 'DeviceOrientationEvent' in window && window.isSecureContext && el('button.cam.stand', { 'aria-pressed': String(!!g.look.gyro), onclick: async (e) => { const b = e.currentTarget, on = !g.look.gyro; const ok = await g.setGyro(on); b.setAttribute('aria-pressed', String(!!g.look.gyro)); this.hud.toast(on ? (ok ? u.standOn : u.standNo) : u.lookTouch); } }, icon(UI_ICON.turn), u.stand),
       el('p.credit', { text: u.credit }));
-    if (save.best) $('.row', s).append(el('span.line', { text: u.bestEver(num(save.best)), style: { fontSize: '17px' } }));
     return this.hud.screen(s);
+  }
+
+  /* on foot ------------------------------------------------------------------- */
+  /** the card before a place: where this is and what is wanted there */
+  place(walker, onGo) {
+    const t = T(), g = this.g, L = walker.level, P = t.places[L.id];
+    return this.hud.screen(el('div.screen.dawn.place', { onclick: () => onGo() },
+      el('p.num', { text: t.ui.placeN(walker.i + 1) }), el('h2', { text: P[0] }), el('p.hand', { text: P[1] }),
+      el('div.slip.big', L.asks.map((a, i) => el(`div.want.hand${L.steps && i ? '.later' : ''}`, el('div.pic', sketch(g, a)), el('span', { text: P[2][i] })))),
+      el('p.go', { text: g.look.touch ? t.ui.wakeTouch : t.ui.openEyes })));
+  }
+
+  /** the photographs from one place, and the way to the next */
+  placeEnd(r) {
+    const g = this.g, t = T(), u = t.ui, P = t.places[r.level.id], next = LEVELS[r.i + 1], mm = `${Math.floor(r.secs / 60)}:${String(r.secs % 60).padStart(2, '0')}`;
+    const words = [u.badge[0], u.badge[1](r.level.par), u.badge[2](r.limit)], foot = g.address();
+    const pic = () => drawSlip({ photos: r.photos, words: P[2], head: u.walkOn(r.i + 1, P[0]), foot });
+    const s = el('div.screen.placeend', el('div.wrap',
+      el('p.num', { text: P[0] }), el('h2', { text: next ? u.placeDone(r.i + 1) : u.rollDone }), !next && el('p.hand', { text: u.rollDoneSub }),
+      el('div.prints', r.photos.map((p, i) => el('button.want.hand', { onclick: () => this.big(p, P[2][i]), style: { animationDelay: `${0.12 + i * 0.12}s` } }, el('div.pic', el('img', { src: p.thumb, alt: '' })), el('span', { text: P[2][i] })))),
+      el('div.badges', words.map((w, i) => el(`span${r.got[i] ? '.on' : ''}`, icon(UI_ICON.star), w)), el('small', { text: u.used(r.shots, mm) })),
+      el('div.row', next ? el('button.btn.main', { onclick: () => g.walk.enter(r.i + 1) }, u.nextPlace(t.places[next.id][0])) : el('button.btn.main', { onclick: () => g.toTitle() }, u.quit)),
+      el('div.row', el('button.btn.light', { onclick: async () => { const k = await saveCanvas(await pic(), `lake-believe-${r.i + 1}.jpg`); this.hud.toast(k === 'no' ? u.cantSave : u.saved); } }, u.savePics),
+        el('button.btn.ghost', { onclick: async () => { const ok = await copy(g.address(`l-${r.i + 1}`, true)); this.hud.toast(ok ? u.placeLink : u.cantSave); } }, u.sharePlace),
+        el('button.btn.ghost', { onclick: () => g.walk.enter(r.i) }, u.againPlace), next && el('button.btn.ghost', { onclick: () => g.toTitle() }, u.quit))));
+    return this.hud.screen(s);
+  }
+  /** one photograph, as large as it goes */
+  big(p, words) {
+    const u = T().ui;
+    let close = () => {};
+    close = this.sheet(el('div.bigpic', el('img', { src: p.url, alt: words }), el('div.row', el('p.hand', { text: words }), el('button.btn.light', { onclick: async () => { const r = await saveFile(await (await fetch(p.url)).blob(), 'lake-believe.jpg'); this.hud.toast(r === 'no' ? u.cantSave : u.saved); } }, u.savePhoto), el('button.btn.ghost', { onclick: () => close() }, u.close))));
+  }
+
+  /** the roll: every place, with the photograph you took there */
+  async roll() {
+    await this.g.whole();
+    const g = this.g, t = T(), u = t.ui, W = save.walk;
+    let close = () => {};
+    const frames = LEVELS.map((L0, i) => {
+      const L = levelFor(i, lang.id), d = W.done[L.id], open = d || i <= (W.at || 0), P = t.places[L.id];
+      return el(`button.shotframe${open ? '' : '.shut'}`, { disabled: !open, title: open ? P[1] : u.lockedPlace, onclick: () => { close(); g.walk.enter(i); } },
+        el('div.pic', d?.pic ? el('img', { src: d.pic, alt: '' }) : open ? sketch(g, L.asks[L.asks.length - 1]) : null), el('b', { text: i + 1 }), el('span', { text: open ? P[0] : '' }), d && el('i', { 'aria-label': `${d.stars} ${u.stars}` }, [0, 1, 2].map((k) => el(`em${k < d.stars ? '.on' : ''}`, { html: UI_ICON.star }))));
+    });
+    close = this.sheet(el('div.panel.rollsheet', el('header', el('div', el('h2', { text: u.roll }), el('p', { text: u.rollSub })), el('button.x', { html: UI_ICON.close, 'aria-label': u.close, onclick: () => close() })), el('div.scroll', el('div.filmroll', frames))));
+  }
+
+  /** seven days on one spot: which camera, and off you go */
+  seven() {
+    const g = this.g, t = T(), u = t.ui, cams = Object.keys(CAMERAS), open = cams.filter((c) => save.unlocked[c]), old = loadWeek();
+    let close = () => {};
+    const day = (d) => (d <= DAYS ? t.days[d] : t.dayN(d));
+    close = this.sheet(el('div.panel.small', { style: { width: 'min(560px, 100%)' } }, el('header', el('div', el('h2', { text: u.seven }), el('p', { text: u.sevenSub })), el('button.x', { html: UI_ICON.close, 'aria-label': u.close, onclick: () => close() })), el('div.scroll',
+      open.length > 1 && el('div.campick', { role: 'group', 'aria-label': u.camera }, cams.map((c) => el('button', { 'aria-pressed': String(save.camera === c), disabled: !save.unlocked[c], onclick: (e) => { save.camera = c; keep(); for (const b of e.currentTarget.parentNode.children) b.setAttribute('aria-pressed', String(b === e.currentTarget)); } }, el('b', { text: t.cameras[c][0] }), el('small', { text: save.unlocked[c] ? t.cameras[c][1] : t.cameras[c][2] })))),
+      save.best > 0 && el('p', { text: u.bestEver(num(save.best)), style: { fontWeight: 800, margin: '4px 0 0' } }),
+      el('div', { style: { display: 'flex', gap: '10px', marginTop: '16px', flexWrap: 'wrap' } }, old && el('button.btn.main', { onclick: () => { close(); g.resumeWeek(); } }, u.continueWeek(day(old.week.day + 1))), el(`button.btn${old ? '' : '.main'}`, { onclick: () => { close(); g.startWeek(); } }, old ? u.week : u.start)))));
   }
 
   /* the card before a day ------------------------------------------------------ */
@@ -144,14 +203,17 @@ export class Screens {
   }
 
   settings(inGame, news) {
-    const g = this.g, u = T().ui, S = save.set;
+    const g = this.g, u = T().ui, S = save.set, w = inGame && g.walker, foot = w && w.sim && !w.level.free, P = foot && T().places[w.level.id];
+    const hints = foot ? w.sim.asks.filter((a) => !a.done && w.sim.live(a)).map((a) => [P[2][a.i], P[3][a.i]]) : [];
     let close = () => {}, sure = false, leaving = false;                 // however the sheet is closed, the game goes on
     const pair = (label, key, opts, on) => { const box = el('div.opts'); const paint = () => fill(box, opts.map(([v, name]) => el('button', { 'aria-pressed': String((key === 'lang' ? lang.id : S[key]) === v), onclick: () => { S[key] = v; keep(); on?.(v); paint(); g.sound.play('wood', { gain: 0.35 }); } }, name))); paint(); return el('div.set', label, box); };
     const onoff = [[true, u.on], [false, u.off]];
     const fullscreen = () => { const box = el('div.opts'), paint = () => fill(box, onoff.map(([v, name]) => el('button', { 'aria-pressed': String(!!document.fullscreenElement === v), onclick: async () => { try { await (v ? document.documentElement.requestFullscreen({ navigationUI: 'hide' }) : document.exitFullscreen()); } catch { /* not here */ } paint(); } }, name))); paint(); return el('div.set', u.full, box); };
     close = this.sheet(el('div.panel.small', el('header', el('h2', { text: inGame ? u.pause : u.settings }), el('button.x', { html: UI_ICON.close, 'aria-label': u.close, onclick: () => close() })), el('div.scroll',
       news && el('p.news', { text: news }),
-      inGame && el('div', { style: { display: 'flex', gap: '10px', flexWrap: 'wrap', margin: '4px 0 14px' } }, el('button.btn.main', { onclick: () => close() }, u.resumeGame), el('button.btn.light', { style: { background: '#e8e5ec' }, onclick: () => { leaving = true; close(); g.toTitle(); } }, u.quit)),
+      inGame && el('div', { style: { display: 'flex', gap: '10px', flexWrap: 'wrap', margin: '4px 0 14px' } }, el('button.btn.main', { onclick: () => close() }, u.resumeGame), el('button.btn.light', { style: { background: '#e8e5ec' }, onclick: () => { leaving = true; close(); g.toTitle(); } }, u.quit),
+        foot && el('button.btn.light', { style: { background: '#e8e5ec' }, onclick: () => { leaving = true; close(); g.walk.enter(w.i); } }, u.startOver)),
+      foot && hints.length > 0 && el('dl.howto', hints.map(([name, how]) => [el('dt.hand', { text: name }), el('dd', { text: how })])),
       pair(u.music, 'music', onoff, () => g.applySettings()), pair(u.sound, 'sfx', onoff, () => g.applySettings()),
       el('div.set', u.sens, el('input', { type: 'range', min: 0.4, max: 2.2, step: 0.1, value: S.sens, 'aria-label': u.sens, oninput: (e) => { S.sens = +e.target.value; keep(); } })),
       'DeviceOrientationEvent' in window && matchMedia('(pointer: coarse)').matches && pair(u.gyro, 'gyro', onoff, (v) => g.setGyro(v)),
@@ -231,11 +293,10 @@ export class Screens {
   }
 
   /* just wandering ---------------------------------------------------------------------- */
-  stroll(state, snap) {
+  stroll(state) {
     const g = this.g, u = T().ui;
     const s = el('div.screen.stroll-ui', { style: { pointerEvents: 'none' } },
-      el('button.round', { html: UI_ICON.close, 'aria-label': u.quit, style: { left: 'calc(20px + var(--sal))', top: 'calc(20px + var(--sat))' }, onclick: () => g.toTitle() }),
-      el('div.dock', el('label', u.time, el('input', { type: 'range', min: 0, max: 1.25, step: 0.005, value: state.t, oninput: (e) => { state.t = +e.target.value; } })), el('button.snap', { 'aria-label': u.photo, onclick: snap })));
+      el('div.dock', el('label', u.time, el('input', { type: 'range', min: 0, max: 1.25, step: 0.005, value: state.t, oninput: (e) => { state.t = +e.target.value; } }))));
     return this.hud.screen(s);
   }
   keepsake(p) {

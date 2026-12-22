@@ -55,7 +55,7 @@ export class Hud {
     this.k = this.finder.getBoundingClientRect().width / (this.over.getBoundingClientRect().width || 1) || 1;
   }
 
-  mode(play, touch) { if (!play) this.note(null); this.root.classList.toggle('play', play); this.root.classList.toggle('touch', !!touch); }
+  mode(play, touch) { if (play !== true) this.note(null); this.root.classList.toggle('play', play === true); this.root.classList.toggle('walk', play === 'walk'); this.root.classList.toggle('touch', !!touch); }
 
   makeSun() {
     const s = svg('svg', { viewBox: '0 0 400 40', preserveAspectRatio: 'none', 'aria-hidden': 'true' });

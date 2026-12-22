@@ -8,7 +8,7 @@ export const EYE = [0, 1.62, 0];
 const NEUTRAL = {
   uZen: [0.35, 0.60, 0.85], uMid: [0.62, 0.78, 0.88], uHor: [0.93, 0.87, 0.78], uSunCol: [1.04, 0.96, 0.84], uSunDir: [-0.46, 0.60, 0.65],
   uAmbTop: [0.52, 0.57, 0.64], uAmbLow: [0.48, 0.43, 0.40], uCloudLit: [1, 1, 1], uCloudDark: [0.6, 0.65, 0.75], uShallow: [0.8, 0.8, 0.8], uDeep: [0.5, 0.6, 0.7],
-  uSunSize: 0.06, uStars: 0, uLowSun: 0, uHaze: 0, uEclipse: 0, uNight: 0, uCloudAmt: 0, azimuth: 0,
+  uSunSize: 0.06, uStars: 0, uLowSun: 0, uHaze: 0, uEclipse: 0, uNight: 0, uCloudAmt: 0, azimuth: 0, uMist: [5, 19], uFront: 0,
 };
 
 function noiseTexture(gl, n = 256) {
@@ -132,7 +132,7 @@ export class Renderer {
     const s = scene.sky;
     return Object.assign({}, s, {
       uTime: scene.time, uCloudTex: [0, this.clouds[scene.cloudSet || 0] === this.black ? this.clouds[0] : this.clouds[scene.cloudSet || 0]],
-      uCloudRot: -(s.azimuth / TAU) + (scene.cloudDrift || 0),
+      uCloudRot: -(s.azimuth / TAU) + (scene.cloudDrift || 0), uMist: scene.mist || [5, 19], uFront: scene.front ? 1 : 0,
     });
   }
 
@@ -150,10 +150,10 @@ export class Renderer {
     p.use().set(common).set({ uVP: mirrored ? this.VPM : this.VP, uEye: this.eye, uClip: 1, uFlash: 0, uGray: scene.wash || 0, uDark: 0, uRainbow: 0, uGold: 0, uGhost: 0, uHot: 0, uFar: 0, uFade: 1, uSignal: 2, uAlpha: 0 });
     gl.frontFace(mirrored ? gl.CW : gl.CCW);
     gl.enable(gl.CULL_FACE);
-    const half = this.cam.hfov / 2 + 0.35;
+    const half = this.cam.hfov / 2 + 0.35, [ex, , ez] = this.eye;
     for (const t of scene.things) {
       if (!t.mesh || t.hide) continue;
-      if (!scene.free && Math.abs(wrap(Math.atan2(t.x, -t.z) - this.cam.yaw)) > half + (t.wide || 0.2)) continue;
+      if (!scene.free && Math.abs(wrap(Math.atan2(t.x - ex, ez - t.z) - this.cam.yaw)) > half + (t.wide || 0.2)) continue;
       pose(this.bones, t.mesh, scene.time, t.phase || 0, t.excite || 0, t.extra);
       const c = Math.cos(t.yaw), s = Math.sin(t.yaw), k = t.scale, sx = t.flip ? -k : k;
       const m = this.model, ct = Math.cos(t.tilt || 0), st = Math.sin(t.tilt || 0);
@@ -228,10 +228,10 @@ export class Renderer {
     this.ripples.fill(0); this.bases.fill(0);
     (scene.ripples || []).slice(-12).forEach((r, i) => this.ripples.set([r.x, r.z, r.age, r.k], i * 4));
     let nb = 0;
-    const half = this.cam.hfov / 2 + 0.3;
+    const half = this.cam.hfov / 2 + 0.3, [ex, , ez] = this.eye;
     for (const t of scene.things) {
       if (nb >= 12 || t.hide || !(t.base > 0)) continue;
-      if (!scene.free && Math.abs(wrap(Math.atan2(t.x, -t.z) - this.cam.yaw)) > half) continue;
+      if (!scene.free && Math.abs(wrap(Math.atan2(t.x - ex, ez - t.z) - this.cam.yaw)) > half + (t.near || 0)) continue;
       this.bases.set([t.x, t.z, t.base, (t.fade ?? 1) * clamp(1 - (t.y || 0) * 1.4)], nb++ * 4);
     }
     gl.enable(gl.DEPTH_TEST);

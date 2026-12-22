@@ -1,0 +1,232 @@
+// On foot: one place on the lake, its slip of wanted photographs, and the door that leads on.
+import { Walk, EYE, wrap } from './core/walk.js';
+import { LEVELS, levelFor } from './core/levels.js';
+import { KINDS, COLORS } from './core/kinds.js';
+import { Rng } from './core/rng.js';
+import { MESH_INFO } from './gfx/meshes.js';
+import { skyAt, THEME_NAMES } from './gfx/sky.js';
+import { clamp, damp, lerp, smooth } from './gfx/math.js';
+import { LIN } from './stage.js';
+import { WalkHud } from './ui/slip.js';
+import { T, lang, caption } from './ui/i18n.js';
+import { save, keep, see } from './save.js';
+
+const DEG = Math.PI / 180;
+const LIMIT = 180;                          // seconds, for the third star
+
+export class Walker {
+  constructor(g) { this.g = g; this.hud = new WalkHud(g.hud, g); this.sim = null; this.i = 0; this.fake = { placed: true, sunk: 0, slots: [], angle: () => 0, fov: 1, W: null }; }
+
+  /* coming and going --------------------------------------------------------------------- */
+  /** the card before a place: its name, what is wanted, eyes still shut */
+  async enter(i) {
+    const g = this.g, k = g.go();
+    g.look.on = false; g.look.unlock();
+    await g.shut();
+    if (k !== g.token) return;
+    this.i = i; this.level = levelFor(i, lang.id);
+    this.build();
+    g.state = 'card';
+    g.screens.place(this, () => { if (g.state === 'card' && k === g.token) this.begin(); });
+  }
+
+  /** wandering: nothing is wanted and nothing sets, but everything still changes */
+  async wander() {
+    const g = this.g, k = g.go();
+    await g.shut();
+    if (k !== g.token) return;
+    const R = new Rng((Math.random() * 1e9) | 0), at = [], place = (gap) => { for (let i = 0; i < 200; i++) { const a = R.next() * 6.283, r = R.next() ** 0.62 * 17, x = Math.cos(a) * r, z = Math.sin(a) * r; if (Math.hypot(x, z - 8) > 3.4 && at.every((p) => Math.hypot(p[0] - x, p[1] - z) > gap)) { at.push([x, z]); return [x, z]; } } return null; };
+    const props = ['house', 'boat', 'stairs', 'tree', 'column', 'column', 'frame', 'palm', 'tree', 'plinth'].map((m) => { const p = place(3.7); return p && [m, p[0], p[1], { color: m === 'column' ? 'white' : R.pick(COLORS), turn: R.next() * 360 }]; }).filter(Boolean), spots = Array.from({ length: 24 }, () => place(2.3)).filter(Boolean);
+    const known = Object.keys(KINDS).filter((x) => KINDS[x].tier >= 0 && (KINDS[x].tier === 0 || save.seenKinds[x])), pool = [...new Set([...known, 'cat', 'whale', 'elephant', 'rabbit', 'flamingo', 'moon'])];
+    this.i = -1; this.level = { id: 'free', free: true, sky: [R.pick(THEME_NAMES.slice(0, 6)), 0.62, 0.62, R.next() * 360], start: [0, 8, 0], radius: 19, asks: [], props, spots, pool };
+    this.build();
+    g.mode = 'stroll'; g.state = 'stroll'; g.strollState = { t: 0.62 };
+    g.look.stop(); g.look.feet(true); g.look.on = true; g.look.pitch = 0; g.look.flip = 1; g.look.wantLock = false; g.hud.canvas.style.cursor = 'grab';
+    this.hud.show(this, () => g.pause());
+    g.screens.stroll(g.strollState);
+    this.say(g.look.touch ? T().ui.walkTouch : T().ui.strollHint, 4);
+    g.open(700);
+  }
+  /** a photograph of nothing in particular */
+  keepsake() {
+    const g = this.g, S = this.sim, v = S.frame().filter((o) => !o.prop && KINDS[o.kind] && o.in > 0.3 && o.open > 0.4);
+    return { canvas: this.capture(), shot: { list: v.map((o) => ({ kind: o.kind, color: o.color, angle: clamp(o.X / 2, -0.5, 0.5), air: o.t.air, points: o.t.points })), result: { total: 0, lines: 0, pts: 0, mult: 1 } } };
+  }
+
+  build() {
+    const g = this.g, L = this.level, [theme, t0, , az] = L.sky;
+    g.titleLake = null; g.lake = null; g.view = null; g.week = null; g.tut = null; g.live = null; g.mode = 'walk'; g.stage.clear();
+    g.skyName = theme === 'fog' ? 'mon' : theme; g.azimuth = az * DEG; g.skyBase = 0; g.sunset = 0; g.cloudSet = this.i % 2;
+    g.fx = { ...g.weatherFx(L.fog ? 'fog' : 'clear'), haze: L.fog ? 1 : 0, roll: L.upside ? Math.PI : 0 };
+    g.roll = g.fx.roll; g.skyT = t0; g.pitch0 = 0;
+    g.sound.setMood(L.night ? 'sun' : g.skyName); g.sound.bed('rain', 0); g.sound.bed('gale', L.fog ? 0.05 : 0);
+    this.photos = (L.asks || []).map(() => null); this.last = null; this.secs = 0; this.told = {}; this.idle = 0; this.helped = 0;
+    g.walker = this;
+    this.sim = new Walk(L, { rng: new Rng((Math.random() * 1e9) | 0), info: MESH_INFO, aspect: g.aspect || 1.7, hfov: g.baseFov || 76 * DEG, sun: this.sunNow() });
+    g.body('walk');
+  }
+
+  sunNow() { const g = this.g, s = skyAt(g.skyName, g.skyT, { azimuth: g.azimuth }), d = s.uSunDir; return { az: Math.atan2(d[0], -d[2]), el: Math.asin(d[1]), size: s.uSunSize }; }
+
+  begin() {
+    const g = this.g, L = this.level, u = T().ui;
+    g.look.lock(); g.hud.clearScreen();
+    g.state = 'walk'; g.look.stop(); g.look.feet(true); g.look.on = true; g.look.pitch = 0; g.look.flip = L.upside ? -1 : 1;
+    g.hud.canvas.style.cursor = '';
+    this.hud.show(this, () => g.pause());
+    g.open(700);
+    if (!save.walkTold) { save.walkTold = true; keep(); this.say(g.look.touch ? u.walkTouch : u.walkHint, 4.4); }
+  }
+
+  say(text, secs = 3) { this.g.hud.say(text); this.g.sayUntil = this.g.clock + secs; }
+
+  leave() { this.hud.hide(); this.g.look.feet(false); this.sim = null; this.g.walker = null; }
+
+  /* every frame ------------------------------------------------------------------------------ */
+  tick(dt) {
+    const g = this.g, S = this.sim, L = this.level, look = g.look;
+    const dy = look.step(dt);
+    if (look.waiting && g.state === 'walk') { this.waits = (this.waits || 0) + dt; if (this.waits > 0.5 && !this.asked) { this.asked = true; g.hud.say(T().ui.clickToLook); } } else { this.waits = 0; if (this.asked) { this.asked = false; g.hud.say(''); } }
+    S.step(dt, { yaw: S.yaw + dy, pitch: look.pitch, ...look.go() });
+    this.secs += dt;
+    const u = smooth(0, 1, clamp(S.time / 260));
+    g.skyT = L.free ? damp(g.skyT, g.strollState.t, 5, dt) : lerp(L.sky[1], L.sky[2], u);
+    S.sun = this.sunNow();
+    for (const e of S.drain()) this.event(e);
+    g.stage.update(dt, this.fakeLake());
+    for (const s of S.spots) if (s.t) { const v = g.stage.view(s.t); v.pin = damp(v.pin || 0, s.t.pinned ? 1 : 0, 11, dt); }
+    g.lens.blur = damp(g.lens.blur, save.set.calm ? 0 : clamp(-dy / Math.max(dt, 0.001) * 0.008, -0.05, 0.05), 18, dt);
+    this.bob = damp(this.bob || 0, clamp((S.pace || 0) / 2.9) * (Math.hypot(S.vx, S.vz) > 0.2 ? 1 : 0), 7, dt);
+    // what would count if you pressed now
+    const ready = S.ready(), ids = ready.map((r) => r.ask.i).join();
+    if (ids !== this.ids) { if (ready.length > (this.ids ? this.ids.split(',').length : 0)) g.sound.play('tick', { gain: 0.22, rate: 1.5 }); this.ids = ids; }
+    this.hud.now(ready);
+    this.hud.thread(ready.length ? null : S.almost());
+    if (S.door) this.pointAtDoor();
+    else if (!L.free) this.helpOut(dt);
+  }
+  /** nothing has worked for a while: say how it's done */
+  helpOut(dt) {
+    this.idle = (this.idle || 0) + dt;
+    if (this.idle < 38 || this.g.sayUntil > this.g.clock) return;
+    const open = this.sim.asks.filter((a) => !a.done && this.sim.live(a)), hints = T().places[this.level.id][3];
+    if (!open.length || !hints) return;
+    this.say(hints[open[(this.helped || 0) % open.length].i], 6);
+    this.helped = (this.helped || 0) + 1; this.idle = 8;
+  }
+  fakeLake() { this.fake.slots = this.sim.spots.map((s) => s.t).filter(Boolean); return this.fake; }
+
+  camera() {
+    const g = this.g, S = this.sim, c = g.clock || 0, sh = save.set.calm ? 0 : g.shake || 0, w = S.stride / 0.82 * Math.PI, b = save.set.calm ? 0 : this.bob || 0;
+    return { eye: [S.x, EYE + Math.sin(w) * 0.035 * b + (save.set.calm ? 0 : Math.sin(c * 0.8) * 0.008), S.z], yaw: S.yaw, pitch: S.pitch + Math.sin(c * 47) * sh * 0.006, roll: (g.roll || 0) + Math.sin(c * 39) * sh * 0.008 + (S.foot ? 1 : -1) * Math.sin(w) * 0.0022 * b, hfov: S.hfov, bob: 0 };
+  }
+
+  things() {
+    const g = this.g, S = this.sim, out = [], st = g.stage, fake = this.fakeLake(), white = LIN.white;
+    const near = (m, r) => { const d = Math.hypot(m.x - S.x, m.z - S.z); m.wide = Math.atan2(r, Math.max(d, 0.3)) + 0.05; m.near = m.wide; m.dist = d; return m; };
+    for (const p of S.props) out.push(near(this.prop(p), S.width(p.kind) * p.k * 0.6));
+    if (S.door) out.push(near(this.prop(S.door), 1.6));
+    for (const a of S.actors) out.push(near(this.actor(a), 0.8));
+    for (const s of S.spots) {
+      const t = s.t;
+      if (!t || (!t.sees && !t.visible)) continue;
+      const v = st.view(t), m = near(st.model(fake, t, v, {}), S.width(t.kind) * t.k * 0.7);
+      m.hot = Math.max(m.hot || 0, (v.want || 0) * 0.5);
+      out.push(m);
+      if (v.pin > 0.02) { const k = Math.max(0.42, Math.min(0.95, S.width(t.kind) * t.k * 0.60)) * (0.6 + 0.4 * v.pin); out.push(near({ mesh: g.R.meshes.print, x: t.x, y: -0.03 + 0.03 * v.pin, z: t.z, yaw: t.yaw, scale: k, color: white, squash: 1, base: 0, fade: Math.min(1, v.pin * 1.4) }, 1)); }
+    }
+    return out.sort((a, b) => a.dist - b.dist);
+  }
+
+  /** scenery: it stays where it is, though boats rock */
+  prop(p) {
+    const g = this.g, t = g.stage.time, m = { mesh: g.R.meshes[p.kind], x: p.x, y: p.y, z: p.z, yaw: p.yaw, scale: p.k, color: LIN[p.color], squash: 1, phase: p.phase, base: Math.max(0.3, (p.solid || 0.5) * 1.1), rainbow: false };
+    if (p.kind === 'boat') { m.y += Math.sin(t * 0.9 + p.phase) * 0.02; m.tilt = Math.sin(t * 0.7 + p.phase) * 0.018; m.base = 0; }
+    if (p.kind === 'frame') m.base = 0;
+    if (p.exit) { const a = clamp((this.sim.time - p.born) / 0.5), k = a < 1 ? 1 - (1 - a) ** 3 : 1; m.scale *= 0.7 + 0.3 * k; m.hot = 0.25 + 0.12 * Math.sin(t * 2.4); m.flash = 1 - k; m.base = 0.6; m.excite = 0.4; }
+    return m;
+  }
+  actor(a) { const g = this.g, m = this.prop({ ...a, solid: 0.35 }); m.squash = 1 + Math.sin(g.stage.time * (a.walks ? 9 : 1.6)) * (a.walks ? 0.02 : 0.008); m.y += a.walks ? Math.abs(Math.sin(g.stage.time * 4.5)) * 0.05 : 0; m.flash = a.flash || 0; return m; }
+
+  event(e) {
+    const g = this.g, S = g.sound, t = e.t, o = t?.o, pan = o ? clamp(o.X, -1, 1) : 0, far = o ? 1 / (1 + o.d * 0.10) : 1, st = g.stage;
+    if (e.type === 'enter' || e.type === 'back') { const v = st.view(t); v.born = st.clock; v.age = 0; st.ripple(t.x, t.z, 0.7); S.enter(t.kind, t.color, pan, 40); if (KINDS[t.kind] && see(t.kind)) keep(); return; }
+    if (e.type === 'step') { st.ripple(e.x, e.z, 0.34); S.play('plop', { gain: 0.075 + Math.random() * 0.03, rate: 1.35 + Math.random() * 0.5, pan: this.sim.foot ? 0.15 : -0.15 }); return; }
+    if (e.type === 'jump' || e.type === 'splash') { if (o && o.front) { const v = st.view(t); v.x = t.x; v.z = t.z; st.ripple(t.x, t.z, 1.5); st.spray(t.x, 0, t.z, e.type === 'jump' ? 26 : 34, { up: 5, out: 2.6, size: 0.12 }); } S.play('splash', { gain: 0.5 * far, pan, rate: e.type === 'jump' ? 0.85 : 0.72, wet: 0.4 }); if (e.type === 'jump' && Math.random() < 0.3) S.play('whale', { gain: 0.10, pan, wet: 0.9 }); return; }
+    if (e.type === 'shy') { S.play('swish', { gain: 0.34, pan, rate: 1.3, wet: 0.7 }); st.spray(t.x, 0.9, t.z, 16, { color: [0.9, 0.95, 1], up: 2.4 }); return; }
+    if (e.type === 'breed') { S.play('plop', { gain: 0.22, pan }); return; }
+    if (e.type === 'edge') { this.say(T().ui.edgeSay, 2.4); return; }
+    if (e.type === 'snap') { S.play('shutter', { gain: 0.24, pan, rate: 1.12, wet: 0.7 }); g.lens.flash = Math.max(g.lens.flash, 0.14); return; }
+    if (e.type === 'leave') this.finish();
+  }
+
+  /* photographs --------------------------------------------------------------------------------- */
+  press() {
+    const g = this.g, S = this.sim, L = this.level, t = T(), u = t.ui, P = t.places[L.id];
+    if (g.lids > 0.4 || this.busy > g.clock) return;
+    this.busy = g.clock + 0.38;
+    g.sound.play('shutter', { gain: 0.8, wet: 0.15 }); g.lens.dim = 0;
+    if (g.sound.sfxOn && g.look.touch) navigator.vibrate?.(14);
+    const ready = S.ready(), canvas = this.capture(), shot = S.shoot();
+    const words = shot.hit.length ? P[2][shot.hit[0].i] : caption(shot.list.filter((o) => !o.prop && KINDS[o.kind]).map((o) => ({ kind: o.kind, color: o.color, air: o.t.air })), { total: S.shots, lines: 0 });
+    const photo = { ...this.develop(canvas, ready.flatMap((r) => r.who)), words };
+    this.last = photo;
+    setTimeout(() => { g.lens.flash = 0.55; g.sound.play('wind', { gain: 0.35 }); }, 90);
+    for (const o of shot.list) if (!o.prop) g.stage.view(o.t).bounce = Math.max(g.stage.view(o.t).bounce, 0.7);
+    this.hud.last(photo, shot.list.some((o) => !o.prop));
+    if (shot.hit.length) this.idle = 0;
+    for (const a of shot.hit) {
+      this.photos[a.i] = photo;
+      this.hud.done(a.i, photo);
+      [0, 1, 2].forEach((i) => setTimeout(() => g.sound.bonus(i + a.i), 160 + i * 90));
+      this.say(u.got(P[2][a.i]), 2.2);
+    }
+    if (!shot.hit.length && this.i === 1 && !this.told.last && shot.list.some((o) => !o.prop)) { this.told.last = true; this.say(u.lastPhoto, 3.4); }
+    // the second place is where you learn to hold on, and to let go
+    if (shot.hit.length && !shot.all && this.i === 1 && !this.told.go) { this.told.go = true; setTimeout(() => { if (this.sim === S) this.say(u.letGo, 4.5); }, 2600); }
+    if (shot.hit.length && L.later && !this.told.later) { this.told.later = true; for (const [x, z] of L.later) S.addSpot({ x, z, wait: true }); setTimeout(() => { if (this.sim === S) this.say(u.lookAwayFirst, 4.5); }, 2300); }
+    if (shot.all && !S.door) setTimeout(() => { if (this.sim !== S || S.door) return; S.openDoor(); g.sound.enough(); this.say(u.doorBehind, 4); }, 1500);
+  }
+
+  capture() { const g = this.g, a = this.sim.aspect, w = a > 1 ? 1120 : Math.round(Math.max(620, 1120 * Math.min(1, a + 0.12))); return g.R.capture(g.scene(true), this.camera(), w, Math.round(w / a)); }
+
+  /** a print: the whole picture, and a small one cut around what matters */
+  develop(cv, who = []) {
+    const W = cv.width, H = cv.height, ar = 1.24, px = (o) => [(o.x0 * 0.5 + 0.5) * W, (0.5 - (o.e ?? 1) * 0.5) * H, (o.x1 * 0.5 + 0.5) * W, (0.5 - (o.b ?? -1) * 0.5) * H];
+    let b = [W * 0.08, H * 0.08, W * 0.92, H * 0.92];
+    if (who.length) { b = [1e9, 1e9, -1e9, -1e9]; for (const o of who) { const q = px(this.level.asks.some((a) => a.is === 'mirror' || a.is === 'both') && o.m0 !== undefined ? { ...o, b: Math.min(o.b, o.m0), e: Math.max(Math.min(o.e, 1), o.m1) } : o); b = [Math.min(b[0], q[0]), Math.min(b[1], q[1]), Math.max(b[2], q[2]), Math.max(b[3], q[3])]; } }
+    b = [clamp(b[0], 0, W), clamp(b[1], 0, H), clamp(b[2], 0, W), clamp(b[3], 0, H)];
+    let w = Math.max((b[2] - b[0]) * 1.32, W * 0.3), h = Math.max((b[3] - b[1]) * 1.3, w / ar);
+    w = Math.min(W, Math.max(w, h * ar)); h = Math.min(H, w / ar); w = h * ar;
+    const x = clamp((b[0] + b[2]) / 2 - w / 2, 0, W - w), y = clamp((b[1] + b[3]) / 2 - h / 2, 0, H - h), c = document.createElement('canvas');
+    c.width = 372; c.height = 300;
+    c.getContext('2d').drawImage(cv, x, y, w, h, 0, 0, c.width, c.height);
+    return { url: cv.toDataURL('image/jpeg', 0.88), thumb: c.toDataURL('image/jpeg', 0.82), w: W, h: H, crop: [x, y, w, h] };
+  }
+
+  /* the way out ------------------------------------------------------------------------------------ */
+  pointAtDoor() {
+    const S = this.sim, d = S.door, o = S.outline(S.camera(), d), a = wrap(Math.atan2(d.x - S.x, S.z - d.z) - S.yaw) * (S.roll ? -1 : 1), seen = o.front && Math.abs(o.X) < 0.86;
+    this.hud.way(seen ? null : a);
+    if (seen && !this.told.door) { this.told.door = true; this.g.sound.play('shimmer', { gain: 0.16, wet: 0.6 }); }
+    if (Math.random() < 0.10) this.g.stage.dots.push({ x: d.x + (Math.random() - 0.5) * 1.1, y: 0.2 + Math.random() * 2, z: d.z + (Math.random() - 0.5) * 0.4, vx: 0, vy: 0.5, vz: 0, g: -0.2, size: 0.05 + Math.random() * 0.05, color: [1, 0.86, 0.55], life: 1.4, age: 0, alpha: 1 });
+  }
+
+  async finish() {
+    const g = this.g, k = g.go(), S = this.sim, L = this.level;
+    g.state = 'left'; g.look.on = false; g.look.stop();
+    g.sound.play('whoosh', { gain: 0.4 }); g.sound.play('shimmer', { gain: 0.22, wet: 0.7 });
+    g.lens.flash = 0.9;
+    const stars = 1 + (S.shots <= L.par ? 1 : 0) + (this.secs <= LIMIT ? 1 : 0), old = save.walk.done[L.id];
+    save.walk.done[L.id] = { stars: Math.max(stars, old?.stars || 0), shots: Math.min(S.shots, old?.shots || 1e9), secs: Math.min(Math.round(this.secs), old?.secs || 1e9), pic: this.photos[L.asks.length - 1]?.thumb || old?.pic };
+    save.walk.at = Math.max(save.walk.at || 0, Math.min(LEVELS.length - 1, this.i + 1));
+    keep();
+    await g.shut(480);
+    if (k !== g.token) return;
+    g.look.unlock(); this.hud.hide(); g.look.feet(false); g.look.flip = 1;
+    const r = { i: this.i, level: L, photos: this.photos, shots: S.shots, secs: Math.round(this.secs), got: [true, S.shots <= L.par, this.secs <= LIMIT], limit: LIMIT / 60 };
+    this.sim = null; g.walker = null; g.state = 'end'; g.stage.clear(); g.body(false);
+    g.screens.placeEnd(r);
+    g.sound.enough();
+  }
+}

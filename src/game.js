@@ -19,6 +19,8 @@ import { Rng } from './core/rng.js';
 import { save, keep, see, today, keepWeek, loadWeek, dropWeek } from './save.js';
 import { makePhoto, decode } from './album.js';
 import { Film } from './film.js';
+import { Walker } from './walker.js';
+import { LEVELS } from './core/levels.js';
 
 const HOME = 'https://michaelypp.github.io/lake-believe/';
 const DEG = Math.PI / 180;
@@ -34,6 +36,8 @@ export class Game {
     this.screens = new Screens(this);
     this.R = new Renderer(this.hud.canvas);
     this.stage = new Stage(this.R);
+    this.walk = new Walker(this);        // the feet; this.walker is set while they are in use
+    this.walker = null;
     this.state = 'boot';
     this.lids = 1;                       // 1 = eyes shut
     this.lidsTo = 1;
@@ -45,10 +49,10 @@ export class Game {
     this.token = 0;
     this.speed = 1;
     this.look.shoot = () => this.press();
-    this.look.tap = () => { if (this.state === 'dawn') $('.dawn')?.click(); };        // a captured mouse can't reach the card by itself
+    this.look.tap = () => { if (this.state === 'dawn' || this.state === 'card') $('.dawn')?.click(); };        // a captured mouse can't reach the card by itself
     this.look.onKey = (k) => this.key(k);
     // the mouse was let go (Esc). Wait a moment first: if it was let go because of another tab, leave() deals with it
-    this.look.onLock = (on) => { if (!on) setTimeout(() => { if (!document.hidden && !this.look.locked && this.state === 'day' && !this.look.noLock && this.look.wantLock) this.pause(); }, 80); };
+    this.look.onLock = (on) => { if (!on) setTimeout(() => { if (!document.hidden && !this.look.locked && (this.state === 'day' || this.state === 'walk') && !this.look.noLock && this.look.wantLock) this.pause(); }, 80); };
     this.hud.shutter.addEventListener('pointerdown', (e) => { e.preventDefault(); this.press(); });
     addEventListener('resize', () => { this.dirty = true; });
     addEventListener('hashchange', async () => { await this.whole(); if (decode(location.hash)) this.openPhoto(); });
@@ -71,7 +75,8 @@ export class Game {
     onReady?.();
     this.last = performance.now();
     requestAnimationFrame((t) => this.frame(t));
-    if (link) this.openPhoto(); else this.toTitle();
+    const place = /^#l-(\d+)$/.exec(location.hash);
+    if (link) this.openPhoto(); else if (place && LEVELS[place[1] - 1]) { this.clearHash(); this.state = 'title'; this.walk.enter(place[1] - 1); } else this.toTitle();
   }
 
   applySettings() {
@@ -93,7 +98,7 @@ export class Game {
   /* the rule doesn't stop at the edge of the window: look at another tab and everything here changes too */
   leave() {
     this.leftAt = performance.now();
-    if (this.state === 'day' && !this.tut) this.hold();
+    if ((this.state === 'day' && !this.tut) || this.state === 'walk') this.hold();
     const names = T().ui.absentTabs, icon = $('link[rel=icon]'), kinds = Object.keys(KINDS).filter((k) => KINDS[k].tier >= 0 && k in this.R.meshes);
     let i = 0;
     this.tabIcon ||= icon?.href;
@@ -111,10 +116,10 @@ export class Game {
     if (document.title !== T().title) { document.title = u.absentBack; setTimeout(() => { if (!document.hidden) document.title = T().title; }, 1800); }
     if (secs > 0.7) {
       if (this.state === 'title' && this.titleLake) { this.titleLake.absent(); this.sound.play('swish', { gain: 0.3 }); const line = $('.title .line'); if (line) line.textContent = u.absentTitle; }
-      if (this.state === 'stroll') this.lake.reroll('absent');
-      if (this.held) this.lake.absent();
+      if (this.state === 'stroll') this.walker?.sim?.blink();
+      if (this.held === 'walk') this.walker.sim.blink(); else if (this.held) this.lake.absent();
     }
-    if (this.held) this.ask(secs > 0.7 ? u.absentDay(Math.max(1, Math.round(secs))) : '');
+    if (this.held) this.ask(secs > 0.7 ? (this.held === 'walk' ? u.absentWalk : u.absentDay)(Math.max(1, Math.round(secs))) : '');
   }
 
   icon(kind, color) { const k = kind + color; return (this.icons[k] ||= this.R.icon(kind, LIN[color], { rainbow: kind === 'chameleon', dark: color === 'black', ghost: kind === 'ghost' }).toDataURL()); }
@@ -137,6 +142,7 @@ export class Game {
     const base = fovFor(this.aspect);
     if (this.lake && (this.state === 'day' || this.state === 'count') && Math.abs(base - this.baseFov) > 0.03) { this.lake.reshape(base); this.stage.views.clear(); }
     this.baseFov = base;
+    this.walker?.sim?.setView(this.aspect, base);
     if (this.titleLake) {
       const T = this.titleLake, foot = this.titleFoot(r, base), tallest = Math.max(1.2, (foot - (T.tall ? 84 : Math.min(46, r.height * 0.06))) / (r.width / 2 / Math.tan(base / 2)) * T.foot);
       if (Math.abs((T.aspect || 0) - this.aspect) > 0.02 || Math.abs(T.tallest / tallest - 1) > 0.03) { T.build(this.aspect, base, tallest); this.stage.views.clear(); }
@@ -160,7 +166,7 @@ export class Game {
 
   /* moving between scenes --------------------------------------------------------- */
   go() { this.speed = 1; this.hud.clearSum(); this.hud.say(''); this.hud.label(''); for (const n of this.hud.over.querySelectorAll('.pay,.fly,.pop')) n.remove(); return ++this.token; }
-  async shut(ms = 260) { this.lidsTo = 1; this.lidSpeed = 1000 / ms; await this.sleep(ms + 30); await this.whole(); }
+  async shut(ms = 260) { this.lidsTo = 1; this.lidSpeed = 1000 / ms; await this.sleep(ms + 30); await this.whole(); this.walker?.leave(); }
   /** on a slow connection the eyes stay shut until everything has arrived */
   async whole() {
     if (this.R.whole) return;
@@ -175,7 +181,7 @@ export class Game {
     const k = this.go();
     if (this.state !== 'boot') await this.shut();
     if (k !== this.token) return;
-    this.state = 'title'; this.look.unlock(); this.look.stop(); this.look.flip = 1;
+    this.state = 'title'; this.look.unlock(); this.look.stop(); this.look.feet(false); this.look.flip = 1;
     this.lake = null; this.week = null; this.tut = null; this.view = null;
     this.stage.clear();
     this.skyName = THEME_NAMES[new Date().getDay() === 0 ? 5 : new Date().getDay() - 1]; this.skyBase = 0.79; this.fx = {}; this.azimuth = -0.30;
@@ -311,21 +317,22 @@ export class Game {
   ask(news) {
     const was = this.held;
     this.held = null;
-    this.screens.settings(() => { this.state = was; this.look.on = true; this.look.stop(); if (was === 'day') { this.look.lock(); this.paintAgain(); } }, news);
+    this.screens.settings(() => { this.state = was; this.look.on = true; this.look.stop(); if (was === 'day') { this.look.lock(); this.paintAgain(); } if (was === 'walk') this.look.lock(); }, news);
   }
-  pause() { if (this.state !== 'day' && this.state !== 'stroll') return; this.hold(); this.ask(); }
+  pause() { if (this.state !== 'day' && this.state !== 'stroll' && this.state !== 'walk') return; this.hold(); this.ask(); }
   paintAgain() { const L = this.lake, d = this.week.day, t = T(), q = this.week.request; this.hud.last = {}; this.hud.note(q && !q.done ? this.mail() : null, q?.pay); this.hud.day(this.mode === 'daily' ? t.ui.daily : d <= DAYS ? t.days[d] : t.dayN(d), L.weather, () => this.pause()); this.hud.gear([...this.week.gear]); this.hud.film(L.films, this.shots); }
 
   key(k) {
     if (this.state === 'count' && (k === ' ' || k === 'enter')) { this.speed = 6; return true; }
-    if (this.state === 'dawn' && (k === ' ' || k === 'enter')) { $('.dawn')?.click(); return true; }
-    if ((k === 'escape' || k === 'p') && this.state === 'day') { this.pause(); return true; }
+    if ((this.state === 'dawn' || this.state === 'card') && (k === ' ' || k === 'enter')) { $('.dawn')?.click(); return true; }
+    if ((k === 'escape' || k === 'p') && (this.state === 'day' || this.state === 'walk')) { this.pause(); return true; }
     return false;
   }
 
   press() {
     if (this.state === 'count') { this.speed = 6; return; }
     if (this.state === 'stroll') { this.snapStroll(); return; }
+    if (this.state === 'walk') { this.walker.press(); return; }
     if (this.state !== 'day' || (this.tut && this.tut.noShoot) || this.lids > 0.5) return;
     const L = this.lake;
     if (L.shot >= L.films) return;
@@ -537,36 +544,17 @@ export class Game {
   }
 
   /* wandering: no clock, no score ------------------------------------------------------------ */
-  async startStroll() {
-    const k = this.go();
-    await this.shut();
-    if (k !== this.token) return;
-    this.mode = 'stroll'; this.titleLake = null; this.stage.clear(); this.photos = [];
-    this.week = new Week({ seed: (Math.random() * 1e9) | 0 });
-    for (const s of SPECIALS) if (save.seenKinds[s] || ['moon', 'flamingo', 'elephant'].includes(s)) this.week.add(s, this.week.rng.pick(COLORS));
-    this.week.targetFor = () => Infinity; this.week.noPost = true;
-    this.hud.note(null);
-    this.body(false);
-    this.lake = this.week.startDay({ baseFov: this.baseFov, films: 1e9, secs: 1e9, guests: 2.5 });
-    this.stage.layout(this.aspect, this.lake);
-    this.skyName = THEME_NAMES[Math.floor(Math.random() * 6)]; this.fx = {}; this.azimuth = 0.5; this.cloudSet = Math.random() < 0.5 ? 0 : 1; this.sunset = 0;
-    this.strollState = { t: 0.62 };
-    this.state = 'stroll'; this.look.on = true; this.look.flip = 1; this.look.stop(); this.look.wantLock = false; this.hud.canvas.style.cursor = 'grab';
-    this.sound.setMood(this.skyName);
-    this.screens.stroll(this.strollState, () => this.snapStroll());
-    this.hud.say(T().ui.strollSub); this.sayUntil = this.clock + 2.6;
-    this.open(700);
-  }
+  startStroll() { return this.walk.wander(); }
   snapStroll() {
     if (this.state !== 'stroll') return;
     this.sound.play('shutter', { gain: 0.8 }); this.lens.dim = 0;
-    const list = this.lake.inView(), shot = { list: list.map((t) => ({ ...t, angle: this.lake.angle(t.slot) / this.lake.fov })), result: this.lake.preview() };
-    const p = makePhoto(this.capture(), shot, { day: 0, weather: 'clear', theme: this.skyName, light: clamp(this.skyT), fov: this.lake.fov });
+    const { canvas, shot } = this.walker.keepsake(), p = makePhoto(canvas, shot, { day: 0, weather: 'clear', theme: this.skyName, light: clamp(this.skyT), fov: this.walker.sim.hfov });
     setTimeout(() => { this.sound.play('wind', { gain: 0.4 }); this.screens.keepsake(p); }, 260);
   }
 
   /* every frame ---------------------------------------------------------------------------------- */
   camera() {
+    if (this.walker) return this.walker.camera();
     const L = this.lake || this.titleLake || this.view, sh = this.shake || 0, c = this.clock || 0;
     const hfov = this.lake ? L.fov : fovFor(this.aspect);
     L.fov = hfov;
@@ -574,15 +562,17 @@ export class Game {
   }
 
   scene(still) {
-    const f = this.fx || {}, L = this.lake || this.titleLake || this.view, w = this.R.w, h = this.R.h;
+    const f = this.fx || {}, L = this.lake || this.titleLake || this.view || this.walker, w = this.R.w, h = this.R.h;
     const sky = skyAt(this.skyName, this.skyT, { azimuth: this.azimuth, haze: f.haze || 0, eclipse: f.eclipse || 0, gray: f.gray || 0 });
     let things;
-    if (this.lake) things = this.stage.things(this.lake); else things = L.slots.filter((t) => t.visible).map((t) => this.poseFree(t, L));
+    if (this.walker) things = this.walker.things(); else if (this.lake) things = this.stage.things(this.lake); else things = L.slots.filter((t) => t.visible).map((t) => this.poseFree(t, L));
     const G = this.week && this.lake ? this.week.gear : null;
     const sc = {
       time: this.stage.time, sky, things, ripples: this.stage.ripples, dots: this.stage.allDots(), cloudSet: this.cloudSet || 0, cloudDrift: ((this.clock || 0) * 0.00035) % 1, rain: f.rain || 0, wash: f.wash || 0, wind: f.wind || 0,
-      lens: { gray: G && G.has('mono') ? 1 : 0, fish: G && G.has('fish') ? 1 : 0, edge: this.lake ? 1 : 0.55, blur: this.lens.blur, flash: this.lens.flash, dim: this.lens.dim, blink: this.lids, warm: 0 },
+      lens: { gray: G && G.has('mono') ? 1 : 0, fish: G && G.has('fish') ? 1 : 0, edge: this.lake || this.walker ? 1 : 0.55, blur: this.lens.blur, flash: this.lens.flash, dim: this.lens.dim, blink: this.lids, warm: 0 },
     };
+    if (f.haze === 1) sc.mist = [2.6, 8.2];
+    if (this.walker?.level.clear) sc.front = true;
     if (!still && this.live && this.lake) sc.links = this.stage.arcs(this.live.list, this.live.links, w, h, { upto: this.live.upto ?? this.live.links.length, alpha: this.state === 'count' ? 0.85 : 0.62 });
     return sc;
   }
@@ -626,13 +616,14 @@ export class Game {
     this.lens.flash = damp(this.lens.flash, 0, 7, dt);
     this.lens.dim = this.lens.dim < 1 ? Math.min(1, this.lens.dim + dt * (this.lens.dim < 0.02 ? 0.4 : 14)) : 1;
     this.shake = damp(this.shake || 0, 0, 6, dt);
-    this.roll = damp(this.roll || 0, this.lake ? this.fx?.roll || 0 : 0, 3.2, dt);
+    this.roll = damp(this.roll || 0, this.lake || this.walker ? this.fx?.roll || 0 : 0, 3.2, dt);
     this.pitch0 = damp(this.pitch0 || 0, this.titleLake ? this.titlePitch || 0 : 0.012, 3, dt);
     if (this.sayUntil && this.clock > this.sayUntil) { this.sayUntil = 0; this.hud.say(''); }
 
     const L = this.lake;
     if (this.state === 'title' && this.titleLake) this.tickTitle(dt);
-    else if (this.state === 'view' && this.view) { this.view.layout(fovFor(this.aspect), this.nearRow(0), this.nearRow(1)); this.view.yaw = Math.sin(this.clock * 0.25) * 0.05; this.skyT = this.skyBase; this.stage.update(dt, null); } else if (L && (this.state === 'day' || this.state === 'stroll')) this.tickDay(dt);
+    else if (this.walker?.sim) { if (this.state === 'walk' || this.state === 'stroll') this.walker.tick(dt); else this.stage.update(dt * (this.state === 'paused' ? 0.1 : 1), null); }
+    else if (this.state === 'view' && this.view) { this.view.layout(fovFor(this.aspect), this.nearRow(0), this.nearRow(1)); this.view.yaw = Math.sin(this.clock * 0.25) * 0.05; this.skyT = this.skyBase; this.stage.update(dt, null); } else if (L && this.state === 'day') this.tickDay(dt);
     else if (L) {
       if (this.sunset) { this.sunset += dt; this.skyT = lerp(this.sunFrom ??= this.skyT, 1.2, smooth(0, 1.9, this.sunset)); }
       if (this.state === 'dawn') { this.skyT = this.skyAtStart(); L.step(0, L.yaw); this.drainQuiet(); }
@@ -666,7 +657,7 @@ export class Game {
     this.lastDy = dy || this.lastDy;
     const left = L.left;
     L.step(dt, L.yaw + dy);
-    if (this.tut?.frozen || this.state === 'stroll') { L.left = left; if (this.tut) L.waited = 0; } else if (this.look.waiting && this.state === 'day') {
+    if (this.tut?.frozen) { L.left = left; if (this.tut) L.waited = 0; } else if (this.look.waiting && this.state === 'day') {
       L.left = left;                                          // no sun is lost while the mouse is on its way back
       this.waits = (this.waits || 0) + dt;
       if (this.waits > 0.5 && !this.askedClick) { this.askedClick = true; H.say(T().ui.clickToLook); }
@@ -676,7 +667,6 @@ export class Game {
     this.lens.blur = damp(this.lens.blur, save.set.calm ? 0 : clamp(-dy / Math.max(dt, 0.001) * 0.010, -0.05, 0.05), 18, dt);
     const u = 1 - L.left / L.secs;
     L.sunk = u;
-    if (this.state === 'stroll') { this.skyT = damp(this.skyT, this.strollState.t, 5, dt); this.live = null; this.hear(L.inView(), L, dy / Math.max(dt, 0.001)); return; }
     const f = this.fx;
     this.skyT = f.night ? 1.0 + u * 0.3 : f.winter ? 0.42 + u * 0.58 : u;
     const list = L.inView(), res = L.preview();
@@ -719,11 +709,11 @@ export class Game {
   }
 
   draw() {
-    const L = this.lake || this.titleLake || this.view;
+    const L = this.lake || this.titleLake || this.view || this.walker?.sim;
     this.drew = false;
     if (!L || this.R.w < 2 || this.R.gl.isContextLost()) return;
     if (this.lids >= 1 && this.lidsTo >= 1 && this.state !== 'dawn') return;
-    if (this.state === 'dawn' || this.state === 'dark' || this.state === 'end') return;
+    if (this.state === 'dawn' || this.state === 'dark' || this.state === 'end' || this.state === 'card') return;
     this.R.render(this.scene(), this.camera());
     this.drew = true;
   }

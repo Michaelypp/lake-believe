@@ -8,7 +8,8 @@ precision highp int;
 
 const COMMON = `
 uniform vec3 uZen, uMid, uHor, uSunCol, uSunDir, uCloudLit, uCloudDark, uAmbTop, uAmbLow;
-uniform float uSunSize, uStars, uCloudAmt, uCloudRot, uTime, uHaze, uLowSun, uEclipse;
+uniform float uSunSize, uStars, uCloudAmt, uCloudRot, uTime, uHaze, uLowSun, uEclipse, uFront;
+uniform vec2 uMist;                   // haze starts and is thick at these distances
 uniform sampler2D uCloudTex;
 const float PI = 3.14159265;
 
@@ -72,7 +73,7 @@ vec4 sky(vec3 d) {                    // rgb + glow
       vec3 cc = mix(uCloudDark, uCloudLit, lit);
       cc += uSunCol * pow(max(dot(d, uSunDir), 0.), 8.) * (1. - k.r) * .5;     // silver lining
       cc = mix(cc, skyGradient(d), .55 * exp(-d.y * 13.) + uHaze * .5);        // sink into haze
-      cover *= 1. - uEclipse * smoothstep(r * 1.9, r * .95, a);                 // dream logic: the black sun hangs in front
+      cover *= 1. - max(uEclipse, uFront) * smoothstep(r * mix(1.25, 1.9, uEclipse), r * .97, a);       // dream logic: this sun hangs in front
       c = mix(c, cc, cover);
       glow *= 1. - cover * .85;
     }
@@ -200,7 +201,7 @@ void main() {
   float hz2 = smoothstep(28., 240., dist);
   vec3 hs = skyGradient(dir);
   hs = mix(hs, uHor, uHaze);
-  c = mix(c, hs, max(hz2, uHaze * smoothstep(3., 22., dist)));
+  c = mix(c, hs, max(hz2, uHaze * smoothstep(uMist.x - 2., uMist.y + 3., dist)));
   o = display(c, max(refl.a * .7 * fres * (1. - hz2), spark * .35));
 }
 `;
@@ -254,7 +255,7 @@ vec3 hue(float h) { return clamp(abs(fract(h + vec3(0., .667, .333)) * 6. - 3.) 
 void main() {
   if (vW.y < 0. && uClip > .5) discard;
   if (uFade < 1.) {                    // dissolve
-    float n = hash(floor(gl_FragCoord.xy * .5));
+    float n = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711056, .00583715))));
     if (n > uFade) discard;
   }
   vec3 base = uColor;
@@ -319,7 +320,7 @@ void main() {
   float dist = length(uEye - vW);
   vec3 dir = normalize(vec3(-v.x, .01, -v.z));
   vec3 fog = mix(skyGradient(dir), uHor, uHaze);
-  lit = mix(lit, fog, clamp(1. - exp(-dist * .0055) + uHaze * smoothstep(5., 19., dist) * .92, 0., 1.) * (1. - uFar * .6));
+  lit = mix(lit, fog, clamp(1. - exp(-dist * .0055) + uHaze * smoothstep(uMist.x, uMist.y, dist) * .97, 0., 1.) * (1. - uFar * .6));
   o = display(lit, uAlpha > .5 ? 1. : clamp(glow, 0., 1.));
 }
 `;
