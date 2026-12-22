@@ -155,7 +155,7 @@ export const ASKS = {
   },
   /** only its mirror image */
   mirror: {
-    test(q, v) { const a = (q.prop ? v : toys(v)).filter((o) => is(o, q) && o.in < (q.n > 1 ? 0.3 : 0.2) && o.mirror > 0.6 && wet(o, v) > (q.prop ? 0.8 : 0.6) && Math.max((o.m1 - o.m0) / 2, o.w) > (q.size || (q.n > 1 ? 0.09 : 0.15))); return (q.n > 1 ? a.length === q.n : a.length) ? a : null; },
+    test(q, v) { const a = (q.prop ? v : toys(v)).filter((o) => is(o, q) && o.in < (q.prop ? 0.38 : q.n > 1 ? 0.3 : 0.2) && o.mirror > 0.6 && wet(o, v) > (q.prop ? 0.8 : 0.6) && (!q.far || o.d < q.far) && Math.max((o.m1 - o.m0) / 2, o.w) > (q.n > 1 ? 0.09 : 0.15)); return (q.n > 1 ? a.length === q.n : a.length) ? a : null; },
     have: (q, v) => toys(v).filter((o) => is(o, q) && o.in < 0.3 && o.mirror > 0.5 && o.open > 0.5).length,
     wants: (q) => [{ kind: q.kind }],
   },

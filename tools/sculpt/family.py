@@ -347,4 +347,24 @@ def thermos():
     return Thing('thermos', [Part(body, MAIN, tris=900, res=120), Part(foot | neck, STEEL, tris=360, res=90), Part(lid, LINEN, tris=240, res=56), Part(grip, STEEL, tris=240, res=80), Part(top, STEEL, tris=260, res=90), Part(flower, LINEN, tris=700, res=110), Part(heart, YELLOW, tris=160, res=70), Part(leaf, LEAF, tris=240, res=80)], {}, wide=.6)
 
 
-ALL = {f.__name__: f for f in (boy, angler, soldier, helmet, hat, fullmoon, grandpa, wick, table, kid, granny, sitter, girl, hen, sewing, radio, thermos)}
+def city():
+    """where the young ones go: a long way off, with the lights on"""
+    rng = np.random.RandomState(8)
+    rows = [(-2.55, .30, 1.15), (-1.95, .26, 1.75), (-1.38, .28, 1.35), (-.80, .25, 2.35), (-.22, .30, 1.70), (.38, .24, 2.90), (.95, .29, 1.95), (1.55, .26, 1.45), (2.08, .24, 2.20), (2.60, .28, 1.05)]
+    towers, wins, tops = [], [], []
+    for i, (x, w, h) in enumerate(rows):
+        z = (-.22, .12, -.05)[i % 3]
+        towers.append(box(w, h / 2 + .05, .24, .025, (x, h / 2 - .05, z)))
+        n = int((h - .25) / .20)
+        for r in range(n):
+            for c in (-1, 0, 1):
+                if rng.rand() < .62:
+                    wins.append(box(w * .20, .055, .02, .008, (x + c * w * .56, .22 + r * .20, z + .245)))
+        if i in (3, 5, 8):
+            tops.append(cap((x, h, z), (x, h + .34, z), .014))
+            tops.append(sphere(.030, (x, h + .36, z)))
+    lots = SDF(lambda p: np.min(np.stack([w.f(p) for w in wins]), 0))
+    return Thing('city', [Part(union(*towers), NAVY, tris=900, res=190), Part(lots, GLOW, tris=2200, res=230), Part(union(*tops), RED, tris=160, res=150)], {}, wide=2.9)
+
+
+ALL = {f.__name__: f for f in (boy, angler, soldier, helmet, hat, fullmoon, grandpa, wick, table, kid, granny, sitter, girl, hen, sewing, radio, thermos, city)}

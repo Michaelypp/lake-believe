@@ -12,11 +12,12 @@ const said = (line) => line || '……';
 /** four sentences and an old photograph */
 export function before(go) {
   const g = this.g, t = tale(), up = innerWidth < innerHeight;
-  g.go(); g.lidsTo = 1; g.lidSpeed = 3;
+  const k = g.go();
+  g.lidsTo = 1; g.lidSpeed = 3;
   let n = 0, timer = 0, over = false;
   const lines = t.before.map((x) => el('p.hand', { text: x })), box = el('div.lines', lines), pic = el('div.want.portrait', el('div.pic', el('img', { alt: '' })));
-  const end = () => { if (over) return; over = true; clearTimeout(timer); go(); };
-  const next = () => { clearTimeout(timer); if (n >= lines.length) { end(); return; } lines[n++].classList.add('on'); if (n === 1) pic.classList.add('on'); g.sound.note?.('felt', 62 + [0, 4, 2, -3][n - 1], { gain: 0.26, wet: 0.7 }); timer = setTimeout(next, n < lines.length ? 3400 : 5200); };
+  const end = () => { if (over || k !== g.token) return; over = true; clearTimeout(timer); go(); };
+  const next = () => { clearTimeout(timer); if (k !== g.token) return; if (n >= lines.length) { end(); return; } lines[n++].classList.add('on'); if (n === 1) pic.classList.add('on'); g.sound.note?.('felt', 62 + [0, 4, 2, -3][n - 1], { gain: 0.26, wet: 0.7 }); timer = setTimeout(next, n < lines.length ? 3400 : 5200); };
   const s = this.hud.screen(el('div.screen.dawn.before', { onclick: () => next() }, pic, box));
   g.whole().then(() => { if (over) return; const c = g.story.portrait(up ? 760 : 900, up ? 620 : 700); pic.querySelector('img').src = c.toDataURL('image/jpeg', 0.88); timer = setTimeout(next, 500); });
   g.state = 'card';

@@ -16,7 +16,7 @@ let uid = 1e6;
 
 export class TitleLake {
   /** ready: which models have arrived yet */
-  constructor(ready = () => true) { this.ready = ready; this.yaw = 0; this.fov = 1.2; this.drift = 0; this.build(1.7); }
+  constructor(ready = () => true, her = false) { this.ready = ready; this.her = her; this.yaw = 0; this.fov = 1.2; this.drift = 0; this.build(1.7); }
 
   toy() { const all = TOYS.filter(this.ready); return all[Math.floor(Math.random() * all.length)]; }
 
@@ -46,6 +46,8 @@ export class TitleLake {
     put({ kind: 'photographer', color: 'yellow', at: p > 0.5 ? { a: 0.17, y: 0, d: 4.5, s: 0.47, turn: Math.PI + 0.1 } : { a: hfov * 0.42, y: 0, d: 5.4, s: 0.80, turn: Math.PI + 0.42 }, fixed: true });
     this.person = this.slots[this.slots.length - 1];
     this.person.back = this.person.at.turn;
+    // and once the album is full, somebody next to them
+    if (this.her && this.ready('granny')) { const q = this.person.at, x = Math.sin(q.a) * q.d, z = Math.cos(q.a) * q.d, k = q.s * 0.86, dx = p > 0.5 ? 0.46 : -0.80; put({ kind: 'granny', color: 'blue', at: { a: Math.atan2(x + dx, z + 0.1), y: 0, d: Math.hypot(x + dx, z + 0.1), s: k, turn: Math.PI + (p > 0.5 ? -0.1 : 0.2) }, fixed: true, own: true }); }
     // and the rest of the world, all the way round
     const free = p > 0.5 ? 0.42 : 0.72;
     for (let i = 0; i < 26; i++) { const a = wrap(i * this.gap); if (Math.abs(a) < free) continue; put({ kind: this.toy(), color: COLORS[Math.floor(Math.random() * 4)], at: { a, y: 0, d: i % 2 ? 11 : 7.4, s: i % 2 ? 1.3 : 1 }, toy: true }); }
@@ -69,6 +71,7 @@ export class TitleLake {
     this.yaw = wrap(this.yaw + dyaw);
     const half = this.fov / 2, ev = [];
     for (const t of this.slots) {
+      if (t.own) continue;
       if (t.fixed) {                                        // leave the photographer alone and they turn round to photograph you
         const out = Math.abs(this.angle(t.at.a)) > half + 0.25;
         if (out && !t.gone) t.at.turn = t.at.turn === t.back ? 0.12 : t.back;

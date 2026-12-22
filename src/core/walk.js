@@ -18,7 +18,7 @@ export const TALL = {
   chair: 1.55, lamp: 1.9, door: 2.35, tub: 1.35, cactus: 1.9, phone: 1.0, whale: 1.6, cat: 1.35, elephant: 2.3, goldfish: 1.45, rabbit: 1.3, egg: 1.3, chameleon: 1.35, octopus: 1.5, spider: 1.35,
   ghost: 1.7, owl: 1.45, flamingo: 1.95, dino: 1.7, clock: 1.5, candle: 1.5, snowman: 1.8, signal: 2.3, mirror: 2.0, streetlamp: 2.7, fridge: 1.9, hourglass: 1.6, vending: 2.0, moon: 1.75, blackhole: 1.5,
   ufo: 1.5, copier: 1.35, hand: 1.7, cake: 1.35, gift: 1.25, eye: 1.7, shadow: 2.4, photographer: 1.65,
-  boy: 2.0, angler: 1.75, soldier: 1.85, helmet: 0.44, hat: 0.36, fullmoon: 0.86, grandpa: 1.95, wick: 1.13, table: 1.0, kid: 1.55, granny: 1.5, sitter: 1.66, girl: 1.25, hen: 1.15, sewing: 1.5, radio: 1.15, thermos: 1.25,
+  boy: 2.0, angler: 1.75, soldier: 1.85, helmet: 0.44, hat: 0.36, fullmoon: 0.86, grandpa: 1.95, wick: 1.13, table: 1.0, kid: 1.55, granny: 1.5, sitter: 1.66, girl: 1.25, hen: 1.15, sewing: 1.5, radio: 1.15, thermos: 1.25, city: 11,
   column: 3.9, palm: 1.9, frame: 2.7, boat: 0.72, print: 0.036, plinth: 1.05, stairs: 2.9, tree: 3.6, house: 2.7, zh0: 2.0, zh1: 2.0, zh2: 2.0, enL: 1.7, enA: 1.7, enK: 1.7, enE: 1.7, enB: 1.7, enI: 1.7, enV: 1.7,
 };
 /** how high floating things hang */
@@ -323,7 +323,7 @@ export class Walk {
     if (this.phase === 'leave' && t.kind === 'rabbit') {               // they go one at a time, photograph or not
       if (!this.counted) return;
       this.counted = false; this.lose(t, 'left');
-    } else if (s.fate === 'grow') { if (!t.pinned) this.grow(t); } else if (s.fate === 'vanish') { if (!t.pinned) this.lose(t, 'gone'); } else if (s.fate === 'door') { if (!t.pinned) this.make(s, t.kind === 'door' ? this.draw(s) : ['door', this.level.door || 'red']); } else if (!this.keeps(t)) this.change(t, 'away');
+    } else if (s.fate === 'grow') { if (!t.pinned || s.free) this.grow(t); } else if (s.fate === 'vanish') { if (!t.pinned) this.lose(t, 'gone'); } else if (s.fate === 'door') { if (!t.pinned) this.make(s, t.kind === 'door' ? this.draw(s) : ['door', this.level.door || 'red']); } else if (!this.keeps(t)) this.change(t, 'away');
   }
   /** gone, and nothing comes instead */
   lose(t, why) { const s = t.spot; s.t = null; s.empty = true; this.events.push({ type: 'lose', from: t, why }); }

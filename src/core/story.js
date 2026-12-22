@@ -50,7 +50,7 @@ export const STORY = [
     id: 'helmet', sky: ['ash', 0.50, 0.80, -38], start: [0, 5.2, 0], radius: 13, tint: CAT, lucky: 0.4, lift: { moon: -0.20 }, scale: { moon: 0.80 }, war: true,
     leaver: { kind: 'soldier', color: 'blue', x: 0.6, z: -11, far: 13.5, most: 34 },
     props: [['chair', -2.7, -0.4, { color: 'red', turn: 118 }], ['plinth', 2.5, 0.9, { color: 'white', s: 0.5, turn: 12 }], ['helmet', 2.5, 0.9, { turn: 20, y: 0.51 }], ['tree', 4.6, -8.2, { color: 'white', s: 0.92 }], ['hat', -7.4, -5.2, { turn: 40 }], ['hat', -5.8, -8.6, { turn: -30 }], ['hat', 8.4, -3.0, { turn: 80 }], ['hat', -9.4, 1.0, { turn: 10 }], ['hat', 9.4, 3.4, { turn: 200 }]],
-    spots: [[-4.6, -5.0], [0.4, -4.4], [-7.4, -1.6], [6.8, -6.0], [-3.6, 6.2], [5.8, 5.6], [-0.8, -8.2]],
+    spots: [[-4.6, -5.0], [2.0, -5.0], [-7.4, -1.6], [6.8, -6.0], [-3.6, 6.2], [5.8, 5.6], [-0.8, -8.2]],
     pool: [['cat', 1.5], ['moon', 1.6], 'lamp', 'hen', 'clock', 'radio'],
     where: { moon: [0, 1, 4, 6] },
     asks: [{ is: 'size', a: 'soldier', b: 'cat', hi: 0.86 }, { is: 'on', a: 'moon', b: 'chair' }, { is: 'on', a: 'tree', b: 'helmet' }],
@@ -67,14 +67,14 @@ export const STORY = [
     spots: [[-2.5, 0.6], [2.7, -0.7], [-0.7, -2.8], [-6.6, 0.8], [1.9, -9.6], [-6.8, -7.2], [6.4, 7.0], [-5.6, 6.6], [7.6, -9.6], [-3.6, -9.8]],
     pool: [['cat', 1.7], 'sewing', 'hen', 'radio', 'thermos', 'clock', ['elephant', 0.7], ['cake', 0.6], 'lamp', ['octopus', 0.5]],
     where: { cat: [0, 1, 2, 3, 4, 5, 7, 8, 9] },
-    asks: [{ is: 'with', b: 'boat', n: 3 }, { is: 'on', a: 'cat', b: 'house' }, { is: 'mirror', kind: 'stairs', prop: true, size: 0.26 }],
+    asks: [{ is: 'with', b: 'boat', n: 3 }, { is: 'on', a: 'cat', b: 'house' }, { is: 'mirror', kind: 'stairs', prop: true, far: 6.4 }],
     after: { 0: (S, who) => { S.water = 1; if (who) S.kept = who.filter((o) => !o.prop).map((o) => [o.kind, o.color]); } },
     /** the water comes: slowly at first, faster once the boat is full. Houses go down to their roofs */
     tide(S, dt) { S.rise = (S.rise || 0) + dt; for (const p of S.props) if (p.sinks) { const to = p.sinks * (S.water ? 1 : Math.min(0.36, S.rise / 200)); p.sunk = Math.min(to, (p.sunk || 0) + dt * (S.water ? 0.085 : 0.02)); } },
     says: {
       0: [['noboat', (v) => !see(v, 'boat')], ['toomany', (v) => toys(v).length > 3], ['more', (v) => toys(v).length < 3], ['half', () => true]],
       1: [['other', on('house', 'cat')], ['roof', (v) => see(v, 'cat') && v.some((o) => o.kind === 'house' && o.in > 0.4)], ['low', (v) => see(v, 'cat')], ['nocat', (v) => v.some((o) => o.kind === 'house' && o.in > 0.4)]],
-      2: [['up', (v) => v.some((o) => o.kind === 'stairs' && o.in > 0.2)], ['part', (v) => v.some((o) => o.kind === 'stairs' && o.mirror > 0.1)], ['house', (v) => v.some((o) => o.kind === 'house' && o.in > 0.3)]],
+      2: [['up', (v) => v.some((o) => o.kind === 'stairs' && o.in > 0.38)], ['part', (v) => v.some((o) => o.kind === 'stairs' && o.mirror > 0.1)], ['house', (v) => v.some((o) => o.kind === 'house' && o.in > 0.3)]],
     },
   },
   {
@@ -114,6 +114,9 @@ export const STORY = [
     props: [['granny', -1.9, -1.4, { color: 'blue', turn: 8 }], ['house', -6.2, -6.6, { color: 'red', turn: 28 }], ['chair', -4.4, 0.4, { color: 'red', turn: 60 }], ['tree', 8.6, -7.4, { color: 'red' }]],
     spots: [[1.2, -0.9, { fate: 'grow', first: ['kid', 'yellow'] }], [3.8, 1.6], [-5.6, 4.0], [0.4, -5.6], [5.6, -4.0], [-2.4, 7.4]],
     pool: [['cat', 1.9], 'hen', 'radio', 'thermos', 'clock', 'cake'],
+    /** once more, and no photograph keeps you. Where you went there is a light in every window */
+    after: { 1: (S) => { const s = S.spots.find((q) => q.fate === 'grow'); s.free = true; s.age = 9; S.far = 1; } },
+    tide(S) { const s = S.far === 1 && S.spots.find((q) => q.fate === 'grow'); if (s && !s.t && S.away({ x: 4, z: -30 }) && S.away({ x: -4, z: -30 })) { S.far = 2; S.props.push(S.put(['city', 1.5, -52, { color: 'blue' }]), S.put(['photographer', -1.6, -27, { color: 'yellow', turn: 4 }])); } },
     asks: [{ is: 'size', a: 'kid', b: 'cat', lo: 0.88, hi: 1.13 }, { is: 'size', a: 'kid', b: 'granny', lo: 1.12 }, { is: 'none', kind: 'kid', with: 'granny' }],
     says: {
       0: [['tall', (v, S) => try_('size', { a: 'kid', b: 'cat', lo: 1.13 })(v, S)], ['small', (v, S) => try_('size', { a: 'kid', b: 'cat', hi: 0.88 })(v, S)], ['nocat', (v) => see(v, 'kid')], ['nokid', (v) => see(v, 'cat')], ['her', (v) => see(v, 'granny')]],
@@ -126,10 +129,10 @@ export const STORY = [
     props: [['boat', -3.2, 1.6, { color: 'yellow', turn: 12 }], ['granny', 2.5, 0.0, { color: 'blue', turn: -8, twin: 'girl' }], ['house', -7.4, -7.0, { color: 'red', turn: 34 }], ['plinth', 7.6, -5.4, { color: 'white', s: 0.5 }], ['helmet', 7.6, -5.4, { turn: 10, y: 0.51 }], ['tree', 9.3, -7.4, { color: 'white', s: 0.9 }], ['phone', 0.2, -3.6, { color: 'white', s: 0.84, turn: 14 }], ['moon', 0.4, 11.2, { color: 'yellow', turn: 180 }]],
     spots: [[-1.2, -1.4], [-5.8, -1.6], [2.2, -6.6], [5.8, 2.8], [-6.6, 5.6], [-2.6, -9.0], [4.6, 7.4], [-9.6, 0.8]],
     pool: ['elephant', ['cat', 1.2], 'hen', 'sewing', 'clock', 'whale', 'flamingo', 'octopus', 'lamp', 'snowman', 'cake'],
-    asks: [{ is: 'on' }, { is: 'mirror', kind: 'granny', prop: true, size: 0.3 }, { is: 'answer', of: { home: ['house'], boat: ['boat'], helmet: ['helmet', 'tree'], moon: ['moon'] } }],
+    asks: [{ is: 'on' }, { is: 'mirror', kind: 'granny', prop: true, far: 4 }, { is: 'answer', of: { home: ['house'], boat: ['boat'], helmet: ['helmet', 'tree'], moon: ['moon'] } }],
     says: {
       0: [['two', (v) => toys(v).length > 1], ['one', (v) => toys(v).length === 1], ['none', () => true]],
-      1: [['old', (v) => v.some((o) => o.kind === 'granny' && o.in > 0.2)], ['part', (v) => v.some((o) => o.kind === 'granny' && o.mirror > 0.1)]],
+      1: [['old', (v) => v.some((o) => o.kind === 'granny' && o.in > 0.38)], ['part', (v) => v.some((o) => o.kind === 'granny' && o.mirror > 0.1)]],
       2: [['which', (v) => ['house', 'boat', 'helmet', 'moon'].filter((k) => v.some((o) => o.kind === k && o.in > 0.2 && o.open > 0.3)).length > 1], ['far', (v) => v.some((o) => ['house', 'boat', 'helmet', 'moon', 'tree'].includes(o.kind) && o.open > 0.05)], ['you', () => true]],
     },
   },

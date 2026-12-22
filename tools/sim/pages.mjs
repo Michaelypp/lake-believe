@@ -31,7 +31,7 @@ export function solvePage(i, k, [aspect, fov], { tries = 60000, seed = 1, answer
       if (q.is === 'each') { for (const s of S.spots) if (s.first) S.make(s, ['rabbit', 'white']); for (let j = 0; j < 60 && S.spots.filter((s) => s.t?.kind === 'rabbit').length < 3 + (n / 40) % 3; j++) { for (const s of S.spots) if (s.t) s.t.bred = -9; S.yaw = rng.next() * 6.28; S.breed(S.spots.find((s) => s.first).t); } }
       if (q.is === 'last') { S.phase = 'leave'; for (const s of S.spots) if (s.first) S.make(s, ['rabbit', 'white']); }
       if (q.kind === 'rabbit' && q.is !== 'last' || q.a === 'rabbit' && q.is === 'on') put('rabbit');
-      for (const w of ASKS[q.is].wants?.(q, S) || []) if (w.kind && !['kid', 'rabbit', 'soldier', 'tree', 'granny'].includes(w.kind)) for (let j = 0; j < (q.n || 1); j++) put(w.kind);
+      for (const w of ASKS[q.is].wants?.(q, S) || []) if (w.kind && L.pool.some((x) => (Array.isArray(x) ? x[0] : x) === w.kind)) for (let j = 0; j < (q.n || 1); j++) put(w.kind);
       if (S.spots.some((s) => s.t)) for (const s of S.spots) if (s.t) { s.t.visible = s.t.sees = true; }
     }
     const all = [...S.all()], b = q.b && all.filter((t) => t.kind === q.b), a = q.a && all.filter((t) => t.kind === q.a);
@@ -46,7 +46,8 @@ export function solvePage(i, k, [aspect, fov], { tries = 60000, seed = 1, answer
     const who = ASKS[q.is].test(ask, S.frame(), S);
     if (!who || (answer && who.answer !== answer)) continue;
     hits++;
-    const mid = who.length ? Math.max(...who.map((o) => Math.hypot(o.X, o.Y))) : 0;
+    let mid = who.length ? Math.max(...who.map((o) => Math.hypot(o.X, o.Y))) : 0;
+    if (!best || mid < best.mid) for (const [a, b, c] of [[0.05, 0, 0], [-0.05, 0, 0], [0, 0.05, 0], [0, -0.05, 0], [0, 0, 0.05], [0, 0, -0.05]]) { const was = [S.x, S.yaw, S.pitch]; S.x += c; S.yaw += a; S.pitch += b; if (!ASKS[q.is].test(ask, S.frame(), S)) mid += 1; [S.x, S.yaw, S.pitch] = was; }      // a place that leaves some room makes a better example
     if (!best || mid < best.mid) best = { mid, page: i, ask: k, x: S.x, z: S.z, yaw: S.yaw, pitch: S.pitch, things: S.spots.map((s) => s.t && [s.x, s.z, s.t.kind, s.t.color, s.t.yaw, s.t.k]), actors: S.actors.map((t) => [t.x, t.z, t.kind]), aspect, fov };
     if (hits > enough) { n++; break; }
   }

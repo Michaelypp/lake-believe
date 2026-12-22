@@ -3,7 +3,7 @@ import { Walker } from './walker.js';
 import { STORY, PHOTOS, pageFor } from './core/story.js';
 import { MESH_INFO } from './gfx/meshes.js';
 import { skyAt } from './gfx/sky.js';
-import { clamp, damp } from './gfx/math.js';
+import { clamp, damp, lerp, smooth } from './gfx/math.js';
 import { LIN } from './stage.js';
 import { T, lang } from './ui/i18n.js';
 import { tale, words } from './ui/tale.js';
@@ -35,7 +35,7 @@ export class Story extends Walker {
     if (L.rain) { Object.assign(g.fx, { rain: 1, wash: 0.22, gray: 0.55 }); g.sound.setMood('rain'); g.sound.bed('rain', 0.12); }
     if (L.war) { g.sound.setMood('sun'); g.sound.bed('gale', 0.07); }
     if (L.id === 'names') g.sound.setMood('thu');
-    this.lines = L.asks.map((_, k) => tale().pages[L.id].asks[k][0]); this.since = 0; this.voice = ''; this.lastWord = ''; this.gone = false; this.sung = 0; this.wait = 0; this.warm = false; this.rumble = 6; this.next = null;
+    this.lines = L.asks.map((_, k) => tale().pages[L.id].asks[k][0]); this.since = 0; this.voice = ''; this.lastWord = ''; this.gone = false; this.dusk = 0; this.flare = 0; this.sung = 0; this.wait = 0; this.warm = false; this.rumble = 6; this.next = null;
   }
   begin() {
     super.begin();
@@ -59,6 +59,7 @@ export class Story extends Walker {
     if (this.talk && g.clock > this.talk) { this.talk = 0; this.hud.speak(''); }
     if (L.war && (this.rumble -= dt) < 0) { this.rumble = 5 + Math.random() * 9; const a = Math.random() * 1.4 - 0.7; g.sound.play('thunder', { gain: 0.10 + Math.random() * 0.10, rate: 0.7 + Math.random() * 0.4, pan: a, wet: 0.8 }); this.flare = 1; }
     this.flare = damp(this.flare || 0, 0, 3.2, dt);
+    if (L.id === 'shore' && S.asks[0].done) { this.dusk = Math.min(1, (this.dusk || 0) + dt / 40); g.skyT = lerp(g.skyT, 1.13, smooth(0, 1, this.dusk)); }      // it does get dark
     if (S.homeward?.t && !S.door) this.doorNear(dt);
   }
   /** if you stay with her for a while */
@@ -75,6 +76,7 @@ export class Story extends Walker {
     const S = this.sim, t = S.homeward.t, o = t.o, a = Math.atan2(t.x - S.x, S.z - t.z) - S.yaw, w = Math.atan2(Math.sin(a), Math.cos(a));
     const seen = o && o.front && Math.abs(o.X) < 0.86;
     this.hud.way(seen || this.since < 7 ? null : w);
+    if (t.kind === 'door' && Math.hypot(t.x - S.x, t.z - S.z) < 1.3 && !(this.g.sayUntil > this.g.clock)) this.say(tale().pages.shore.asks[1][2], 4);
   }
 
   helpOut(dt) {

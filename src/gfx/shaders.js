@@ -195,6 +195,7 @@ void main() {
   // sun glitter
   vec3 hv = normalize(v + uSunDir);
   float spark = pow(max(dot(normalize(vec3(-slope.x * 2.2, 1., -slope.y * 2.2)), hv), 0.), 420.);
+  spark *= (1. - uHaze) * (1. - uRain * .9);                                  // no glitter without a sun
   c += uSunCol * spark * (.9 + .5 * uLowSun) * (1. - uEclipse);
   // melt into the sky at the horizon
   vec3 dir = normalize(vec3(-v.x, .004, -v.z));

@@ -16,10 +16,17 @@ function card(x, W, H) {
   x.fillStyle = x.createPattern(n, 'repeat'); x.fillRect(0, 0, W, H);
 }
 /** breaks a line where the language allows it */
-function wrap(x, text, w) {
+function lines(x, text, w) {
   const bits = lang.id === 'zh' ? [...text] : text.split(/(?<= )/), out = [''];
-  for (const b of bits) { const l = out[out.length - 1]; if (l && x.measureText(l + b).width > w && !/^[，。、？！…]/.test(b)) out.push(b); else out[out.length - 1] = l + b; }
+  for (const b of bits) { const l = out[out.length - 1]; if (l && x.measureText(l + b.trimEnd()).width > w && !/^[，。、？！…]/.test(b)) out.push(b); else out[out.length - 1] = l + b; }
   return out.map((l) => l.trim());
+}
+/** … into lines of about the same length */
+function wrap(x, text, w) {
+  const n = lines(x, text, w).length;
+  let lo = w * 0.4, hi = w;
+  if (n > 1) for (let i = 0; i < 9; i++) { const m = (lo + hi) / 2; if (lines(x, text, m).length > n) lo = m; else hi = m; }
+  return lines(x, text, hi);
 }
 function print(x, im, text, cx, y, w, h, { rot = 0, size = 26, gap = 20 } = {}) {
   const b = Math.max(8, w * 0.026), c = w * 0.085;
@@ -46,8 +53,9 @@ export async function drawPage(i, foot) {
   await letters(); card(x, W, H);
   x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.fillStyle = '#ffcb2b'; x.font = `900 30px ${ROUND}`; x.fillText(t.pageN(i + 1), W / 2, 88);
   x.fillStyle = INK; x.font = `500 66px ${HAND}`; x.fillText(t.pages[L.id].name, W / 2, 166);
-  print(x, ims[n - 1], caption(d, n - 1), W / 2, 226, 720, 580, { rot: -0.008, size: 38, gap: 26 });
-  if (n > 2) { print(x, ims[0], caption(d, 0), W * 0.27, 980, 400, 322, { rot: 0.012, size: 27 }); print(x, ims[1], caption(d, 1), W * 0.73, 980, 400, 322, { rot: -0.014, size: 27 }); } else print(x, ims[0], caption(d, 0), W / 2, 980, 400, 322, { rot: 0.01, size: 27 });
+  const big = n > 2 ? n - 1 : 0, y = 958;                      // on the last page she is the big one
+  print(x, ims[big], caption(d, big), W / 2, 218, 720, 580, { rot: -0.008, size: 38, gap: 26 });
+  if (n > 2) { print(x, ims[0], caption(d, 0), W * 0.27, y, 400, 322, { rot: 0.012, size: 27 }); print(x, ims[1], caption(d, 1), W * 0.73, y, 400, 322, { rot: -0.014, size: 27 }); } else print(x, ims[1], caption(d, 1), W / 2, y, 400, 322, { rot: 0.01, size: 27 });
   x.fillStyle = DIM; x.font = `600 21px ${ROUND}`; x.fillText(`${T().title}　${foot}`.replace('　', lang.id === 'zh' ? '　' : '   '), W / 2, H - 26);
   return c;
 }

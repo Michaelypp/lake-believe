@@ -5,7 +5,7 @@ import { lang } from './i18n.js';
 const zh = {
   start: '开始', goOn: (n, name) => `接着拍　第 ${n} 页　${name}`, look: '翻开相册', pageN: (n) => `第 ${n} 页`, next: '翻到下一页', last: '翻到最后', again: '重拍这一页', savePage: '保存这一页', saveAll: '保存整本相册', album: '外婆的相册',
   albumSub: '九页，二十六张。', lists: '十二张小单子', listsSub: '没有故事，单子上写什么就拍什么。', skip: '先跳过这一张', skipped: '想不起来就算了。', blank: '想不起来了', lost: '看过的照片不会丢，随时可以翻开重拍。',
-  before: ['外婆开始忘事了。', '她说，东西都还在湖里，让我去拍回来。', '可是湖里的东西，一转眼就变成别的。', '只有最后一张照片里的，才留得住。'],
+  before: ['外婆开始忘事了。', '她说，东西都在湖里，让我去拍。', '可是湖里的东西，一转眼就变了。', '只有最后一张照片里的，留得住。'],
   ready: '外婆，照片洗好了。', end: '完', both: '最后一张里有门，也有她。', alone: '最后一张里，只有门。',
   // an old rowing song; every child knows how it goes on
   song: ['摇啊摇，摇到外婆桥……', '外婆叫我好宝宝。'],
@@ -208,7 +208,9 @@ const en = {
   },
 };
 
-export const TALE = { zh, en };
+/** English dots sit on the line */
+const dots = (x) => (typeof x === 'string' ? x.replace(/…/g, '...') : typeof x === 'function' ? x : Array.isArray(x) ? x.map(dots) : Object.fromEntries(Object.entries(x).map(([k, v]) => [k, dots(v)])));
+export const TALE = { zh, en: dots(en) };
 export const tale = () => TALE[lang.id];
 /** puts the names of things into a line */
 export const words = (line, w) => (w ? line.replace(/\{(\w)\}/g, (_, k) => w[k] ?? '') : line);

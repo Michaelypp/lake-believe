@@ -203,7 +203,7 @@ export class Game {
     this.lake = null; this.week = null; this.tut = null; this.view = null;
     this.stage.clear();
     this.skyName = THEME_NAMES[new Date().getDay() === 0 ? 5 : new Date().getDay() - 1]; this.skyBase = 0.79; this.fx = {}; this.azimuth = -0.30;
-    this.titleLake = new TitleLake((k) => k in this.R.meshes); this.titleIdle = 9;
+    this.titleLake = new TitleLake((k) => k in this.R.meshes, save.story.through); this.titleIdle = 9;
     this.sound.setMood(this.skyName); this.sound.bed('rain', 0); this.sound.bed('gale', 0);
     this.body(false);
     this.look.on = true; this.look.pitch = 0;
@@ -591,6 +591,8 @@ export class Game {
   scene(still) {
     const f = this.fx || {}, L = this.lake || this.titleLake || this.view || this.walker, w = this.R.w, h = this.R.h;
     const sky = skyAt(this.skyName, this.skyT, { azimuth: this.azimuth, haze: f.haze || 0, eclipse: f.eclipse || 0, gray: f.gray || 0 });
+    const F = this.walker?.flare || 0;                              // guns behind the clouds
+    if (F > 0.01) for (const [k, c] of [['uCloudLit', [0.55, 0.34, 0.20]], ['uCloudDark', [0.26, 0.13, 0.06]], ['uHor', [0.20, 0.11, 0.05]]]) sky[k] = sky[k].map((x, i) => x + c[i] * F);
     let things;
     if (this.walker) things = this.walker.things(); else if (this.lake) things = this.stage.things(this.lake); else things = L.slots.filter((t) => t.visible).map((t) => this.poseFree(t, L));
     const G = this.week && this.lake ? this.week.gear : null;
@@ -607,7 +609,7 @@ export class Game {
 
   /** title letters and shared photographs stand where they are told to */
   poseFree(t, L) {
-    const v = this.stage.view(t), at = t.at, own = t.kind === 'photographer' || t.letter?.name === t.kind;
+    const v = this.stage.view(t), at = t.at, own = t.kind === 'photographer' || t.own || t.letter?.name === t.kind;
     this.stage.near = { d: at.d, s: own ? at.s : at.toy ?? at.s }; this.stage.far = this.stage.near;      // a toy in a letter's place is as tall as the letter
     const keepK = this.stage.gapK, slot = t.slot;
     this.stage.gapK = own || t.letter || t.toy ? 1 : keepK; t.slot = 0; v.jx = 0; v.jd = 0;
