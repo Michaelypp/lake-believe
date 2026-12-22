@@ -45,8 +45,10 @@ export class Game {
     this.token = 0;
     this.speed = 1;
     this.look.shoot = () => this.press();
+    this.look.tap = () => { if (this.state === 'dawn') $('.dawn')?.click(); };        // a captured mouse can't reach the card by itself
     this.look.onKey = (k) => this.key(k);
-    this.look.onLock = (on) => { if (!on && this.state === 'day' && !this.look.noLock && this.look.wantLock) this.pause(); };
+    // the mouse was let go (Esc). Wait a moment first: if it was let go because of another tab, leave() deals with it
+    this.look.onLock = (on) => { if (!on) setTimeout(() => { if (!document.hidden && !this.look.locked && this.state === 'day' && !this.look.noLock && this.look.wantLock) this.pause(); }, 80); };
     this.hud.shutter.addEventListener('pointerdown', (e) => { e.preventDefault(); this.press(); });
     addEventListener('resize', () => { this.dirty = true; });
     addEventListener('hashchange', () => { if (decode(location.hash)) this.openPhoto(); });
@@ -221,7 +223,7 @@ export class Game {
 
   async nextDay() {
     const k = this.go(), first = this.week.day === 0;
-    this.look.lock();
+    if (first && !save.tutored && this.mode === 'week') this.look.lock();      // straight into the first day; other days take the mouse when the card is clicked
     await this.shut(first ? 380 : 240);
     if (k !== this.token) return;
     this.state = 'dawn'; this.titleLake = null; this.look.on = false; this.look.stop();

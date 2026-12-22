@@ -45,7 +45,7 @@ export class Look {
   scale() { return (this.fov / this.width) * this.set.sens; }
 
   down(e) {
-    if (!this.on) return;
+    if (!this.on) { if (this.locked) this.tap?.(); return; }
     if (e.pointerType === 'touch') this.touch = true;
     if (this.locked) { if (e.button === 0) this.shoot(); return; }
     if (e.pointerType === 'mouse' && this.wantLock && !this.noLock) { this.lock(); return; }
