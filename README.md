@@ -38,6 +38,7 @@ No engine, no libraries, no downloaded art or sound. The whole thing is about 5,
 | --- | --- |
 | Rendering | Hand-written WebGL2: planar reflections, procedural water, soft contact shadows, links, a lens pass. Resolution adapts to the device. |
 | Models | The 38 things and the letters of the title are sculpted in Python as signed distance fields, then turned into meshes with baked shading ([`tools/sculpt`](tools/sculpt)) |
+| Loading | 350 KB until the title is up, the rest while you look at it. All 48 models take 560 KB: each is stored as a walk over its surface, every new corner as its distance from where you would expect it. |
 | Clouds | A small volumetric ray marcher in C, baked to two panoramas ([`tools/clouds`](tools/clouds)) |
 | Sound | Every sound is synthesised in the browser. Each kind of thing is a step of the scale and each colour an octave, so turning your head plays the lake like a music box ([`src/audio`](src/audio)) |
 | Rules | Pure functions with no drawing in them, shared by the game, the tests and the bots ([`src/core`](src/core)) |
@@ -48,7 +49,7 @@ Win rates over 200 simulated weeks: beginner 18 %, average 44 %, expert 60 %. Th
 
 ```sh
 npm start         # serves the folder on localhost:8123
-npm test          # 35 rule tests
+npm test          # 37 tests of the rules, the words and the models
 npm run balance   # bots play 200 weeks each
 ```
 
