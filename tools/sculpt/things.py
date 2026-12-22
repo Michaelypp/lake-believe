@@ -13,6 +13,7 @@ from sdf import (F, SDF, Part, Thing, bez, box, cap, cone, cyl, disc_z, ell, ext
 SHADE = 12   # main colour that lights up at night
 WATER = 13   # pale water / glass
 EMIT = 14    # a pale, self-lit version of the main colour
+SKIN = 16    # the rest of these are in family.py
 
 
 def on(body, d, c=(0, 1, 0), far=3.0):
@@ -846,7 +847,7 @@ def photographer():
     strap = tube(bez([(.17, 1.44, .38), (.26, 1.3, .1), (.18, 1.3, -.16), (0, 1.32, -.22)], 9), .014).mx()
     pocket = skin(coat, box(.10, .075, 1, .02, (.16, .84, .5)).mx(), .014)
     bag = box(.16, .13, .07, .05, (-.34, .80, -.06)).rz(-6)
-    parts = [Part(coat.u(arms, .05), MAIN, tris=1200, res=110), Part(hood, MAIN, tris=640, res=80), Part(face, CREAM, tris=160, res=40), Part(hands, CREAM, tris=120, res=50), Part(legs, INK, tris=160, res=60),
+    parts = [Part(coat.u(arms, .05), MAIN, tris=1200, res=110), Part(hood, MAIN, tris=640, res=80), Part(face, SKIN, tris=160, res=40), Part(hands, SKIN, tris=120, res=50), Part(legs, INK, tris=160, res=60),
              Part(boots, DARK, tris=360, res=70), Part(cam, INK, tris=260, res=60), Part(lens, DARK, tris=120, res=30), Part(glass, WATER, tris=50, res=24), Part(strap, INK, tris=200, res=70), Part(pocket, DARK, tris=200, res=70),
              Part(bag, INK, tris=160, res=40)]
     parts += eyes(.065, 1.50, .19, .022, .5, glint=False, tris=60)
