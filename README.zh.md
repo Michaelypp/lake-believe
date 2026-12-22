@@ -51,6 +51,8 @@ npm test          # 32 项规则测试
 npm run balance   # 机器人各打 200 周
 ```
 
-## 许可
+## 署名和许可
+
+Michael Pu Yang 的游戏。
 
 代码和素材使用 [MIT 许可证](LICENSE)。字体 Chiron GoRound TC 和霞鹜文楷使用 SIL 开放字体许可证（[说明](assets/FONTS.md)）。

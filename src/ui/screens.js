@@ -33,7 +33,7 @@ export class Screens {
         el('button.btn', { onclick: () => this.daily() }, `${u.daily} ${today()}`),
         el('button.btn', { onclick: () => g.startStroll() }, u.stroll)),
       g.look.touch && 'DeviceOrientationEvent' in window && window.isSecureContext && el('button.cam.stand', { 'aria-pressed': String(!!g.look.gyro), onclick: async (e) => { const b = e.currentTarget, on = !g.look.gyro; const ok = await g.setGyro(on); b.setAttribute('aria-pressed', String(!!g.look.gyro)); this.hud.toast(on ? (ok ? u.standOn : u.standNo) : u.lookTouch); } }, icon(UI_ICON.turn), u.stand),
-      el('p.credit', { text: '© 2026 Michael Pu Yang' }));
+      el('p.credit', { text: u.credit }));
     if (save.best) $('.row', s).append(el('span.line', { text: u.bestEver(num(save.best)), style: { fontSize: '17px' } }));
     return this.hud.screen(s);
   }

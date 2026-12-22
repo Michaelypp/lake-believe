@@ -51,6 +51,8 @@ npm test          # 32 rule tests
 npm run balance   # bots play 200 weeks each
 ```
 
-## Licence
+## Credits and licence
+
+A game by Michael Pu Yang.
 
 Code and assets are under the [MIT licence](LICENSE). The fonts, Chiron GoRound TC and LXGW WenKai, are under the SIL Open Font License ([details](assets/FONTS.md)).
