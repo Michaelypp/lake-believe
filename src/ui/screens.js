@@ -144,20 +144,20 @@ export class Screens {
 
   settings(inGame, news) {
     const g = this.g, u = T().ui, S = save.set;
-    let close = () => {}, sure = false;
+    let close = () => {}, sure = false, leaving = false;                 // however the sheet is closed, the game goes on
     const pair = (label, key, opts, on) => { const box = el('div.opts'); const paint = () => fill(box, opts.map(([v, name]) => el('button', { 'aria-pressed': String((key === 'lang' ? lang.id : S[key]) === v), onclick: () => { S[key] = v; keep(); on?.(v); paint(); g.sound.play('wood', { gain: 0.35 }); } }, name))); paint(); return el('div.set', label, box); };
     const onoff = [[true, u.on], [false, u.off]];
     const fullscreen = () => { const box = el('div.opts'), paint = () => fill(box, onoff.map(([v, name]) => el('button', { 'aria-pressed': String(!!document.fullscreenElement === v), onclick: async () => { try { await (v ? document.documentElement.requestFullscreen({ navigationUI: 'hide' }) : document.exitFullscreen()); } catch { /* not here */ } paint(); } }, name))); paint(); return el('div.set', u.full, box); };
-    close = this.sheet(el('div.panel.small', el('header', el('h2', { text: inGame ? u.pause : u.settings }), el('button.x', { html: UI_ICON.close, 'aria-label': u.close, onclick: () => { close(); inGame?.(); } })), el('div.scroll',
+    close = this.sheet(el('div.panel.small', el('header', el('h2', { text: inGame ? u.pause : u.settings }), el('button.x', { html: UI_ICON.close, 'aria-label': u.close, onclick: () => close() })), el('div.scroll',
       news && el('p.news', { text: news }),
-      inGame && el('div', { style: { display: 'flex', gap: '10px', flexWrap: 'wrap', margin: '4px 0 14px' } }, el('button.btn.main', { onclick: () => { close(); inGame(); } }, u.resumeGame), el('button.btn.light', { style: { background: '#e8e5ec' }, onclick: () => { close(); g.toTitle(); } }, u.quit)),
+      inGame && el('div', { style: { display: 'flex', gap: '10px', flexWrap: 'wrap', margin: '4px 0 14px' } }, el('button.btn.main', { onclick: () => close() }, u.resumeGame), el('button.btn.light', { style: { background: '#e8e5ec' }, onclick: () => { leaving = true; close(); g.toTitle(); } }, u.quit)),
       pair(u.music, 'music', onoff, () => g.applySettings()), pair(u.sound, 'sfx', onoff, () => g.applySettings()),
       el('div.set', u.sens, el('input', { type: 'range', min: 0.4, max: 2.2, step: 0.1, value: S.sens, 'aria-label': u.sens, oninput: (e) => { S.sens = +e.target.value; keep(); } })),
       'DeviceOrientationEvent' in window && matchMedia('(pointer: coarse)').matches && pair(u.gyro, 'gyro', onoff, (v) => g.setGyro(v)),
       document.fullscreenEnabled && fullscreen(u),
       pair(u.motion, 'calm', onoff),
-      pair(u.language, 'lang', [['zh', '中文'], ['en', 'English']], (v) => { lang.id = v; g.applySettings(); close(); if (!inGame) g.refreshTitle(); else inGame(); }),
-      !inGame && el('div.set', el('button', { style: { color: '#b3261e', minHeight: '44px' }, onclick: (e) => { if (!sure) { sure = true; e.currentTarget.textContent = u.resetSure; return; } wipe(); close(); g.refreshTitle(); } }, u.reset)))));
+      pair(u.language, 'lang', [['zh', '中文'], ['en', 'English']], (v) => { lang.id = v; g.applySettings(); close(); if (!inGame) g.refreshTitle(); }),
+      !inGame && el('div.set', el('button', { style: { color: '#b3261e', minHeight: '44px' }, onclick: (e) => { if (!sure) { sure = true; e.currentTarget.textContent = u.resetSure; return; } wipe(); close(); g.refreshTitle(); } }, u.reset)))), () => { if (!leaving) inGame?.(); });
   }
 
   /* endings ------------------------------------------------------------------------ */

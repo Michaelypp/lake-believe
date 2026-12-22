@@ -26,20 +26,25 @@ export class Look {
     on(window, 'pointermove', (e) => this.move(e));
     on(window, 'pointerup', (e) => this.up(e));
     on(window, 'pointercancel', (e) => this.up(e));
-    on(document, 'pointerlockchange', () => { this.locked = document.pointerLockElement === el; this.onLock?.(this.locked); });
-    on(document, 'pointerlockerror', () => { this.noLock = true; this.onLock?.(false); });
+    on(document, 'pointerlockchange', () => { this.locked = document.pointerLockElement === el; this.had ||= this.locked; this.onLock?.(this.locked); });
+    on(document, 'pointerlockerror', () => { if (!this.had) { this.noLock = true; this.onRefused?.(); } });
     on(window, 'keydown', (e) => this.key(e, true));
     on(window, 'keyup', (e) => this.key(e, false));
     on(window, 'blur', () => { this.keys.clear(); this.drag = null; });
     on(el, 'contextmenu', (e) => e.preventDefault());
-    on(el, 'touchstart', (e) => { if (this.on) e.preventDefault(); }, { passive: false });
+    on(el, 'touchstart', (e) => { if (this.on && e.cancelable) e.preventDefault(); }, { passive: false });
   }
 
   lock() {
     this.wantLock = true;
     if (this.touch || this.noLock || this.locked || !this.el.requestPointerLock) return;
-    try { const p = this.el.requestPointerLock(); if (p && p.catch) p.catch(() => { this.noLock = true; this.onLock?.(false); }); } catch { this.noLock = true; }
+    // a page that never got the mouse isn't allowed to have it: drag instead. One that had it before was only
+    // asked too soon after Esc, so it asks again in a moment
+    const refused = () => { if (!this.had) { this.noLock = true; this.onRefused?.(); return; } clearTimeout(this.again); this.again = setTimeout(() => { if (this.wantLock && !this.locked) this.lock(); }, 1350); };
+    try { const p = this.el.requestPointerLock(); if (p && p.catch) p.catch(refused); } catch { refused(); }
   }
+  /** the mouse should be ours but isn't yet */
+  get waiting() { return this.wantLock && !this.locked && !this.noLock && !this.touch && !!this.el.requestPointerLock; }
   unlock() { this.wantLock = false; if (document.pointerLockElement) document.exitPointerLock(); }
 
   scale() { return (this.fov / this.width) * this.set.sens; }

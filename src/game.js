@@ -654,7 +654,11 @@ export class Game {
     this.lastDy = dy || this.lastDy;
     const left = L.left;
     L.step(dt, L.yaw + dy);
-    if (this.tut?.frozen || this.state === 'stroll') { L.left = left; if (this.tut) L.waited = 0; }
+    if (this.tut?.frozen || this.state === 'stroll') { L.left = left; if (this.tut) L.waited = 0; } else if (this.look.waiting && this.state === 'day') {
+      L.left = left;                                          // no sun is lost while the mouse is on its way back
+      this.waits = (this.waits || 0) + dt;
+      if (this.waits > 0.5 && !this.askedClick) { this.askedClick = true; H.say(T().ui.clickToLook); }
+    } else { this.waits = 0; if (this.askedClick) { this.askedClick = false; H.say(''); } }
     for (const e of L.drain()) this.event(e);
     this.stage.update(dt, L);
     this.lens.blur = damp(this.lens.blur, save.set.calm ? 0 : clamp(-dy / Math.max(dt, 0.001) * 0.010, -0.05, 0.05), 18, dt);
