@@ -48,6 +48,45 @@ h1, h2, h3, p { margin: 0; }
 .printview .row { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
 .printview .paper { position: relative; width: min(100%, 78vh, 720px); aspect-ratio: 1.24; transform-style: preserve-3d; transition: transform .55s cubic-bezier(.2,.7,.3,1); }
 .printview .turned { transform: rotateY(180deg); }
+.printview .paper { touch-action: pan-y; }
+.sheet:has(.printview) { background: rgba(17, 13, 26, .86); backdrop-filter: blur(6px); }
+.printview .paper img { pointer-events: none; }
+.filmnav { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 16px; }
+.filmnav button, .bookexit { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: #43374a; font: 28px/1 sans-serif; color: #fff9eb; }
+.filmnav span { min-width: 150px; }
+.book .retake { margin-left: auto; font-size: 15px; padding: 10px 15px; border-radius: 22px; color: #f4ecd9; background: #fff2; }
+.bookexit { position: fixed; top: calc(14px + var(--sat)); right: calc(16px + var(--sar)); z-index: 2; box-shadow: 0 2px 9px #0004; }
+.book .retake:hover, .filmnav button:hover, .bookexit:hover { background: #69576a; }
+.whole .endings { width: min(620px, 100%); margin: 12px auto; }
+.whole .endings h3 { color: #f3c661; font-size: 18px; margin-bottom: 12px; }
+.whole .endings details { text-align: left; border-bottom: 1px solid #fff2; padding: 10px; }
+.whole .endings summary.hand { cursor: pointer; font-size: 24px; line-height: 1.4; }
+.whole .endings summary::marker { color: #f3c661; font-size: 15px; }
+.whole .endings p.hand { font-size: 20px; color: #ebdec9; margin: 4px 0 6px 23px; line-height: 1.5; }
+.backups { padding-block: 14px; margin: 10px 0; border-block: 1px solid #82788b40; }
+.backups .options, .backups .confirm:not(:empty) { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.backups .confirm button:first-child { background: #b74630; color: white; }
+.backups .btn, .rollsheet .browse { font-size: 15px; min-height: 44px; padding: 7px 15px; }
+.backups .btn:disabled { opacity: .48; cursor: default; }
+.backups h3, .panel .backups h3 { font-size: 18px; margin: 0 0 6px; }
+.book .backups { width: min(560px, 100%); }
+.book .backups .sub { font-size: 15px; color: #f3e6ce; }
+.book .backups .options, .book .backups .confirm { justify-content: center; }
+.book .backups .btn { background: #4c405a; }
+.rollsheet .browse { margin: 12px 0; }
+.whole > .wrap > h2.hand { padding-inline: 40px; text-wrap: balance; }
+.whole .row .btn.main { max-width: 100%; white-space: normal; text-wrap: balance; }
+@media (max-height: 730px) {
+  .sheet .printview { gap: 9px; }
+  .sheet .printview .paper { width: min(100%, 66vh); }
+}
+@media (max-height: 520px) {
+  .sheet .printview { gap: 5px; }
+  .sheet .printview .paper { width: min(51vh, 100%); }
+  .sheet .printview .btn { min-height: 42px; font-size: 15px; padding: 6px 14px; }
+  .sheet .printview p.hand { font-size: 16px; }
+  .sheet:has(.printview) { padding-block: 6px; overflow-y: auto; }
+}
 .paper .face, .paper .ink { position: absolute; inset: 0; background: #fff9eb; color: #4a3841; border: 10px solid #fff9eb; backface-visibility: hidden; box-shadow: 0 14px 44px #160d2188; }
 .paper img { width: 100%; height: 100%; object-fit: contain; }
 .paper .ink { display: grid; place-content: center; transform: rotateY(180deg); background: repeating-linear-gradient(transparent 0 calc(1.6em - 1px), #bfa57d52 calc(1.6em - 1px) 1.6em) center / 100% 1.6em, radial-gradient(ellipse, #fffaf0, #f6ebd2); padding: 6%; font-size: clamp(20px, min(5vw, 5vh), 36px); line-height: 1.6; text-wrap: balance; }

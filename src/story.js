@@ -8,6 +8,7 @@ import { LIN } from './stage.js';
 import { T, lang } from './ui/i18n.js';
 import { tale, pageText, words } from './ui/tale.js';
 import { save, keep } from './save.js';
+import { fillBlanks } from './core/keepsakes.js';
 
 const FIRST = STORY.map((_, i) => STORY.slice(0, i).reduce((n, l) => n + l.asks.length, 0));      // the number of a page's first photograph
 const SLOW = 15, CLEAR = 40;
@@ -269,17 +270,18 @@ export class Story extends Walker {
     g.state = 'left'; g.look.on = false; g.look.stop();
     g.sound.play('whoosh', { gain: last ? 0.2 : 0.4 }); if (!last) g.sound.play('shimmer', { gain: 0.22, wet: 0.7 });
     g.lens.flash = 0.9;
-    if (L.id === 'moving') save.story.packed = S.packed || [];
-    if (L.id === 'shore') {
+    if (L.id === 'moving' && S.packed?.length) save.story.packed = S.packed;
+    if (L.id === 'shore' && !S.asks[1].skipped) {
       save.story.both = !!S.both;
       save.story.ending = endingFor({ stayed: S.stayed, both: S.both, packed: save.story.packed });
       save.story.endings[save.story.ending] = true;
     }
     save.story.told = true;
-    save.story.done[L.id] = { pics: this.photos.map((p) => p && this.small(p)), lines: this.lines.slice(), after: this.photos.map((p) => p?.after || '') };
+    const page = { pics: this.photos.map((p) => p && this.small(p)), lines: this.lines.slice(), after: this.photos.map((p) => p?.after || '') };
+    save.story.done[L.id] = fillBlanks(page, save.story.done[L.id]);
     save.story.at = Math.max(save.story.at, Math.min(STORY.length - 1, this.i + 1));
     if (last) save.story.through = true;
-    keep();
+    const saved = keep();
     await g.shut(last ? 1400 : 480);
     if (k !== g.token) return;
     g.look.unlock(); this.hud.hide(); g.look.feet(false); g.look.flip = 1;
@@ -287,6 +289,7 @@ export class Story extends Walker {
     this.sim = null; g.walker = null; g.state = 'end'; g.stage.clear(); g.body(false);
     g.sound.bed('rain', 0); g.sound.bed('gale', 0);
     if (last) g.screens.ending(r); else { g.screens.pageEnd(r); g.sound.enough(); }
+    if (!saved) g.hud.toast(tale().noSpace);
   }
   /** as it goes into the album: smaller, or a visit would fill the browser's memory */
   small(p) { return p.keep || p.thumb; }

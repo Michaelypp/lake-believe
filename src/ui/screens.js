@@ -13,10 +13,13 @@ import { sketch } from './slip.js';
 import { LEVELS, levelFor } from '../core/levels.js';
 import { drawSlip, drawPair, drawRoll } from '../album.js';
 import * as pages from './pages.js';
+import { albumTools } from './keepsakes.js';
+import { albumStats } from '../core/keepsakes.js';
 import * as sayings from './sayings.js';
 import { wordsNow, phrase } from './words.js';
 import { tale, pageText } from './tale.js';
-import { STORY } from '../core/story.js';
+import { STORY, PHOTOS } from '../core/story.js';
+
 
 const icon = (html) => el('span', { html });
 
@@ -128,7 +131,7 @@ export class Screens {
     });
     const tl = tale(), st = save.story, album = STORY.map((L, i) => { const d = st.done[L.id], open = d || st.through || (st.told && i <= st.at), pic = d?.pics.find(Boolean);
       return el(`button.shotframe.leafy${open ? '' : '.shut'}`, { disabled: !open, title: open ? tl.pages[L.id].cover : u.lockedPlace, onclick: () => { close(); g.story.page(i); } }, el('div.pic', d?.pics[L.asks.length - 1] || pic ? el('img', { src: d.pics[L.asks.length - 1] || pic, alt: '' }) : null), el('b', { text: i + 1 }), el('span', { text: open ? tl.pages[L.id].name : '' })); });
-    close = this.sheet(el('div.panel.rollsheet', el('header', el('div', el('h2', { text: u.roll })), el('button.x', { html: UI_ICON.close, 'aria-label': u.close, onclick: () => close() })), el('div.scroll', el('h3', { text: tl.album }), el('p.sub', { text: tl.albumSub }), el('div.filmroll.leaves', album), st.through && el('div', { style: { margin: '14px 0 4px' } }, el('button.btn.light', { onclick: () => { close(); g.openBook(); } }, tl.look)), el('h3', { text: tl.lists }), el('p.sub', { text: tl.listsSub }), el('div.filmroll', frames), LEVELS.every((l) => W.done[l.id]) && el('div', { style: { marginTop: '18px' } }, el('button.btn.light', { onclick: () => this.keepRoll() }, u.saveRoll)))));
+    close = this.sheet(el('div.panel.rollsheet', el('header', el('div', el('h2', { text: u.roll })), el('button.x', { html: UI_ICON.close, 'aria-label': u.close, onclick: () => close() })), el('div.scroll', el('h3', { text: tl.album }), el('p.sub', { text: tl.savedPrints(albumStats(st).prints, PHOTOS) }), Object.keys(st.done).length > 0 && el('button.btn.browse', { onclick: () => { close(); g.openBook(); } }, tl.gallery), el('div.filmroll.leaves', album), el('h3', { text: tl.lists }), el('p.sub', { text: tl.listsSub }), el('div.filmroll', frames), LEVELS.every((l) => W.done[l.id]) && el('div', { style: { marginTop: '18px' } }, el('button.btn.light', { onclick: () => this.keepRoll() }, u.saveRoll)))));
   }
 
   /** seven days on one spot: which camera, and off you go */
@@ -269,6 +272,7 @@ export class Screens {
       'DeviceOrientationEvent' in window && matchMedia('(pointer: coarse)').matches && pair(u.gyro, 'gyro', onoff, (v) => g.setGyro(v)),
       document.fullscreenEnabled && fullscreen(u),
       pair(u.motion, 'calm', onoff),
+      !inGame && albumTools(g, () => { close(); g.refreshTitle(); }),
       pair(u.language, 'lang', [['zh', '中文'], ['en', 'English']], (v) => { lang.id = v; g.applySettings(); if (told) w.translate(); if (says) { leaving = true; close(); g.saying.open(); return; } close(); if (!inGame) g.refreshTitle(); }),
       !inGame && el('div.set', el('button', { style: { color: '#b3261e', minHeight: '44px' }, onclick: (e) => { if (!sure) { sure = true; e.currentTarget.textContent = u.resetSure; return; } wipe(); close(); g.refreshTitle(); } }, u.reset)))), () => { if (!leaving) inGame?.(); });
   }

@@ -12,7 +12,19 @@ if (save.story.through && !save.story.ending && save.story.done.shore) {
   save.story.ending = save.story.both ? 'together' : 'goodbye';
   save.story.endings[save.story.ending] = true;
 }
-export function keep() { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { /* fine */ } }
+export let storageFull = false;
+function write(data) {
+  try { localStorage.setItem(KEY, JSON.stringify(data)); return true; } catch { return false; }
+}
+export function keep() { storageFull = !write(save); return !storageFull; }
+
+// Import is atomic. If there's no space the player can still open the previous album.
+export function installAlbum(story) {
+  if (!write({ ...save, story })) return false;
+  save.story = story;
+  storageFull = false;
+  return true;
+}
 
 // a week in progress, kept in the darkroom between two days
 const WEEK = 'lake-believe.week';
