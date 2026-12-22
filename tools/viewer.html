@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Sculpture viewer</title><style>body{margin:0;background:#cfe3ea}canvas{display:block}</style></head>
+<body><canvas id="c"></canvas>
+<script type="module">
+// Contact sheet: ?names=chair,lamp&cols=6&size=300&yaw=0&color=red
+import { Program, texture } from '../src/gfx/gl.js';
+import { loadMeshes, pose } from '../src/gfx/meshes.js';
+import { THING_VS, THING_FS } from '../src/gfx/shaders.js';
+import { perspective, viewMatrix, multiply, lin, norm3, boneMatrix, DEG } from '../src/gfx/math.js';
+const q = new URLSearchParams(location.search);
+const cv = document.getElementById('c');
+const size = +(q.get('size') || 300), cols = +(q.get('cols') || 6);
+const gl = cv.getContext('webgl2', { antialias: true, alpha: false, depth: true, preserveDrawingBuffer: true });
+const meshes = await loadMeshes(gl);
+const names = q.get('names') ? q.get('names').split(',') : Object.keys(meshes);
+const rows = Math.ceil(names.length / cols);
+cv.width = cols * size; cv.height = rows * size;
+const prog = new Program(gl, THING_VS, THING_FS, 'thing');
+const white = texture(gl, 1, 1, { data: new Uint8Array([0, 0, 0, 0]) });
+gl.enable(gl.DEPTH_TEST);
+gl.clearColor(.80, .88, .91, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+const COL = { red: '#ee4b34', yellow: '#ffc02e', blue: '#2b62ea', white: '#f3efe6', black: '#1b1722' };
+const list = ['red', 'yellow', 'blue', 'white'];
+const P = new Float32Array(16), V = new Float32Array(16), VP = new Float32Array(16), bones = new Float32Array(48), model = new Float32Array(12);
+prog.use().set({
+  uZen: lin('#7fc0ea'), uMid: lin('#bfe0ee'), uHor: lin('#f6eee2'), uSunCol: [1.02, .95, .84], uSunDir: norm3([-.5, .62, .62]),
+  uAmbTop: [.50, .58, .66], uAmbLow: [.46, .42, .40], uCloudTex: [0, white], uTime: 1.3, uFade: 1, uSignal: 2, uSunSize: .07, uNight: +(q.get('night') || 0),
+});
+names.forEach((name, i) => {
+  const m = meshes[name], cx = i % cols, cy = rows - 1 - Math.floor(i / cols);
+  gl.viewport(cx * size, cy * size, size, size);
+  const h = Math.max(m.hi[1], (m.hi[0] - m.lo[0]) * 1.0, 1.6), mid = [(m.lo[0] + m.hi[0]) / 2, h / 2 * .96, 0];
+  const d = 7, ex = Math.sin(+(q.get('yaw') || 0) * DEG) * d, ez = Math.cos(+(q.get('yaw') || 0) * DEG) * d;
+  const eye = [mid[0] + ex, mid[1] + .75, ez];
+  perspective(P, 2 * Math.atan(h * .60 / d), 1, .1, 50);
+  viewMatrix(V, eye, -(+(q.get('yaw') || 0)) * DEG, -Math.atan2(.75, d));
+  multiply(VP, P, V);
+  pose(bones, m, 1.3 + i, i);
+  boneMatrix(model, 0, [0, 0, 0], [0, 1, 0], 0);
+  const c = q.get('color') || (name === 'eye' || name === 'shadow' ? 'black' : name === 'photographer' ? 'yellow' : list[(i + Math.floor(i / cols)) % 4]);
+  prog.set({ uVP: VP, uEye: eye, uScale: m.scale, uBone: bones, uModel: model, uJelly: [0, 0, 1, 0], uColor: lin(COL[c]), uDark: c === 'black' ? 1 : 0, uRainbow: name === 'chameleon' ? 1 : 0, uGhost: name === 'ghost' ? 1 : 0 });
+  gl.bindVertexArray(m.vao);
+  gl.drawElements(gl.TRIANGLES, m.count, gl.UNSIGNED_SHORT, 0);
+});
+gl.finish();
+window.READY = names.length;
+</script></body></html>

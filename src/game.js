@@ -1,0 +1,712 @@
+// The conductor: moves between the title, the days, the counting, the darkroom and the endings.
+import { Renderer, EYE } from './gfx/renderer.js';
+import { skyAt, THEME_NAMES } from './gfx/sky.js';
+import { clamp, damp, lerp, wrap, smooth } from './gfx/math.js';
+import { Stage, LIN } from './stage.js';
+import { TitleLake, PhotoLake } from './title.js';
+import { Look } from './input.js';
+import { Sound } from './audio/audio.js';
+import { Hud } from './ui/hud.js';
+import { Screens } from './ui/screens.js';
+import { T, lang, pick, num, multText, kindName, kindRule, thingName, letter } from './ui/i18n.js';
+import { $ } from './ui/dom.js';
+import { Week, DAYS } from './core/week.js';
+import { KINDS, SPECIALS, COLORS, GEAR, BASICS } from './core/kinds.js';
+import { basePoints } from './core/score.js';
+import { meets } from './core/requests.js';
+import { Rng } from './core/rng.js';
+import { save, keep, see, today, keepWeek, loadWeek, dropWeek } from './save.js';
+import { makePhoto, decode } from './album.js';
+import { Film } from './film.js';
+
+const HOME = 'https://michaelypp.github.io/look-away/';
+const DEG = Math.PI / 180;
+const fovFor = (a) => { const k = [[0.45, 42], [0.7, 50], [1, 60], [1.4, 70], [1.8, 76], [2.4, 80]]; if (a <= k[0][0]) return k[0][1] * DEG; for (let i = 1; i < k.length; i++) if (a <= k[i][0]) return lerp(k[i - 1][1], k[i][1], (a - k[i - 1][0]) / (k[i][0] - k[i - 1][0])) * DEG; return 80 * DEG; };
+
+export class Game {
+  constructor(root) {
+    lang.id = save.set.lang || pick();
+    document.documentElement.lang = lang.id === 'zh' ? 'zh-CN' : 'en';
+    this.hud = new Hud(root);
+    this.sound = new Sound();
+    this.look = new Look(this.hud.canvas, save.set);
+    this.screens = new Screens(this);
+    this.R = new Renderer(this.hud.canvas);
+    this.stage = new Stage(this.R);
+    this.state = 'boot';
+    this.lids = 1;                       // 1 = eyes shut
+    this.lidsTo = 1;
+    this.icons = {};
+    this.skyT = 0.7;
+    this.lens = { blur: 0, flash: 0, dim: 1 };
+    this.photos = [];
+    this.dayPhotos = [];
+    this.token = 0;
+    this.speed = 1;
+    this.look.shoot = () => this.press();
+    this.look.onKey = (k) => this.key(k);
+    this.look.onLock = (on) => { if (!on && this.state === 'day' && !this.look.noLock && this.look.wantLock) this.pause(); };
+    this.hud.shutter.addEventListener('pointerdown', (e) => { e.preventDefault(); this.press(); });
+    addEventListener('resize', () => { this.dirty = true; });
+    addEventListener('hashchange', () => { if (decode(location.hash)) this.openPhoto(); });
+    document.addEventListener('visibilitychange', () => (document.hidden ? this.leave() : this.comeBack()));
+    const wake = () => { this.sound.unlock(); if (save.set.gyro && !this.look.gyro && !this.gyroAsked) { this.gyroAsked = true; this.setGyro(true); } };
+    addEventListener('pointerdown', wake, true); addEventListener('keydown', wake, true);
+  }
+
+  async boot(onReady) {
+    this.applySettings();
+    await this.R.load();
+    this.sound.prepare();
+    onReady?.();
+    this.last = performance.now();
+    requestAnimationFrame((t) => this.frame(t));
+    if (decode(location.hash)) this.openPhoto(); else this.toTitle();
+  }
+
+  applySettings() {
+    document.documentElement.lang = lang.id === 'zh' ? 'zh-CN' : 'en';
+    document.title = T().title;
+    this.sound.musicOn = save.set.music; this.sound.sfxOn = save.set.sfx; this.sound.applyMix();
+    this.hud.shutter.setAttribute('aria-label', T().ui.shutter);
+  }
+  /** turn yourself, and the lake turns with you */
+  async setGyro(on) {
+    if (!on) this.look.stopGyro();
+    const ok = !!on && (await this.look.startGyro());
+    if (on && !ok) this.hud.toast(T().ui.standNo);
+    save.set.gyro = ok; keep();
+    $('.stand')?.setAttribute('aria-pressed', String(ok));
+    return ok;
+  }
+
+  /* the rule doesn't stop at the edge of the window: look at another tab and everything here changes too */
+  leave() {
+    this.leftAt = performance.now();
+    if (this.state === 'day' && !this.tut) this.hold();
+    const names = T().ui.absentTabs, icon = $('link[rel=icon]'), kinds = Object.keys(KINDS).filter((k) => KINDS[k].tier >= 0);
+    let i = 0;
+    this.tabIcon ||= icon?.href;
+    clearInterval(this.tabTimer);
+    this.tabTimer = setInterval(() => {
+      document.title = names[i++ % names.length];
+      try { if (icon) icon.href = this.icon(kinds[Math.floor(Math.random() * kinds.length)], COLORS[i % 4]); } catch { /* no picture then */ }
+    }, 2400);
+  }
+  comeBack() {
+    clearInterval(this.tabTimer);
+    const secs = this.leftAt ? (performance.now() - this.leftAt) / 1000 : 0, icon = $('link[rel=icon]'), u = T().ui;
+    this.leftAt = 0;
+    if (icon && this.tabIcon) icon.href = this.tabIcon;
+    if (document.title !== T().title) { document.title = u.absentBack; setTimeout(() => { if (!document.hidden) document.title = T().title; }, 1800); }
+    if (secs > 0.7) {
+      if (this.state === 'title' && this.titleLake) { this.titleLake.absent(); this.sound.play('swish', { gain: 0.3 }); const line = $('.title .line'); if (line) line.textContent = u.absentTitle; }
+      if (this.state === 'stroll') this.lake.reroll('absent');
+      if (this.held) this.lake.absent();
+    }
+    if (this.held) this.ask(secs > 0.7 ? u.absentDay(Math.max(1, Math.round(secs))) : '');
+  }
+
+  icon(kind, color) { const k = kind + color; return (this.icons[k] ||= this.R.icon(kind, LIN[color], { rainbow: kind === 'chameleon', dark: color === 'black', ghost: kind === 'ghost' }).toDataURL()); }
+  /** where a friend can open this game: here, unless here is somewhere only you can see */
+  address(hash = '', full = false) {
+    const own = /^https?:$/.test(location.protocol) && !window.host && !/localhost|^127\.|^\[/.test(location.host), base = own ? location.origin + location.pathname.replace(/index\.html$/, '') : HOME;
+    return full ? base + (hash ? '#' + hash : '') : base.replace(/^https?:\/\//, '').replace(/\/$/, '');
+  }
+  clearHash() { try { history.replaceState(null, '', location.pathname + location.search); } catch { /* sandboxed */ } }
+
+  /* layout ---------------------------------------------------------------------- */
+  layout() {
+    const r = this.hud.finder.getBoundingClientRect();
+    if (r.width < 2 || r.height < 2) return;
+    const px = Math.min(devicePixelRatio || 1, this.look.touch ? 2.2 : 2), cap = this.look.touch ? 1.5e6 : 2.6e6, s = px * Math.min(1, Math.sqrt(cap / (r.width * r.height * px * px))) * this.R.quality;
+    this.R.resize(r.width * s, r.height * s);
+    this.aspect = r.width / r.height;
+    this.look.width = r.width;
+    const base = fovFor(this.aspect);
+    if (this.lake && (this.state === 'day' || this.state === 'count') && Math.abs(base - this.baseFov) > 0.03) { this.lake.reshape(base); this.stage.views.clear(); }
+    this.baseFov = base;
+    if (this.titleLake && Math.abs((this.titleLake.aspect || 0) - this.aspect) > 0.02) { this.titleLake.build(this.aspect, base); this.stage.views.clear(); }
+    if (this.titleLake) this.titlePitch = this.aimTitle(r, base);
+    this.stage.layout(this.aspect, this.lake);
+    this.dirty = false;
+  }
+  /** tilt the title until the letters' feet stand just above the words on the screen */
+  aimTitle(r, hfov) {
+    const line = $('.title .line'), top = line ? line.getBoundingClientRect().top - r.top : r.height * 0.7;
+    const f = r.width / 2 / Math.tan(hfov / 2), TL = this.titleLake;
+    const below = TL.tall ? f * EYE[1] * (1 / 5.4 - 1 / TL.foot) + 6 : 0;     // upright, the photographer stands in front of the letters
+    const foot = Math.min(top - 16 - below, r.height * 0.80);
+    return clamp(Math.atan((foot - r.height / 2) / f) - Math.atan(EYE[1] / TL.foot), -0.30, 0.05);
+  }
+  body(play) { this.hud.mode(play, this.look.touch); this.layout(); }
+
+  /* moving between scenes --------------------------------------------------------- */
+  go() { this.speed = 1; this.hud.clearSum(); this.hud.say(''); this.hud.label(''); for (const n of this.hud.over.querySelectorAll('.pay,.fly,.pop')) n.remove(); return ++this.token; }
+  async shut(ms = 260) { this.lidsTo = 1; this.lidSpeed = 1000 / ms; await this.sleep(ms + 30); }
+  open(ms = 520) { this.lidsTo = 0; this.lidSpeed = 1000 / ms; }
+  sleep(ms) { return new Promise((done) => { const t0 = this.clock || 0; const go = () => (((this.clock || 0) - t0) * 1000 >= ms / this.speed ? done() : requestAnimationFrame(go)); go(); }); }
+
+  async toTitle() {
+    const k = this.go();
+    if (this.state !== 'boot') await this.shut();
+    if (k !== this.token) return;
+    this.state = 'title'; this.look.unlock(); this.look.stop(); this.look.flip = 1;
+    this.lake = null; this.week = null; this.tut = null; this.view = null;
+    this.stage.clear();
+    this.skyName = THEME_NAMES[new Date().getDay() === 0 ? 5 : new Date().getDay() - 1]; this.skyBase = 0.79; this.fx = {}; this.azimuth = -0.30;
+    this.titleLake = new TitleLake(); this.titleIdle = 9;
+    this.sound.setMood(this.skyName); this.sound.bed('rain', 0); this.sound.bed('gale', 0);
+    this.body(false);
+    this.look.on = true; this.look.pitch = 0;
+    this.hud.canvas.style.cursor = 'grab';
+    this.screens.title(); this.layout(); this.pitch0 = this.titlePitch;
+    this.open(800);
+  }
+  refreshTitle() { if (this.state === 'title') { this.titleLake.build(this.aspect, this.baseFov); this.stage.views.clear(); this.screens.title(); this.dirty = true; } }
+
+  openPhoto() {
+    const p = decode(location.hash);
+    this.go();
+    this.state = 'view'; this.titleLake = null; this.lake = null; this.look.unlock(); this.stage.clear();
+    this.view = new PhotoLake(p); this.skyName = p.theme; this.skyBase = p.light; this.azimuth = 0.3; this.fx = this.weatherFx(p.weather);
+    this.sound.setMood(this.fx.rain ? 'rain' : p.theme);
+    for (const t of p.list) { save.seenKinds[t.kind] ||= 0; }
+    this.body(false); this.look.on = false;
+    this.screens.viewer(p);
+    this.open(900);
+  }
+
+  /* a week ---------------------------------------------------------------------------- */
+  startWeek(seed) {
+    save.runs++; keep(); dropWeek();
+    this.week = new Week({ seed: seed ?? (Math.random() * 1e9) | 0, camera: save.unlocked[save.camera] ? save.camera : 'simple' });
+    this.photos = [];
+    this.mode = 'week';
+    for (const c of this.week.deck) c.fresh = !save.seenKinds[c.kind];
+    this.nextDay();
+  }
+  keepGoing() { this.nextDay(); }
+  keepWeek() { if (this.mode === 'week' && this.state === 'dark') keepWeek({ week: this.week.toJSON(), photos: this.photos.map(({ small, ...p }) => ({ ...p, url: small || p.url })), today: this.dayPhotos.length }); }
+  /** back into the darkroom of a week that was left there */
+  async resumeWeek() {
+    const d = loadWeek(), W = d && Week.fromJSON(d.week);
+    if (!W) { this.startWeek(); return; }
+    const k = this.go();
+    this.week = W; this.mode = 'week'; this.photos = d.photos; this.dayPhotos = d.today ? d.photos.slice(-d.today) : [];
+    await this.shut();
+    if (k !== this.token) return;
+    this.look.on = false; this.toDark();
+  }
+  toDark() {
+    this.state = 'dark'; this.titleLake = null; this.lake = null; this.stage.clear(); this.body(false);
+    this.sound.bed('rain', 0); this.sound.bed('gale', 0);
+    this.keepWeek();
+    this.screens.darkroom();
+  }
+
+  weatherFx(w) {
+    return { rain: w === 'rain' ? 1 : 0, wash: w === 'rain' ? 0.88 : 0, gray: w === 'rain' ? 0.72 : 0, haze: w === 'fog' ? 0.8 : 0, wind: w === 'wind' ? 1 : 0, eclipse: w === 'eclipse' ? 1 : 0, roll: w === 'upside' ? Math.PI : 0, night: w === 'meteor' ? 1 : 0, winter: w === 'solstice' ? 1 : 0 };
+  }
+
+  async nextDay() {
+    const k = this.go(), first = this.week.day === 0;
+    this.look.lock();
+    await this.shut(first ? 380 : 240);
+    if (k !== this.token) return;
+    this.state = 'dawn'; this.titleLake = null; this.look.on = false; this.look.stop();
+    this.stage.clear();
+    this.dayPhotos = [];
+    this.body(true);
+    const day = this.week.day + 1, tut = first && !save.tutored && this.mode === 'week';
+    this.lake = this.week.startDay({ baseFov: this.baseFov, script: tut ? [{ kind: 'chair', color: 'red' }, { kind: 'whale', color: 'blue' }] : null, only: tut ? new Set([0]) : null });
+    this.stage.layout(this.aspect, this.lake);
+    const w = this.lake.weather;
+    this.skyName = w === 'eclipse' ? 'sun' : THEME_NAMES[(day - 1) % 7] === 'sun' ? 'sat' : THEME_NAMES[(day - 1) % 7];
+    this.fx = this.weatherFx(w);
+    this.cloudSet = day % 2;
+    this.azimuth = (new Rng(this.week.seed + day * 31).next() - 0.5) * 1.5;
+    this.skyBase = 0; this.sunset = 0;
+    this.sound.setMood(w === 'rain' ? 'rain' : this.skyName); this.sound.bed('rain', w === 'rain' ? 0.14 : 0); this.sound.bed('gale', w === 'wind' ? 0.30 : 0);
+    this.paintDay();
+    if (tut) { this.hud.clearScreen(); this.beginDay(); this.tutorial(); return; }
+    this.screens.dawn(this.week, () => { if (this.state === 'dawn' && k === this.token) { this.look.lock(); this.hud.clearScreen(); this.beginDay(); } }, this.mail());
+  }
+
+  /** today's letter with its pictures drawn */
+  mail() { const q = this.week.request; if (!q) return null; const l = letter(q); return { ...l, draw: l.draw.map(([k, c]) => this.icon(k, c)) }; }
+
+  paintDay() {
+    const t = T(), d = this.week.day, L = this.lake, q = this.week.request;
+    this.hud.note(q && !q.done ? this.mail() : null, q?.pay);
+    this.hud.last = {};
+    this.hud.day(this.mode === 'daily' ? t.ui.daily : d <= DAYS ? t.days[d] : t.dayN(d), L.weather, () => this.pause());
+    this.hud.gear([...this.week.gear]);
+    this.hud.film(L.films, []);
+    this.hud.target(0, this.week.target);
+    this.hud.sun(L.left, L.secs);
+    this.hud.read(0, 1, 0, 1);
+  }
+
+  beginDay() {
+    this.state = 'day'; this.look.on = true; this.look.stop(); this.look.pitch = 0; this.look.flip = this.fx.roll ? -1 : 1;
+    this.hud.canvas.style.cursor = '';
+    this.shots = [];
+    this.ticked = 11;
+    this.open(620);
+    const u = T().ui;
+    if (this.week.day <= 1 && !this.tut && !save.lookTold) { this.hud.say(this.look.touch ? u.lookTouch : this.look.noLock ? u.dragHint : u.lookHint); this.sayUntil = this.clock + 3.5; save.lookTold = true; }
+  }
+
+  /** the first minute of a first game: the rule is shown, not told */
+  async tutorial() {
+    const k = this.token, L = this.lake, t = T().tut, u = T().ui;
+    this.tut = { frozen: true, noShoot: true };
+    const say = (a, b) => { if (k === this.token) this.hud.say(a, b); };
+    const until = (f) => new Promise((done) => { const go = () => { if (k !== this.token) return; f() ? done() : requestAnimationFrame(go); }; go(); });
+    await this.sleep(700); say(t.look); await this.sleep(1700);
+    say(t.away, this.look.touch ? u.lookTouch.split(/[，,]/)[0] : this.look.noLock ? u.dragHint.split(/[，,]/)[0] : '');
+    await until(() => !L.slots[0]);
+    this.sound.play('drip', { gain: 0.3 });
+    await until(() => Math.abs(wrap(L.yaw)) > L.fov * 0.8);
+    say(t.back);
+    await until(() => L.slots[0] && L.slots[0].visible && Math.abs(L.angle(0)) < L.fov * 0.33);
+    say(t.wow); this.sound.play('whale', { gain: 0.16, wet: 0.8 });
+    await this.sleep(1500); say(t.rule); await this.sleep(2900);
+    if (k !== this.token) return;
+    L.only = null; this.sound.enough();
+    await this.sleep(1100); say(t.link, '+1 ×'); await this.sleep(2700);
+    this.tut.noShoot = false; say(t.link2);
+    await until(() => L.shot > 0);
+    say(''); save.tutored = true; keep();
+    await until(() => this.state === 'day' || this.state !== 'count');
+    this.tut = null; say(t.keep); await this.sleep(3200); say(t.go); await this.sleep(2600); say('');
+  }
+
+  hold() { this.held = this.state; this.state = 'paused'; this.look.on = false; this.look.unlock(); }
+  ask(news) {
+    const was = this.held;
+    this.held = null;
+    this.screens.settings(() => { this.state = was; this.look.on = true; this.look.stop(); if (was === 'day') { this.look.lock(); this.paintAgain(); } }, news);
+  }
+  pause() { if (this.state !== 'day' && this.state !== 'stroll') return; this.hold(); this.ask(); }
+  paintAgain() { const L = this.lake, d = this.week.day, t = T(), q = this.week.request; this.hud.last = {}; this.hud.note(q && !q.done ? this.mail() : null, q?.pay); this.hud.day(this.mode === 'daily' ? t.ui.daily : d <= DAYS ? t.days[d] : t.dayN(d), L.weather, () => this.pause()); this.hud.gear([...this.week.gear]); this.hud.film(L.films, this.shots); }
+
+  key(k) {
+    if (this.state === 'count' && (k === ' ' || k === 'enter')) { this.speed = 6; return true; }
+    if (this.state === 'dawn' && (k === ' ' || k === 'enter')) { $('.dawn')?.click(); return true; }
+    if ((k === 'escape' || k === 'p') && this.state === 'day') { this.pause(); return true; }
+    return false;
+  }
+
+  press() {
+    if (this.state === 'count') { this.speed = 6; return; }
+    if (this.state === 'stroll') { this.snapStroll(); return; }
+    if (this.state !== 'day' || (this.tut && this.tut.noShoot) || this.lids > 0.5) return;
+    const L = this.lake;
+    if (L.shot >= L.films) return;
+    if (!L.inView().length) { this.sound.play('no', { gain: 0.4 }); return; }
+    this.count();
+  }
+
+  /** develop the picture: points, links, bonuses, total */
+  async count() {
+    const k = this.token, L = this.lake, W = this.week, S = this.sound, H = this.hud;
+    this.state = 'count'; this.speed = 1;
+    this.sayKeep = true; H.say(''); H.label('');
+    S.play('shutter', { gain: 0.8, wet: 0.15 });
+    this.lens.dim = 0;
+    if (this.sound.sfxOn && this.look.touch) navigator.vibrate?.(14);
+    const asked = meets(W.request, L.inView(), L.preview(), L);
+    if (asked) W.answer();
+    const spin = L.spin, pic = this.capture(spin * (this.lastDy < 0 ? 1 : -1));
+    const shot = L.photograph(), res = shot.result, list = shot.things, before = L.total - res.total;
+    const photo = makePhoto(pic, shot, { day: W.day, weather: L.weather, theme: this.skyName, light: clamp(this.skyT), fov: L.fov });
+    this.photos.push(photo); this.dayPhotos.push(photo);
+    this.live = { list, links: res.links, upto: 0 };
+    this.stage.linkFx = [];
+    await this.sleep(110);
+    const at = (t) => { const h = this.stage.heart(t), p = h ? this.R.project(...h) : [0, 0]; return [p[0] * 0.5 + 0.5, 0.5 - p[1] * 0.5]; };
+    let pts = 0, mult = 1;
+    const mark = Number.isFinite(W.target) ? (W.target - before) / Math.max(1, L.films - L.shot + 1) : 400, show = () => H.read(pts, mult, pts * mult, mark);
+    show();
+    for (const a of res.nodes) {
+      if (a.eaten) continue;
+      const t = list[a.i], v = this.stage.view(t), [x, y] = at(t);
+      v.bounce = 1; v.excite = 1;
+      for (const b of res.nodes) if (b.by === a.i) { const w = this.stage.view(list[b.i]); w.bounce = 0.6; w.flash = 0.8; }
+      pts += Math.round(a.pts);
+      H.pop(x, y - 0.06, `+${num(a.pts)}`);
+      if (a.notes.includes('macro')) H.hitGear('macro'); if (a.notes.includes('loner')) H.hitGear('loner');
+      S.count(a.i, x * 1.6 - 0.8);
+      show();
+      await this.sleep(125);
+      if (k !== this.token) return;
+    }
+    await this.sleep(90);
+    const n = res.links.length, gap = clamp(900 / Math.max(1, n), 34, 95);
+    for (let i = 0; i < n; i++) {
+      const l = res.links[i];
+      this.stage.linkFx[i] = { age: 0 }; this.live.upto = i + 1;
+      mult = Math.round((mult + l.n) * 100) / 100;
+      this.stage.view(list[l.a]).excite = 0.5; this.stage.view(list[l.b]).excite = 0.5;
+      S.link(i, (at(list[l.b])[0] - 0.5) * 1.4);
+      if (l.type === 'color' && W.gear.has(l.color + 'f')) H.hitGear(l.color + 'f'); if (l.type === 'kind' && W.gear.has('twins')) H.hitGear('twins');
+      show();
+      await this.sleep(gap);
+      if (k !== this.token) return;
+    }
+    const why = T().why;
+    for (const [i, a] of res.adds.entries()) {
+      mult = Math.round((mult + a.n) * 100) / 100;
+      const [x, y] = a.i !== undefined ? at(list[a.i]) : [0.5, 0.30];
+      if (a.i !== undefined) this.stage.view(list[a.i]).bounce = 1;
+      H.hitGear(a.src); H.pop(x, y, `${why[a.src]} +${multText(a.n)}`, 'note'); S.bonus(i); show();
+      await this.sleep(300);
+      if (k !== this.token) return;
+    }
+    for (const [i, m] of res.muls.entries()) {
+      mult *= m.x;
+      H.hitGear(m.src); H.pop(0.5, 0.34, `${why[m.src]} ×${m.x}`, 'x'); S.times(i); this.shake = 0.5; show();
+      await this.sleep(390);
+      if (k !== this.token) return;
+    }
+    pts = res.pts; mult = res.mult; H.read(pts, mult, res.total, mark);
+    await this.sleep(120);
+    const size = Number.isFinite(W.target) ? clamp(res.total / W.target / 0.9) : clamp(res.total / 4000);
+    H.sum(res.total, size > 0.5); S.total(size); this.shake = 0.4 + size;
+    H.target(L.total, W.target);
+    if (res.total > (save.bestPhoto || 0)) { save.bestPhoto = res.total; keep(); }
+    W.stats.best = Math.max(W.stats.best, res.total);
+    if (asked) { H.noteDone(W.request.pay); [0, 1, 2].forEach((i) => setTimeout(() => S.bonus(i), 120 + i * 90)); }
+    await this.sleep(asked ? 900 : 560);
+    H.clearSum();
+    const send = H.print(photo, this.shots.length);
+    await this.sleep(620);
+    if (k !== this.token) return;
+    this.speed = 1;
+    send(); S.play('wind', { gain: 0.45 });
+    const slot = this.shots.length;
+    this.shots.push({ thumb: photo.thumb, total: res.total });
+    setTimeout(() => { if (this.shots.length > slot) H.film(L.films, this.shots); }, 380);
+    for (const g of shot.gains.taken) this.fade(g, 'ufo');
+    if (shot.gains.light) { W.bonusLight = (W.bonusLight || 0) + shot.gains.light; H.toast(`+${shot.gains.light} ${T().ui.light}`); }
+    if (shot.gains.films) H.toast(`+1 ${T().ui.films}`);
+    if (shot.gains.secs) H.toast(`+${Math.round(shot.gains.secs)} ${T().ui.left}`);
+    if (shot.gains.copied.length) H.toast(`+1 ${thingName(shot.gains.copied[0].kind, shot.gains.copied[0].color)}`);
+    if (shot.gains.taken.length) H.toast(`${T().ui.forget}: ${thingName(shot.gains.taken[0].kind, shot.gains.taken[0].color)}`);
+    this.live = null; this.stage.linkFx = [];
+    this.lens.flash = 0.9; S.play('plop', { gain: 0.35 });
+    L.flash();
+    if (W.done) { this.dayDone(); return; }
+    if (L.over) { this.lose(); return; }
+    this.state = 'day'; this.look.stop();
+  }
+  fade(t) { const v = this.stage.views.get(t.uid); if (v) this.stage.spray(v.x, 1.5, v.z, 20, { color: [0.6, 1, 0.8], up: 6 }); }
+
+  capture(spin = 0) {
+    const a = clamp(this.aspect, 0.8, 1.9), w = a > 1 ? 1120 : 900, h = Math.round(w / a), sc = this.scene(true);
+    const L = this.lake;
+    sc.lens = { ...sc.lens, blur: L && this.week.gear.has('shaky') && Math.abs(spin) > GEAR.shaky.speed ? clamp(spin / 5200, -0.05, 0.05) : 0 };
+    return this.R.capture(sc, this.camera(), w, h);
+  }
+
+  /** the lake with nobody on it, to put behind a film */
+  plate(theme, light, w = 1440, h = 1280) {
+    const sc = { time: 3, sky: skyAt(theme, light, { azimuth: 0.1 }), things: [], ripples: [], dots: [], cloudSet: 1, cloudDrift: 0.16, rain: 0, wash: 0, wind: 0, lens: { gray: 0, fish: 0, edge: 0, blur: 0, flash: 0, dim: 1, blink: 0, warm: 0 } };
+    return this.R.capture(sc, { yaw: 0, pitch: 0.05, roll: 0, hfov: fovFor(w / h), bob: 0 }, w, h);
+  }
+  async makeFilm(photos, album) {
+    const best = photos.reduce((a, p) => (p.total > a.total ? p : a)), theme = best.theme;
+    const film = new Film({ photos, album, sound: this.sound, foot: this.address(), plates: [this.plate(theme, 0.12), this.plate(theme, 0.62), this.plate(theme, 0.92)] });
+    this.sound.setMood(theme);
+    await film.prepare();
+    return film;
+  }
+
+  async dayDone() {
+    const k = this.go(), W = this.week, L = this.lake;
+    this.state = 'enough'; this.look.on = false; this.look.stop();
+    this.hud.target(L.total, W.target);
+    this.sound.enough();
+    W.stats.score += L.total;
+    if (this.mode === 'daily') { this.finishDaily(); return; }
+    save.bestDay = Math.max(save.bestDay, W.day);
+    if (W.day >= 3 && !save.unlocked.instant) save.unlocked.instant = true;
+    keep();
+    const won = W.day === DAYS;
+    const pay = W.endDay();
+    this.sunset = 0.0001;
+    if (won) dropWeek();
+    await this.sleep(450);
+    if (k !== this.token) return;
+    const off = this.screens.pay(pay, (n) => { for (let i = 0; i < n; i++) setTimeout(() => this.sound.bonus(i), 250 + i * 160); });
+    await this.sleep(2300);
+    if (k !== this.token) return;
+    await this.shut(420);
+    off();
+    if (k !== this.token) return;
+    this.look.unlock();
+    if (won) { save.wins++; save.unlocked.slr = true; keep(); this.finish(true); return; }
+    this.toDark();
+  }
+
+  async lose() {
+    const k = this.go(), W = this.week, L = this.lake;
+    this.state = 'lost'; this.look.on = false; this.look.stop();
+    W.stats.score += L.total; W.stats.turned += L.turned; W.stats.forgotten += L.forgotten;
+    this.sound.dusk(); this.sunset = 0.0001;
+    if (this.mode === 'daily') { this.finishDaily(); return; }
+    this.hud.say(L.left <= 0 ? T().ui.sunset : T().ui.need(num(W.target - L.total)));
+    await this.sleep(1900);
+    if (k !== this.token) return;
+    await this.shut(500);
+    if (k !== this.token) return;
+    this.look.unlock(); this.finish(false, W.target - L.total);
+  }
+
+  finish(win, short = 0) {
+    const W = this.week, record = W.stats.score > save.best;
+    dropWeek();
+    if (record) save.best = W.stats.score;
+    keep();
+    this.state = 'end'; this.lake = null; this.stage.clear(); this.body(false);
+    this.sound.bed('rain', 0); this.sound.bed('gale', 0);
+    this.screens.end({ win, week: W, photos: this.photos, record: record && save.runs > 1, short });
+  }
+
+  /* the daily lake: the same for everyone ------------------------------------------------- */
+  dailyConfig(n) {
+    const r = new Rng('lake-' + n), pool = r.shuffle(SPECIALS.filter((k) => !['ufo', 'copier', 'vending'].includes(k)));
+    const gears = r.shuffle(Object.keys(GEAR).filter((g) => !['heart', 'roll', 'watch', 'tidy', 'album', 'fish'].includes(g)));
+    return { kinds: pool.slice(0, 6).map((k) => [k, r.pick(COLORS)]), gear: gears.slice(0, 2), weather: r.chance(0.45) ? r.pick(['fog', 'upside', 'blink', 'wind', 'meteor', 'eyes', 'rain', 'eclipse']) : 'clear', theme: THEME_NAMES[r.int(6)] };
+  }
+  async startDaily(practice) {
+    const k = this.go(), n = today(), cfg = this.dailyConfig(n);
+    this.look.lock();
+    this.mode = 'daily'; this.dailyN = n; this.practice = practice;
+    this.week = new Week({ seed: practice ? (Math.random() * 1e9) | 0 : 'daily-' + n });
+    this.week.deck.length = 0;
+    for (const b of BASICS) for (const c of COLORS) this.week.add(b, c);
+    for (const [kind, c] of cfg.kinds) { this.week.add(kind, c); this.week.add(kind, c); save.seenKinds[kind] = 1; }
+    for (const g of cfg.gear) { this.week.gear.add(g); save.seenGear[g] = 1; }
+    this.week.targetFor = () => Infinity; this.week.baseFilms = 5; this.week.noPost = true; this.week.plan[1] = cfg.weather;
+    this.photos = [];
+    await this.shut();
+    if (k !== this.token) return;
+    this.titleLake = null; this.stage.clear(); this.dayPhotos = []; this.body(true);
+    this.lake = this.week.startDay({ baseFov: this.baseFov });
+    this.stage.layout(this.aspect, this.lake);
+    this.skyName = cfg.weather === 'eclipse' ? 'sun' : cfg.theme; this.fx = this.weatherFx(cfg.weather); this.cloudSet = n % 2; this.azimuth = 0.4; this.skyBase = 0; this.sunset = 0;
+    this.sound.setMood(cfg.weather === 'rain' ? 'rain' : this.skyName); this.sound.bed('rain', cfg.weather === 'rain' ? 0.14 : 0); this.sound.bed('gale', cfg.weather === 'wind' ? 0.3 : 0);
+    this.paintDay(); this.hud.clearScreen(); this.beginDay();
+  }
+  async finishDaily() {
+    const k = this.token;
+    await this.sleep(1500); await this.shut(450);
+    if (k !== this.token) return;
+    this.look.unlock();
+    this.state = 'end'; const score = this.week.stats.score; this.lake = null; this.stage.clear(); this.body(false);
+    this.sound.bed('rain', 0); this.sound.bed('gale', 0);
+    this.screens.dailyEnd({ n: this.dailyN, score, photos: this.photos, practice: this.practice });
+  }
+
+  /* wandering: no clock, no score ------------------------------------------------------------ */
+  async startStroll() {
+    const k = this.go();
+    await this.shut();
+    if (k !== this.token) return;
+    this.mode = 'stroll'; this.titleLake = null; this.stage.clear(); this.photos = [];
+    this.week = new Week({ seed: (Math.random() * 1e9) | 0 });
+    for (const s of SPECIALS) if (save.seenKinds[s] || ['moon', 'flamingo', 'elephant'].includes(s)) this.week.add(s, this.week.rng.pick(COLORS));
+    this.week.targetFor = () => Infinity; this.week.noPost = true;
+    this.hud.note(null);
+    this.body(false);
+    this.lake = this.week.startDay({ baseFov: this.baseFov, films: 1e9, secs: 1e9, guests: 2.5 });
+    this.stage.layout(this.aspect, this.lake);
+    this.skyName = THEME_NAMES[Math.floor(Math.random() * 6)]; this.fx = {}; this.azimuth = 0.5; this.cloudSet = Math.random() < 0.5 ? 0 : 1; this.sunset = 0;
+    this.strollState = { t: 0.62 };
+    this.state = 'stroll'; this.look.on = true; this.look.flip = 1; this.look.stop(); this.look.wantLock = false; this.hud.canvas.style.cursor = 'grab';
+    this.sound.setMood(this.skyName);
+    this.screens.stroll(this.strollState, () => this.snapStroll());
+    this.hud.say(T().ui.strollSub); this.sayUntil = this.clock + 2.6;
+    this.open(700);
+  }
+  snapStroll() {
+    if (this.state !== 'stroll') return;
+    this.sound.play('shutter', { gain: 0.8 }); this.lens.dim = 0;
+    const list = this.lake.inView(), shot = { list: list.map((t) => ({ ...t, angle: this.lake.angle(t.slot) / this.lake.fov })), result: this.lake.preview() };
+    const p = makePhoto(this.capture(), shot, { day: 0, weather: 'clear', theme: this.skyName, light: clamp(this.skyT), fov: this.lake.fov });
+    setTimeout(() => { this.sound.play('wind', { gain: 0.4 }); this.screens.keepsake(p); }, 260);
+  }
+
+  /* every frame ---------------------------------------------------------------------------------- */
+  camera() {
+    const L = this.lake || this.titleLake || this.view, sh = this.shake || 0, c = this.clock || 0;
+    const hfov = this.lake ? L.fov : fovFor(this.aspect);
+    L.fov = hfov;
+    return { yaw: (L.yaw || 0) - (this.lake ? this.stage.blown : 0), pitch: this.look.pitch + (this.pitch0 || 0) + (save.set.calm ? 0 : Math.sin(c * 47) * sh * 0.006), roll: (this.roll || 0) + (save.set.calm ? 0 : Math.sin(c * 39) * sh * 0.008), hfov, bob: save.set.calm ? 0 : Math.sin(c * 0.8) * 0.012 };
+  }
+
+  scene(still) {
+    const f = this.fx || {}, L = this.lake || this.titleLake || this.view, w = this.R.w, h = this.R.h;
+    const sky = skyAt(this.skyName, this.skyT, { azimuth: this.azimuth, haze: f.haze || 0, eclipse: f.eclipse || 0, gray: f.gray || 0 });
+    let things;
+    if (this.lake) things = this.stage.things(this.lake); else things = L.slots.filter((t) => t.visible).map((t) => this.poseFree(t, L));
+    const G = this.week && this.lake ? this.week.gear : null;
+    const sc = {
+      time: this.stage.time, sky, things, ripples: this.stage.ripples, dots: this.stage.allDots(), cloudSet: this.cloudSet || 0, cloudDrift: ((this.clock || 0) * 0.00035) % 1, rain: f.rain || 0, wash: f.wash || 0, wind: f.wind || 0,
+      lens: { gray: G && G.has('mono') ? 1 : 0, fish: G && G.has('fish') ? 1 : 0, edge: this.lake ? 1 : 0.55, blur: this.lens.blur, flash: this.lens.flash, dim: this.lens.dim, blink: this.lids, warm: 0 },
+    };
+    if (!still && this.live && this.lake) sc.links = this.stage.arcs(this.live.list, this.live.links, w, h, { upto: this.live.upto ?? this.live.links.length, alpha: this.state === 'count' ? 0.85 : 0.62 });
+    return sc;
+  }
+
+  /** title letters and shared photographs stand where they are told to */
+  poseFree(t, L) {
+    const v = this.stage.view(t), at = t.at, own = t.kind === 'photographer' || t.letter?.name === t.kind;
+    this.stage.near = { d: at.d, s: at.s }; this.stage.far = this.stage.near;
+    const keepK = this.stage.gapK, slot = t.slot;
+    this.stage.gapK = own || t.letter || t.toy ? 1 : keepK; t.slot = 0; v.jx = 0; v.jd = 0;
+    if (own) v.turn = t.at.turn || 0;
+    const out = { }, lake = { gap: L.gap, slots: [], angle: () => 0, fov: 1, sunk: 0 };
+    let m;
+    if (own) {
+      const c = this.stage.clock, pop = clamp((c - v.born) / 0.5), k = pop < 1 ? 0.6 + 0.4 * (1 - (1 - pop) ** 3) : 1, r = this.R.meshes[t.kind];
+      m = Object.assign(out, { mesh: r, color: LIN[t.color], scale: at.s * k, squash: 1 + Math.sin(this.stage.time * 1.3 + t.phase) * 0.012, jelly: (1 - pop) * 0.1, phase: t.phase, base: at.y > 0.5 ? 0 : (r.hi[0] - r.lo[0]) * at.s * 0.42, wide: (r.hi[0] - r.lo[0]) * at.s / at.d });
+    } else m = this.stage.model(lake, t, v, out);
+    t.slot = slot; this.stage.gapK = keepK;
+    m.x = Math.sin(at.a) * at.d; m.z = -Math.cos(at.a) * at.d; m.y = (m.y || 0) + at.y; m.yaw = -at.a + (at.turn || 0);
+    v.x = m.x; v.z = m.z; v.a = at.a;
+    if (at.y > 0.5) m.base = 0;
+    return m;
+  }
+
+  frame(now) {
+    requestAnimationFrame((t) => this.frame(t));
+    let dt = (now - this.last) / 1000;
+    this.last = now;
+    if (dt > 1 || dt <= 0) dt = 0.016;                       // the tab was asleep
+    this.tune(dt);
+    for (let left = Math.min(dt, 0.2); left > 0; left -= 0.05) this.tick(Math.min(left, 0.05));
+    this.draw();
+  }
+
+  tick(dt) {
+    this.clock = (this.clock || 0) + dt;
+    if (this.dirty) this.layout();
+    // eyelids, flash, shake
+    const d = this.lidsTo - this.lids;
+    this.lids += clamp(d, -dt * (this.lidSpeed || 3), dt * (this.lidSpeed || 3));
+    this.lens.flash = damp(this.lens.flash, 0, 7, dt);
+    this.lens.dim = this.lens.dim < 1 ? Math.min(1, this.lens.dim + dt * (this.lens.dim < 0.02 ? 0.4 : 14)) : 1;
+    this.shake = damp(this.shake || 0, 0, 6, dt);
+    this.roll = damp(this.roll || 0, this.lake ? this.fx?.roll || 0 : 0, 3.2, dt);
+    this.pitch0 = damp(this.pitch0 || 0, this.titleLake ? this.titlePitch || 0 : 0.012, 3, dt);
+    if (this.sayUntil && this.clock > this.sayUntil) { this.sayUntil = 0; this.hud.say(''); }
+
+    const L = this.lake;
+    if (this.state === 'title' && this.titleLake) this.tickTitle(dt);
+    else if (this.state === 'view' && this.view) { this.view.layout(fovFor(this.aspect), this.nearRow(0), this.nearRow(1)); this.view.yaw = Math.sin(this.clock * 0.25) * 0.05; this.skyT = this.skyBase; this.stage.update(dt, null); } else if (L && (this.state === 'day' || this.state === 'stroll')) this.tickDay(dt);
+    else if (L) {
+      if (this.sunset) { this.sunset += dt; this.skyT = lerp(this.sunFrom ??= this.skyT, 1.2, smooth(0, 1.9, this.sunset)); }
+      if (this.state === 'dawn') { this.skyT = this.skyAtStart(); L.step(0, L.yaw); this.drainQuiet(); }
+      this.stage.update(dt, L, { frozen: this.state === 'count' || this.state === 'paused' });
+      this.lens.blur = damp(this.lens.blur, 0, 14, dt);
+    }
+    if (!this.sunset) this.sunFrom = undefined;
+    this.hud.tick(dt);
+    this.sound.update({ light: clamp(1 - this.skyT), indoors: (this.state === 'dark' || this.state === 'end') && !this.filming });
+  }
+  nearRow(i) { const p = smooth(1.5, 0.62, this.aspect); return i ? { d: lerp(10.6, 11.2, p), s: lerp(1.32, 1.12, p) } : { d: lerp(7, 5.5, p), s: lerp(1, 0.70, p) }; }
+  skyAtStart() { return this.fx?.night ? 1.0 : this.fx?.winter ? 0.42 : 0; }
+  drainQuiet() { for (const e of this.lake.drain()) this.stage.handle(e, this.lake); }
+
+  tickTitle(dt) {
+    const TL = this.titleLake;
+    let dy = this.look.step(dt);
+    const busy = this.look.drag || Math.abs(dy) > 0.0004;
+    this.titleIdle = busy ? 0 : this.titleIdle + dt;
+    const home = Math.sin(this.clock * 0.21) * 0.07;
+    if (this.titleIdle > 3.2) dy += wrap(home - TL.yaw) * (1 - Math.exp(-dt * Math.min(1.1, (this.titleIdle - 3.2) * 0.5)));
+    for (const e of TL.step(dt, dy)) { this.stage.handleFree?.(e); const v = this.stage.view(e.t); v.born = this.stage.clock; const x = Math.sin(e.t.at.a) * e.t.at.d, z = -Math.cos(e.t.at.a) * e.t.at.d; this.stage.ripple(x, z, 0.8); this.sound.enter(e.t.letter ? 'chair' : e.t.kind, e.t.color, clamp(TL.angle(e.t.at.a) / TL.fov * 2, -1, 1), Math.abs(dy / dt) * 57); }
+    this.skyT = this.skyBase + Math.sin(this.clock * 0.05) * 0.045;
+    this.stage.update(dt, null);
+    this.lens.blur = damp(this.lens.blur, save.set.calm ? 0 : clamp(-dy / dt * 0.010, -0.05, 0.05), 18, dt);
+  }
+
+  tickDay(dt) {
+    const L = this.lake, H = this.hud, W = this.week, S = this.sound;
+    const dy = this.look.step(dt);
+    this.lastDy = dy || this.lastDy;
+    const left = L.left;
+    L.step(dt, L.yaw + dy);
+    if (this.tut?.frozen || this.state === 'stroll') { L.left = left; if (this.tut) L.waited = 0; }
+    for (const e of L.drain()) this.event(e);
+    this.stage.update(dt, L);
+    this.lens.blur = damp(this.lens.blur, save.set.calm ? 0 : clamp(-dy / Math.max(dt, 0.001) * 0.010, -0.05, 0.05), 18, dt);
+    const u = 1 - L.left / L.secs;
+    L.sunk = u;
+    if (this.state === 'stroll') { this.skyT = damp(this.skyT, this.strollState.t, 5, dt); this.live = null; this.hear(L.inView(), L, dy / Math.max(dt, 0.001)); return; }
+    const f = this.fx;
+    this.skyT = f.night ? 1.0 + u * 0.3 : f.winter ? 0.42 + u * 0.58 : u;
+    const list = L.inView(), res = L.preview();
+    this.live = { list, links: res.links };
+    this.hear(list, L, dy / Math.max(dt, 0.001));
+    const mark = Number.isFinite(W.target) ? Math.max(1, (W.target - L.total) / Math.max(1, L.films - L.shot)) : 420;
+    H.read(res.pts, res.mult, res.total, mark);
+    H.sun(L.left, L.secs, L.sunSpeed);
+    H.target(L.total, W.target);
+    if (W.request && !W.request.done) H.noteNow(meets(W.request, list, res, L));
+    const mid = list.reduce((a, t) => (Math.abs(t.centre) < Math.abs(a?.centre ?? 0.24) ? t : a), null);
+    if (mid && !this.hud.say_.classList.contains('on')) { const special = KINDS[mid.kind].tier !== 0; this.midT = this.midWas === mid.uid ? (this.midT || 0) + dt : 0; this.midWas = mid.uid; if (this.midT > 0.16 && Math.abs(dy / dt) < 1.4) H.label(thingName(mid.kind, mid.color), num(basePoints(mid, L.context())), special ? kindRule(mid.kind) : ''); else if (this.midT > 0.5 || Math.abs(dy / dt) > 1.4) H.label(''); } else H.label('');
+    // last seconds
+    const s = Math.ceil(L.left);
+    if (s <= 10 && s < this.ticked && s > 0) { this.ticked = s; S.play(s % 2 ? 'tick' : 'tock', { gain: 0.25 + (10 - s) * 0.045 }); }
+    if (s > 10) this.ticked = 11;
+    if (L.left <= 0 && !this.tut) this.lose();
+  }
+
+  /** each thing plays its note the first time it is properly in view */
+  hear(list, L, v) {
+    for (const t of list) if (!t.heard) { t.heard = true; this.sound.enter(t.kind, t.color, clamp(t.centre, -1, 1), Math.abs(v) * 57); if (see(t.kind)) { keep(); if (KINDS[t.kind].tier > 0 && !this.hud.say_.classList.contains('on')) this.hud.toast(`${T().ui.newKind}: ${kindName(t.kind)}`); } if (t.kind === 'phone' && Math.random() < 0.10) this.sound.play('ring', { gain: 0.10, pan: t.centre, wet: 0.8 }); }
+    for (const t of L.slots) if (t && !t.visible) t.heard = false;
+  }
+
+  event(e) {
+    this.stage.handle(e, this.lake);
+    const S = this.sound, t = e.t, pan = t ? clamp(t.centre || 0, -1, 1) : 0;
+    if (e.type === 'jump') { S.play('splash', { gain: 0.32, pan, rate: 0.85, wet: 0.4 }); if (Math.random() < 0.35) S.play('whale', { gain: 0.10, pan, wet: 0.9 }); }
+    if (e.type === 'splash') S.play('splash', { gain: 0.42, pan, rate: 0.72, wet: 0.4 });
+    if (e.type === 'hatch') { S.play('crack', { gain: 0.6, pan, wet: 0.3 }); this.shake = 0.5; see('dino'); }
+    if (e.type === 'become') S.play('drip', { gain: 0.55, pan, wet: 0.5 });
+    if (e.type === 'light' && t.light === 'green') S.play('wood', { gain: 0.22, pan });
+    if (e.type === 'point') S.play('swish', { gain: 0.14, pan, rate: 1.6 });
+    if (e.type === 'forget' && e.why === 'shy') S.play('swish', { gain: 0.34, pan, rate: 1.3, wet: 0.7 });
+    if (e.type === 'breed') S.play('plop', { gain: 0.22, pan });
+    if (e.type === 'meteor') { S.play('whoosh', { gain: 0.4, pan, rate: 1.4 }); setTimeout(() => S.play('splash', { gain: 0.4, pan, rate: 1.2 }), 160); }
+    if (e.type === 'snap') { S.play('shutter', { gain: 0.20, pan, rate: 1.12, wet: 0.7 }); this.lens.flash = Math.max(this.lens.flash, 0.10); }
+    if (e.type === 'blink') { this.lids = 1; this.lidsTo = 0; this.lidSpeed = 6; S.play('swish', { gain: 0.2, rate: 1.8 }); }
+  }
+
+  draw() {
+    const L = this.lake || this.titleLake || this.view;
+    this.drew = false;
+    if (!L || this.R.w < 2 || this.R.gl.isContextLost()) return;
+    if (this.lids >= 1 && this.lidsTo >= 1 && this.state !== 'dawn') return;
+    if (this.state === 'dawn' || this.state === 'dark' || this.state === 'end') return;
+    this.R.render(this.scene(), this.camera());
+    this.drew = true;
+  }
+
+  /** keep it smooth: lower the resolution when frames run long, at once if they are very long */
+  tune(dt) {
+    if (document.hidden || this.fixedQuality || !this.drew) { this.slow = 0; return; }
+    this.avg = this.avg === undefined ? dt : this.avg * 0.94 + dt * 0.06;
+    this.slow = dt > 0.05 ? (this.slow || 0) + 1 : 0;
+    this.avgN = (this.avgN || 0) + 1;
+    const drop = (k) => { this.R.quality = Math.max(0.36, this.R.quality * k); this.avgN = 0; this.avg = undefined; this.slow = 0; this.dirty = true; };
+    if (this.R.quality <= 0.36) return;
+    if (this.slow >= 5) drop(0.62); else if (this.avgN > 45 && this.avg > 0.0225) drop(0.84);
+  }
+}

@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Scene test</title><style>html,body{margin:0;height:100%;background:#000}canvas{display:block;width:100vw;height:100vh}</style></head>
+<body><canvas id="c"></canvas>
+<script type="module">
+// One still of the lake: ?day=mon&t=0.2&yaw=0&fov=74
+import { Renderer } from '../src/gfx/renderer.js';
+import { skyAt } from '../src/gfx/sky.js';
+import { lin, DEG } from '../src/gfx/math.js';
+const q = new URLSearchParams(location.search), num = (k, d) => (q.has(k) ? +q.get(k) : d);
+const R = new Renderer(document.getElementById('c'));
+await R.load('../');
+R.resize(innerWidth, innerHeight);
+const COL = { red: '#ee4b34', yellow: '#ffcb2b', blue: '#2b62ea', white: '#f3efe6' };
+const names = (q.get('names') || 'chair,whale,lamp,cat,door,flamingo,tub').split(','), cols = (q.get('cols') || 'red,blue,yellow,white,blue,red,yellow').split(',');
+const t = num('t', 0.15);
+const sky = skyAt(q.get('day') || 'mon', t, { azimuth: num('az', 0.5), haze: num('haze', 0), eclipse: num('ecl', 0), gray: num('gray', 0) });
+const n = names.length, sp = num('fov', 74) / 5 * DEG;
+const things = names.map((name, i) => {
+  const a = (i - (n - 1) / 2) * sp, d = i % 2 ? 10.5 : 7.2, m = R.meshes[name];
+  const s = (i % 2 ? 1.35 : 1) * num('scale', 1);
+  return { mesh: m, x: Math.sin(a) * d, y: name === 'whale' ? num('jump', 0) : 0, z: -Math.cos(a) * d, yaw: -a, scale: s, color: lin(COL[cols[i % cols.length]]), base: (m.hi[0] - m.lo[0]) * s * 0.42, phase: i, rainbow: name === 'chameleon', ghost: name === 'ghost' };
+});
+const ripples = things.slice(0, 3).map((x, i) => ({ x: x.x, z: x.z, age: 0.3 + i * 0.4, k: 1 }));
+const t0 = performance.now();
+R.render({ time: 2.2, sky, things, ripples, cloudSet: num('set', 0), rain: num('rain', 0), wash: num('wash', 0), lens: { edge: num('edge', 1), gray: num('bw', 0), fish: num('fish', 0) } }, { yaw: num('yaw', 0) * DEG, pitch: num('pitch', 0) * DEG, roll: num('roll', 0) * DEG, hfov: num('fov', 74) * DEG });
+R.gl.finish();
+window.READY = 1;
+</script></body></html>
