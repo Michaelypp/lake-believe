@@ -134,7 +134,7 @@ export class Walker {
   /** nothing has worked for a while: say how it's done */
   helpOut(dt) {
     this.idle = (this.idle || 0) + dt;
-    if (this.idle < 38 || this.g.sayUntil > this.g.clock) return;
+    if (this.idle < 32 || this.g.sayUntil > this.g.clock) return;
     if (this.level.same) {
       const r = this.like, h = T().ui.sameHelp;
       this.say(!r || !r.right.size ? h[(this.helped || 0) % 2] : r.missing.length ? h[1] : h[2], 6);
@@ -219,7 +219,10 @@ export class Walker {
       [0, 1, 2].forEach((i) => setTimeout(() => g.sound.bonus(i + a.i), 160 + i * 90));
       this.say(u.got(P[2][a.i]), 2.2);
     }
-    if (!shot.hit.length && this.i === 1 && !this.told.last && shot.list.some((o) => !o.prop)) { this.told.last = true; this.say(u.lastPhoto, 3.4); }
+    if (!shot.hit.length && this.i === 1 && !this.told.last && shot.list.some((o) => !o.prop)) { this.told.last = true; this.say(u.lastPhoto, 3.4); } else if (!shot.hit.length && this.i > 0 && !save.framed) {      // the lesson that takes longest: it all stays, so mind the frame
+      const w = S.wants(), toy = shot.list.filter((o) => !o.prop && !o.t.actor), good = toy.filter((o) => w.some((q) => (!q.kind || q.kind === o.kind) && (!q.color || q.color === o.color)));
+      if (good.length && good.length < toy.length) { save.framed = true; keep(); this.say(u.allStay, 4.4); }
+    }
     // the second place is where you learn to hold on, and to let go
     if (shot.hit.length && !shot.all && this.i === 1 && !this.told.go) { this.told.go = true; setTimeout(() => { if (this.sim === S) this.say(u.letGo, 4.5); }, 2600); }
     if (shot.hit.length && L.later && !this.told.later) { this.told.later = true; for (const [x, z] of L.later) S.addSpot({ x, z, wait: true }); setTimeout(() => { if (this.sim === S) this.say(u.lookAwayFirst, 4.5); }, 2300); }

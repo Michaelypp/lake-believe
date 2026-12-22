@@ -121,7 +121,7 @@ export class Walk {
     let kind = null, color = null;
     // some things like to stand where they belong
     const due = spot.due || (spot.at !== undefined && this.level.spell && [this.level.spell[spot.at]]);
-    if (!this.fair && due && R.chance((spot.due ? 0.42 : 0.36) + clamp((this.time - this.luck - 20) / 60) * 0.4)) return (spot.last = [due[0], due[1] || R.pick(colors)]);
+    if (!this.fair && due && R.chance((spot.due ? 0.42 : 0.48) + clamp((this.time - this.luck - 20) / 60) * 0.4)) return (spot.last = [due[0], due[1] || R.pick(colors)]);
     // now and then the lake is kind: what is asked for turns up, the sooner the longer it hasn't
     const w = this.fair ? [] : this.wants().filter((x) => !x.kind || fits(x.kind));
     if (w.length && R.chance((this.level.lucky || 0.26) + this.dry * 0.09 + clamp((this.time - this.luck - 30) / 60) * 0.35)) { const p = R.pick(w); kind = p.kind || null; color = p.color || null; this.dry = 0; } else this.dry++;

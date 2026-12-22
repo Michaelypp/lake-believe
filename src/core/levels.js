@@ -14,11 +14,11 @@ export const LEVELS = [
     asks: [{ is: 'count', kind: 'chair' }, { is: 'count', kind: 'cat' }, { is: 'close', kind: 'cat', size: 0.5 }],
   },
   {
-    id: 'memory', sky: ['tue', 0.3, 0.72, -40], start: [0, 3, 0], radius: 12, par: 8, lucky: 0.42,
+    id: 'memory', sky: ['tue', 0.3, 0.72, -40], start: [0, 3, 0], radius: 12, par: 7, lucky: 0.46,
     props: [['tree', -8.4, -7, { color: 'yellow' }], ['stairs', 8.2, -6.5, { color: 'white', turn: -28, s: 0.9 }]],
     spots: [[-3.6, -2.6], [-1.3, -5.2], [1.5, -4.4], [4, -2.2], [3.2, 5.6], [-3.4, 6.2]],
     pool: [['cat', 2], 'chair', 'lamp', 'cactus', 'goldfish', 'owl'],
-    asks: [{ is: 'count', kind: 'cat', n: 2 }, { is: 'count', color: 'red', n: 3 }, { is: 'count', kind: 'cat', n: 3 }],
+    asks: [{ is: 'count', kind: 'cat', n: 2 }, { is: 'count', color: 'red', n: 2 }, { is: 'count', kind: 'cat', n: 3 }],
   },
   {
     id: 'tricks', sky: ['wed', 0.22, 0.6, 60], start: [0, 6, 0], radius: 14, par: 7,
@@ -45,8 +45,8 @@ export const LEVELS = [
     id: 'columns', sky: ['sat', 0.2, 0.62, 48], start: [0, 6.6, 0], radius: 13, par: 10,
     props: [[-3, 2], [3, 2], [-3, -2], [3, -2], [-3, -6], [3, -6], [0, -9]].map(([x, z]) => ['column', x, z, { color: 'white' }]),
     spots: [[-1.5, 0], [1.4, -1.6], [-0.4, -4.4], [-5.4, -0.4], [5.4, -1], [2.2, -7.6], [-2.4, -8]],
-    pool: [['cat', 1.4], 'lamp', 'owl', 'phone'], colors: ['red', 'yellow', 'blue'],
-    asks: [{ is: 'between', a: 'cat', b: 'column' }, { is: 'row', of: ['red', 'yellow', 'blue'] }, { is: 'alike', n: 3 }],
+    pool: [['cat', 1.2], 'owl', 'phone'], colors: ['red', 'yellow', 'blue'], lucky: 0.36,
+    asks: [{ is: 'between', a: 'cat', b: 'column' }, { is: 'row', of: ['red', 'yellow', 'blue'], loose: true }, { is: 'alike', n: 3 }],
   },
   {
     id: 'fog', sky: ['fog', 0.3, 0.5, 20], start: [0, 5, 0], radius: 13, par: 7, sight: 8.4, fog: true,
@@ -59,7 +59,7 @@ export const LEVELS = [
     id: 'whales', sky: ['wed', 0.4, 0.78, -30], start: [0, 6.5, 0], radius: 14, par: 6, sync: true,
     props: [['house', 0, -3.4, { color: 'blue', s: 0.9 }], ['boat', 5.6, 2.2, { color: 'red', turn: 40 }]],
     spots: [[-5.2, -4.4], [-1.6, -8.6], [3.2, -8], [6.8, -4.4], [-7.6, 2.6], [7.8, 7]],
-    pool: [['whale', 1.6], 'flamingo', 'octopus', 'tub', 'goldfish'],
+    pool: [['whale', 2.6], 'flamingo', 'octopus', 'tub', 'goldfish'], lucky: 0.36,
     asks: [{ is: 'air', kind: 'whale' }, { is: 'air', kind: 'whale', over: 'house' }, { is: 'air', kind: 'whale', n: 3 }],
   },
   {
@@ -73,7 +73,7 @@ export const LEVELS = [
     id: 'upside', sky: ['tue', 0.2, 0.6, 24], start: [0, 6, 0], radius: 13, par: 6, upside: true,
     props: [['stairs', -6.4, -5.6, { color: 'yellow', turn: 30 }], ['boat', 5.4, 1, { color: 'blue', turn: -20 }]],
     spots: [[-1.8, -0.6], [2.2, -2.2], [-3.6, -4.4], [0.6, -6.4], [6, -5.2], [-6.6, 1.6]],
-    pool: ['chair', 'flamingo', ['cat', 1.3], 'lamp', 'elephant'],
+    pool: ['chair', 'flamingo', ['cat', 1.8], 'lamp', 'elephant'], lucky: 0.36,
     asks: [{ is: 'both', kind: 'flamingo' }, { is: 'mirror', kind: 'chair' }, { is: 'mirror', kind: 'cat', n: 2 }],
   },
   {

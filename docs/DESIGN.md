@@ -51,26 +51,28 @@ Requests are checked with geometry. Every thing has an outline in the picture, a
 
 - No place can be won by opening your eyes: if the first view already answers a request, it is dealt again.
 - The lake is a little kind. What is still wanted turns up more often the longer it hasn’t.
-- Whoever has been stuck for forty seconds gets a hint, and the pause sheet has all of them.
+- Whoever has been stuck for half a minute gets a hint, the pause sheet has all of them, and after a minute and a half a place can be skipped.
 
 A test player walks through every place at human speed and only uses what it has seen. It doesn’t get bored or lost, so people need several times as long.
 
 | 30 runs each | Wide screen | Photographs | Phone |
 | --- | --- | --- | --- |
 | The shore | 4 s (3 to 8) | 4 | 6 s |
-| It remembers | 17 s (6 to 47) | 8 | 34 s |
+| It remembers | 16 s (6 to 35) | 7 | 26 s |
 | Perspective | 13 s (7 to 20) | 6 | 15 s |
 | Rabbits | 19 s (13 to 29) | 5 | 19 s |
 | Catch the sun | 7 s (7 to 7) | 3 | 7 s |
-| Columns | 48 s (14 to 120) | 8 | 77 s |
+| Columns | 47 s (6 to 85) | 8 | 67 s |
 | Fog | 21 s (10 to 52) | 6 | 20 s |
-| Whales | 18 s (6 to 60) | 4 | 48 s |
+| Whales | 15 s (5 to 37) | 4 | 31 s |
 | Night | 12 s (5 to 58) | 6 | 19 s |
-| Upside down | 9 s (6 to 13) | 6 | 13 s |
+| Upside down | 8 s (2 to 15) | 6 | 13 s |
 | Somebody else | 13 s (8 to 87) | 3 | 14 s |
-| The middle | 98 s (4 to 240) | 10 | 119 s |
+| The middle | 66 s (2 to 119) | 8 | 77 s |
 
 That is the middle run, with the quickest and the slowest in brackets. All 720 were finished.
+
+A second one doesn’t plan at all. It turns at random, walks towards what it recognises, follows the dotted line and presses when the marks turn yellow. It takes minutes where the first one takes seconds, and it showed which requests were too much: three red things became two, the three colours no longer have to stand side by side, and whales turn up more often.
 
 ## The same picture
 

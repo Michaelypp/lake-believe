@@ -21,7 +21,7 @@ export class Screens {
   /* title ------------------------------------------------------------------- */
   title() {
     const t = T(), g = this.g, u = t.ui;
-    const begun = Object.keys(save.walk.done).length > 0, at = Math.min(save.walk.at || 0, LEVELS.length - 1), through = LEVELS.every((l) => save.walk.done[l.id]);
+    const begun = Object.keys(save.walk.done).length > 0, left = LEVELS.findIndex((l) => !save.walk.done[l.id]), through = left < 0, here = Math.min(save.walk.at || 0, LEVELS.length - 1), at = !through && save.walk.done[LEVELS[here].id] ? left : here;      // the next one, or one that was skipped
     const picture = [u.picture, holiday(today()) ? el('span.fest', { text: t.holidays[holiday(today())][0] }) : save.same[today()] && el('span.fest', { text: `${save.same[today()].p}%` })];
     const s = el('div.screen.title', { 'aria-label': t.title },
       el('h1', { text: t.title }),
@@ -248,7 +248,8 @@ export class Screens {
     close = this.sheet(el('div.panel.small', el('header', el('h2', { text: inGame ? u.pause : u.settings }), el('button.x', { html: UI_ICON.close, 'aria-label': u.close, onclick: () => close() })), el('div.scroll',
       news && el('p.news', { text: news }),
       inGame && el('div', { style: { display: 'flex', gap: '10px', flexWrap: 'wrap', margin: '4px 0 14px' } }, el('button.btn.main', { onclick: () => close() }, u.resumeGame), el('button.btn.light', { style: { background: '#e8e5ec' }, onclick: () => { leaving = true; close(); g.toTitle(); } }, u.quit),
-        foot && el('button.btn.light', { style: { background: '#e8e5ec' }, onclick: () => { leaving = true; close(); copy ? g.walk.same(w.from, w.how) : g.walk.enter(w.i); } }, u.startOver)),
+        foot && el('button.btn.light', { style: { background: '#e8e5ec' }, onclick: () => { leaving = true; close(); copy ? g.walk.same(w.from, w.how) : g.walk.enter(w.i); } }, u.startOver),
+        foot && !copy && w.secs > 90 && LEVELS[w.i + 1] && el('button.btn.light', { style: { background: '#e8e5ec' }, onclick: () => { save.walk.at = Math.max(save.walk.at || 0, w.i + 1); keep(); leaving = true; close(); g.walk.enter(w.i + 1); } }, u.skipPlace)),
       foot && el('dl.howto', [...hints, [null, g.look.touch ? u.walkTouch : u.walkKeys]].map(([name, how]) => [name && el('dt.hand', { text: name }), el('dd', { text: how })])),
       pair(u.music, 'music', onoff, () => g.applySettings()), pair(u.sound, 'sfx', onoff, () => g.applySettings()),
       el('div.set', u.sens, el('input', { type: 'range', min: 0.4, max: 2.2, step: 0.1, value: S.sens, 'aria-label': u.sens, oninput: (e) => { S.sens = +e.target.value; keep(); } })),

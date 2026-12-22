@@ -90,9 +90,10 @@ export const ASKS = {
     },
     wants: (q) => [{ kind: q.a, color: q.color }],
   },
-  /** colours or kinds in this order, with nothing in between */
+  /** colours or kinds in this order; with nothing in between, unless it's loose */
   row: {
     test(q, v) {
+      if (q.loose) { const p = []; for (const o of toys(v)) if (whole(o, 0.64) && (o.color === q.of[p.length] || o.kind === q.of[p.length])) p.push(o); return p.length === q.of.length ? p : null; }
       const a = toys(v).filter((o) => o.in > 0.3 && o.open > 0.35), n = q.of.length;
       for (let i = 0; i + n <= a.length; i++) { const p = a.slice(i, i + n); if (p.every((o, k) => whole(o, 0.64) && (o.color === q.of[k] || (o.kind === q.of[k] && o.face > 0.45)))) return p; }
       return null;
@@ -141,7 +142,7 @@ export const ASKS = {
   },
   /** only its mirror image */
   mirror: {
-    test(q, v) { const a = toys(v).filter((o) => is(o, q) && o.in < 0.2 && o.mirror > 0.62 && o.open > 0.6 && Math.max((o.m1 - o.m0) / 2, o.w) > (q.n > 1 ? 0.09 : 0.15)); return a.length >= (q.n || 1) ? a : null; },
+    test(q, v) { const a = toys(v).filter((o) => is(o, q) && o.in < (q.n > 1 ? 0.3 : 0.2) && o.mirror > 0.6 && o.open > 0.6 && Math.max((o.m1 - o.m0) / 2, o.w) > (q.n > 1 ? 0.09 : 0.15)); return a.length >= (q.n || 1) ? a : null; },
     wants: (q) => [{ kind: q.kind }],
   },
   /** the thing and its mirror image, both complete */

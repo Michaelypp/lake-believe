@@ -15,7 +15,7 @@ const W = {
   en: { hidden: 'Whatever\nyou can’t see', turns: 'turns into\nsomething else.', stand: 'Stand in\nthe right place', fits: 'and an elephant\nfits in a boat.', twelve: 'Twelve places.\nThirty-six photographs.', more: 'Some just multiply.', shy: 'Some can’t stand\nbeing stared at.', other: 'You’re not alone\nout here.', same: 'Take\nthe same picture.', send: 'Dare a friend to.' },
 };
 
-Object.assign(Director.prototype, {
+Object.defineProperties(Director.prototype, Object.getOwnPropertyDescriptors({
   /** a place to film in. spots: [x, z, 'r:cat', { turn }]; cam: [x, z, degrees, tilt] */
   foot({ id = 'shore', change = {}, spots = null, cam, hud = false, light = null }) {
     const g = this.g, i = levelIndex(id), w = g.walk;
@@ -55,7 +55,7 @@ Object.assign(Director.prototype, {
   tilt(by, secs, shape = inOut) { this.go.p.push({ at: this.now(), by: by * DEG, secs, shape }); return this.wait(secs); },
   /** the words; only an upright picture needs more than one line */
   get foots() { return Object.fromEntries(Object.entries(W[lang.id]).map(([k, v]) => [k, this.tall ? v : v.replace(/\n/g, ' ')])); },
-});
+}));
 
 /** where to stand for a trick photograph: the solver's way, but only along the line of the two things that should meet */
 function stand(S, ask, want) {
