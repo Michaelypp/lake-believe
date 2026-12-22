@@ -49,8 +49,8 @@ export class Saying extends Walker {
   begin() { super.begin(); this.hud.words(wordsNow()[this.id][0]); }
 
   /* every frame -------------------------------------------------------------------------- */
-  tick(dt) {
-    super.tick(dt);
+  tick(dt, inputDt) {
+    super.tick(dt, inputDt);
     const S = this.sim;
     if (!S || this.over) return;
     const on = parts(this.level, S.list, S), bits = wordsNow()[this.id][0];

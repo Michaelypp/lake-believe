@@ -209,7 +209,7 @@ export class Game {
     this.lake = null; this.week = null; this.tut = null; this.view = null;
     this.stage.clear();
     this.skyName = THEME_NAMES[new Date().getDay() === 0 ? 5 : new Date().getDay() - 1]; this.skyBase = 0.79; this.fx = {}; this.azimuth = -0.30;
-    this.titleLake = new TitleLake((k) => k in this.R.meshes, save.story.through); this.titleIdle = 9;
+    this.titleLake = new TitleLake((k) => k in this.R.meshes, save.story.through); this.titleIdle = true;
     this.sound.setMood(this.skyName); this.sound.bed('rain', 0); this.sound.bed('gale', 0);
     this.body(false);
     this.look.on = true; this.look.pitch = 0;
@@ -639,11 +639,17 @@ export class Game {
     this.last = now;
     if (dt > 1 || dt <= 0) dt = 0.016;                       // the tab was asleep
     this.tune(dt);
-    for (let left = Math.min(dt, 0.2); left > 0; left -= 0.05) this.tick(Math.min(left, 0.05));
+    // The lake may need several simulation steps to catch up. Read the
+    // controls once per displayed frame, even after a long GPU stall.
+    let inputDt = dt;
+    for (let left = Math.min(dt, 0.2); left > 0; left -= 0.05) {
+      this.tick(Math.min(left, 0.05), inputDt);
+      inputDt = 0;
+    }
     this.draw();
   }
 
-  tick(dt) {
+  tick(dt, inputDt = dt) {
     this.clock = (this.clock || 0) + dt;
     if (this.dirty) this.layout();
     // eyelids, flash, shake
@@ -657,9 +663,9 @@ export class Game {
     if (this.sayUntil && this.clock > this.sayUntil) { this.sayUntil = 0; this.hud.say(''); }
 
     const L = this.lake;
-    if (this.state === 'title' && this.titleLake) this.tickTitle(dt);
-    else if (this.walker?.sim) { if (this.state === 'walk' || this.state === 'stroll') this.walker.tick(dt); else this.stage.update(dt * (this.state === 'paused' ? 0.1 : 1), null); }
-    else if (this.state === 'view' && this.view) { this.view.layout(fovFor(this.aspect), this.nearRow(0), this.nearRow(1)); this.view.yaw = Math.sin(this.clock * 0.25) * 0.05; this.skyT = this.skyBase; this.stage.update(dt, null); } else if (L && this.state === 'day') this.tickDay(dt);
+    if (this.state === 'title' && this.titleLake) this.tickTitle(dt, inputDt);
+    else if (this.walker?.sim) { if (this.state === 'walk' || this.state === 'stroll') this.walker.tick(dt, inputDt); else this.stage.update(dt * (this.state === 'paused' ? 0.1 : 1), null); }
+    else if (this.state === 'view' && this.view) { this.view.layout(fovFor(this.aspect), this.nearRow(0), this.nearRow(1)); this.view.yaw = Math.sin(this.clock * 0.25) * 0.05; this.skyT = this.skyBase; this.stage.update(dt, null); } else if (L && this.state === 'day') this.tickDay(dt, inputDt);
     else if (L) {
       if (this.sunset) { this.sunset += dt; this.skyT = lerp(this.sunFrom ??= this.skyT, 1.2, smooth(0, 1.9, this.sunset)); }
       if (this.state === 'dawn') { this.skyT = this.skyAtStart(); L.step(0, L.yaw); this.drainQuiet(); }
@@ -674,22 +680,21 @@ export class Game {
   skyAtStart() { return this.fx?.night ? 1.0 : this.fx?.winter ? 0.42 : 0; }
   drainQuiet() { for (const e of this.lake.drain()) this.stage.handle(e, this.lake); }
 
-  tickTitle(dt) {
+  tickTitle(dt, inputDt = dt) {
     const TL = this.titleLake;
-    let dy = this.look.step(dt);
-    const busy = this.look.drag || Math.abs(dy) > 0.0004;
-    this.titleIdle = busy ? 0 : this.titleIdle + dt;
+    let dy = this.look.step(inputDt);
+    if (this.look.drag || Math.abs(dy) > 0.0004) this.titleIdle = false;
     const home = Math.sin(this.clock * 0.21) * 0.07;
-    if (this.titleIdle > 3.2) dy += wrap(home - TL.yaw) * (1 - Math.exp(-dt * Math.min(1.1, (this.titleIdle - 3.2) * 0.5)));
+    if (this.titleIdle && !save.set.calm) dy += wrap(home - TL.yaw) * (1 - Math.exp(-dt * 1.1));
     for (const e of TL.step(dt, dy)) { this.stage.handleFree?.(e); const v = this.stage.view(e.t); v.born = this.stage.clock; const x = Math.sin(e.t.at.a) * e.t.at.d, z = -Math.cos(e.t.at.a) * e.t.at.d; this.stage.ripple(x, z, 0.8); this.sound.enter(e.t.letter ? 'chair' : e.t.kind, e.t.color, clamp(TL.angle(e.t.at.a) / TL.fov * 2, -1, 1), Math.abs(dy / dt) * 57); }
     this.skyT = this.skyBase + Math.sin(this.clock * 0.05) * 0.045;
     this.stage.update(dt, null);
     this.lens.blur = damp(this.lens.blur, save.set.calm ? 0 : clamp(-dy / dt * 0.010, -0.05, 0.05), 18, dt);
   }
 
-  tickDay(dt) {
+  tickDay(dt, inputDt = dt) {
     const L = this.lake, H = this.hud, W = this.week, S = this.sound;
-    const dy = this.look.step(dt);
+    const dy = this.look.step(inputDt);
     this.lastDy = dy || this.lastDy;
     const left = L.left;
     L.step(dt, L.yaw + dy);

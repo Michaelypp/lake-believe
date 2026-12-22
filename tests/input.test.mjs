@@ -1,0 +1,87 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { Game } from '../src/game.js';
+import { Look } from '../src/input.js';
+
+function aim() {
+  globalThis.window = new EventTarget();
+  globalThis.document = new EventTarget();
+  globalThis.matchMedia = () => ({ matches: false });
+  globalThis.innerWidth = 1000;
+  globalThis.innerHeight = 600;
+  const look = new Look(new EventTarget(), { sens: 1 });
+  look.feet(true);
+  look.on = true;
+  look.locked = true;
+  return look;
+}
+const key = (l, key, down) => l.key({ key, preventDefault() {} }, down);
+const turn = (l, n) => Array.from({ length: n }, () => l.step(1 / 60)).reduce((a, b) => a + b, 0);
+
+test('arrows stop on release, reverse immediately and slow down with the zoom', () => {
+  const l = aim();
+  key(l, 'ArrowRight', true);
+  const right = turn(l, 60);
+  assert.ok(right > 1.7 && right < 2.1);
+  key(l, 'ArrowRight', false);
+  assert.equal(turn(l, 60), 0);
+  l.lens(2);
+  key(l, 'ArrowLeft', true);
+  assert.ok(Math.abs(turn(l, 60) + right / 2) < 1e-6);
+  key(l, 'ArrowLeft', false);
+  key(l, 'ArrowRight', true);
+  assert.ok(l.step(1 / 60) > 0);
+  window.dispatchEvent(new Event('blur'));
+  assert.equal(turn(l, 60), 0);
+});
+
+test('a slow frame advances the clock without replaying the arrow key', (t) => {
+  const l = aim();
+  key(l, 'ArrowRight', true);
+  turn(l, 60);
+  let time = 0, angle = 0;
+  t.after(() => { delete globalThis.requestAnimationFrame; });
+  globalThis.requestAnimationFrame = () => {};
+  Game.prototype.frame.call({ last: 0, tune() {}, draw() {}, tick(dt, inputDt) {
+    time += dt;
+    angle += l.step(inputDt);
+  } }, 200);
+  assert.ok(Math.abs(time - 0.2) < 1e-6);
+  assert.ok(angle > 0 && angle < 0.09);
+});
+
+test('locked mouse rejects repeated warps even during a flick and reads coalesced motion once', () => {
+  const l = aim(), feed = (movementX, timeStamp) => l.move({ movementX, movementY: 0, timeStamp });
+  for (const [i, x] of [80, 95, 90, 70].entries()) { feed(x, i * 4); turn(l, 4); }
+  turn(l, 60);
+  feed(510, 24); feed(530, 28);
+  assert.ok(Math.abs(turn(l, 60)) < 1e-8);
+  l.move({ movementX: 400, movementY: 0, getCoalescedEvents: () =>
+    [2, 400, -400, 3].map((movementX, i) => ({ movementX, movementY: 2, timeStamp: 40 + i })) });
+  assert.ok(Math.abs(turn(l, 60) - 5 * l.scale() * 0.95) < 1e-8);
+  assert.ok(l.pitch < 0);
+  feed(90, 600);
+  document.dispatchEvent(new Event('pointerlockchange'));
+  document.pointerLockElement = l.el;
+  document.dispatchEvent(new Event('pointerlockchange'));
+  feed(90, 612);
+  assert.equal(turn(l, 60), 0, 'no stale sample on recapture');
+});
+
+test('a burst cannot build up a delayed spin at maximum sensitivity', () => {
+  const l = aim();
+  l.set.sens = 2.2;
+  l.width = 640;
+  for (let i = 0; i < 80; i++) l.move({ movementX: 31, movementY: -11, timeStamp: i });
+  const first = l.step(0.2), total = first + turn(l, 60);
+  assert.ok(first > 0 && first <= 0.2 && Math.hypot(total, l.pitch) <= 0.281);
+});
+
+test('lifting a finger never flings the camera beyond the swipe', () => {
+  const l = aim(), finger = { pointerType: 'touch', pointerId: 1, clientX: 700, clientY: 150 };
+  l.locked = false;
+  l.down(finger);
+  l.move({ ...finger, clientX: 630 });
+  l.up(finger);
+  assert.ok(Math.abs(turn(l, 60) - 70 * l.scale() * 1.35) < 1e-8);
+});

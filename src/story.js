@@ -48,8 +48,8 @@ export class Story extends Walker {
   leave() { super.leave(); this.g.sound.quiet?.(1); }
 
   /* every frame ------------------------------------------------------------------------ */
-  tick(dt) {
-    super.tick(dt);
+  tick(dt, inputDt) {
+    super.tick(dt, inputDt);
     const S = this.sim, g = this.g, L = this.level;
     if (!S) return;
     this.since += dt;

@@ -5,13 +5,17 @@ import { clamp, damp, wrap } from './gfx/math.js';
     while they hold on to the mouse. A real flick builds up and fades over several events; these come alone. So a sudden
     big one waits for the next: if that goes the same way and is big too, both count, otherwise it never happened. */
 export class Steady {
-  constructor() { this.past = []; this.held = null; }
+  constructor() { this.reset(); }
+  reset() { this.past = []; this.held = null; this.last = 0; }
   /** takes one movement and returns the one to use: [x, y] */
   feed(x, y, t) {
     const far = Math.hypot(x, y), h = this.held;
     this.held = null;
-    if (h && t - h.t < 90 && far > h.far * 0.3 && x * h.x + y * h.y > 0.5 * far * h.far) { this.keep(h.far); this.keep(far); return [x + h.x, y + h.y]; }
-    if (t - (this.last || 0) > 400) this.past.length = 0;
+    // A pointer warp can arrive twice, or just after a fast turn. Neither
+    // repetition nor the recent average makes a screen-sized sample useful.
+    if (!Number.isFinite(far) || far > 240) return [0, 0];
+    if (h && t >= h.t && t - h.t < 50 && far > h.far * 0.5 && far < h.far * 2.5 && x * h.x + y * h.y > 0.5 * far * h.far) { this.keep(h.far); this.keep(far); this.last = t; return [x + h.x, y + h.y]; }
+    if (t - this.last > 400) this.past.length = 0;
     this.last = t;
     const usual = this.past.length ? this.past.reduce((a, b) => a + b, 0) / this.past.length : 0;
     if (far > 45 && far > usual * 4 + 12) { this.held = { x, y, far, t }; return [0, 0]; }
@@ -25,9 +29,8 @@ export class Look {
   constructor(el, settings) {
     this.el = el;
     this.set = settings;
-    this.yaw = 0;          // where the eyes want to be
     this.pitch = 0;
-    this.vel = 0;          // fling, radians per second
+    this.kv = 0;           // key turn speed, radians per second
     this.pend = 0;         // turn not yet applied
     this.pitchPend = 0;
     this.keys = new Set();
@@ -50,11 +53,16 @@ export class Look {
     on(window, 'pointermove', (e) => this.move(e));
     on(window, 'pointerup', (e) => this.up(e));
     on(window, 'pointercancel', (e) => this.up(e));
-    on(document, 'pointerlockchange', () => { this.locked = document.pointerLockElement === el; this.had ||= this.locked; this.onLock?.(this.locked); });
+    on(document, 'pointerlockchange', () => {
+      this.locked = document.pointerLockElement === el;
+      this.had ||= this.locked;
+      this.resetPointer();
+      this.onLock?.(this.locked);
+    });
     on(document, 'pointerlockerror', () => { if (!this.had) { this.noLock = true; this.onRefused?.(); } });
     on(window, 'keydown', (e) => this.key(e, true));
     on(window, 'keyup', (e) => this.key(e, false));
-    on(window, 'blur', () => { this.keys.clear(); this.drag = null; this.stick = null; this.onStick?.(null); });
+    on(window, 'blur', () => this.stop());
     on(el, 'contextmenu', (e) => e.preventDefault());
     on(el, 'wheel', (e) => { if (!this.on || !this.walk) return; e.preventDefault(); this.lens(this.zoom * Math.exp(-e.deltaY * (e.deltaMode ? 0.045 : 0.0014))); }, { passive: false });
     on(el, 'touchstart', (e) => { if (this.on && e.cancelable) e.preventDefault(); }, { passive: false });
@@ -102,35 +110,40 @@ export class Look {
       try { this.el.setPointerCapture(e.pointerId); } catch { /* fine without */ }
       return;
     }
-    this.drag = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), sx: e.clientX, sy: e.clientY, st: performance.now() };
-    this.vel = 0;
+    this.drag = { id: e.pointerId, x: e.clientX, y: e.clientY, st: performance.now() };
     this.moved = 0;
     try { this.el.setPointerCapture(e.pointerId); } catch { /* fine without */ }
   }
 
   move(e) {
     if (!this.on) return;
-    if (this.locked) { const k = this.scale() * (this.walk ? 0.95 : 1.15), [x, y] = this.steady.feed(e.movementX, e.movementY, e.timeStamp || performance.now()); this.turn(x * k, -y * k * 0.62 * this.tilt); return; }      // on foot you aim, so the head is a little slower
+    if (this.locked) {
+      const k = this.scale() * (this.walk ? 0.95 : 1.15);
+      // Check the individual samples, not their sum, even on a slow frame.
+      const samples = e.getCoalescedEvents?.();
+      for (const p of samples?.length ? samples : [e]) {
+        const [x, y] = this.steady.feed(p.movementX, p.movementY, p.timeStamp ?? performance.now());
+        this.turn(x * k, -y * k * 0.62 * this.tilt);
+      }
+      return;
+    }
     if (this.stick?.id === e.pointerId) { this.stick.x = e.clientX; this.stick.y = e.clientY; this.onStick?.(this.stick); return; }
     const d = this.drag, q = this.pinch;
     if (q && q.p[e.pointerId]) { q.p[e.pointerId] = [e.clientX, e.clientY]; const [a, b] = [q.p[q.a], q.p[q.b]]; this.lens(q.zoom * Math.hypot(a[0] - b[0], a[1] - b[1]) / q.far); return; }
     if (!d || d.id !== e.pointerId) return;
-    const dx = e.clientX - d.x, dy = e.clientY - d.y, now = performance.now(), dt = Math.max(1, now - d.t) / 1000;
+    const dx = e.clientX - d.x, dy = e.clientY - d.y;
     this.moved += Math.abs(dx) + Math.abs(dy);
     const k = this.scale() * (e.pointerType === 'touch' ? 1.35 : 1.2);
     this.turn(-dx * k, dy * k * 0.6 * this.tilt);
-    this.vel = this.vel * 0.55 + (-dx * k / dt) * 0.45;
-    d.x = e.clientX; d.y = e.clientY; d.t = now;
+    d.x = e.clientX; d.y = e.clientY;
   }
 
   up(e) {
     if (this.stick?.id === e.pointerId) { this.stick = null; this.onStick?.(null); return; }
-    if (this.pinch?.p[e.pointerId]) { this.pinch = null; this.drag = null; this.vel = 0; return; }      // lift both and put one down again to look around
+    if (this.pinch?.p[e.pointerId]) { this.pinch = null; this.drag = null; return; }      // lift both and put one down again to look around
     const d = this.drag;
     if (!d || d.id !== e.pointerId) return;
     this.drag = null;
-    if (performance.now() - d.t > 70 || (this.walk && e.pointerType === 'mouse')) this.vel = 0;       // on foot a mouse stops where it stops
-    this.vel = clamp(this.vel, -9, 9);
     // a click without dragging also takes the picture (mouse without pointer lock)
     if (e.type === 'pointerup' && e.pointerType === 'mouse' && this.moved < 5 && performance.now() - d.st < 350) this.shoot();
   }
@@ -143,7 +156,13 @@ export class Look {
     if (down && !e.repeat && (k === ' ' || k === 'enter')) { e.preventDefault(); this.shoot(); }
   }
 
-  turn(dyaw, dpitch) { this.pend += dyaw * (this.flip || 1); this.pitchPend += dpitch * (this.flip || 1); }
+  turn(dyaw, dpitch) {
+    const x = this.pend + dyaw * (this.flip || 1), y = this.pitchPend + dpitch * (this.flip || 1);
+    // Bound the backlog too, so a stalled frame can't keep steering after release.
+    const scale = 0.28 / Math.max(0.28, Math.hypot(x, y));
+    this.pend = x * scale;
+    this.pitchPend = y * scale;
+  }
 
   async startGyro() {
     const D = window.DeviceOrientationEvent;
@@ -169,20 +188,25 @@ export class Look {
 
   /** returns how far to turn this frame */
   step(dt) {
+    dt = Math.min(dt, 1 / 24);
+    if (dt <= 0) return 0;
     if (this.walk && (this.keys.has('e') || this.keys.has('q'))) this.lens(this.zoom * Math.exp((this.keys.has('e') ? 1.3 : -1.3) * dt));
     let dir = 0;
     if (this.keys.has('arrowleft') || (!this.walk && this.keys.has('a'))) dir -= 1;
     if (this.keys.has('arrowright') || (!this.walk && this.keys.has('d'))) dir += 1;
-    this.kv = damp(this.kv || 0, dir * 2.5 * this.set.sens * (this.flip || 1), dir ? 9 : 14, dt);
-    if (Math.abs(this.kv) > 0.002) this.pend += this.kv * dt;
-    if (!this.drag && Math.abs(this.vel) > 0.01) { this.pend += this.vel * dt * (this.flip || 1); this.vel *= Math.exp(-2.9 * dt); } else if (!this.drag) this.vel = 0;
-    // follow closely, with just enough lag to feel like a head and not a cursor
-    const k = 1 - Math.exp(-(this.locked ? 34 : 26) * dt), d = this.pend * k;
+    // Ramp up for fine aiming. Keys never feed the mouse smoothing queue:
+    // release stops here, and reversing never carries momentum the wrong way.
+    const speed = dir * (this.flip || 1) * 2.1 * this.set.sens / (this.walk ? this.zoom : 1);
+    if (speed * this.kv <= 0) this.kv = 0;
+    this.kv = damp(this.kv, speed, 10, dt);
+    const key = this.kv * dt;
+    const k = Math.min(1 - Math.exp(-48 * dt), Math.max(0, 0.20 - Math.abs(key)) / Math.max(1e-6, Math.hypot(this.pend, this.pitchPend)));
+    const d = this.pend * k, p = this.pitchPend * k;
     this.pend -= d;
-    const p = this.pitchPend * k;
     this.pitchPend -= p;
     this.pitch = clamp(this.pitch + p, this.low, this.high);
-    return d;
+    return key + d;
   }
-  stop() { this.vel = 0; this.pend = 0; this.pitchPend = 0; this.kv = 0; this.keys.clear(); this.drag = null; this.stick = null; this.onStick?.(null); }
+  resetPointer() { this.steady.reset(); this.pend = 0; this.pitchPend = 0; this.drag = null; this.pinch = null; }
+  stop() { this.resetPointer(); this.kv = 0; this.keys.clear(); this.stick = null; this.onStick?.(null); }
 }

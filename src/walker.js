@@ -106,9 +106,9 @@ export class Walker {
   leave() { this.hud.hide(); this.g.look.feet(false); this.sim = null; this.g.walker = null; }
 
   /* every frame ------------------------------------------------------------------------------ */
-  tick(dt) {
+  tick(dt, inputDt = dt) {
     const g = this.g, S = this.sim, L = this.level, look = g.look;
-    const dy = look.step(dt);
+    const dy = look.step(inputDt);
     if (look.waiting && g.state === 'walk') { this.waits = (this.waits || 0) + dt; if (this.waits > 0.5 && !this.asked) { this.asked = true; g.hud.say(T().ui.clickToLook); } } else { this.waits = 0; if (this.asked) { this.asked = false; g.hud.say(''); } }
     const z = damp(S.zoom || 1, look.zoom, 16, dt);
     S.zoomTo(Math.abs(z - look.zoom) < 0.002 ? look.zoom : z);
