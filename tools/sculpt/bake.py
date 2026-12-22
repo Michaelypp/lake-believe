@@ -252,39 +252,71 @@ def oct_encode(n):
 
 
 def pack(meshes):
-    """vertex = 6 bytes position + 2 normal + ao + role|group; delta-coded planes so gzip bites"""
-    head, blob, off = [], [], 0
-
-    def push(a):
-        nonlocal off
-        b = a.tobytes()
-        blob.append(b)
-        o = off
-        off += len(b)
-        pad = -off % 4
-        if pad:
-            blob.append(b'\0' * pad)
-            off += pad
-        return o
+    """Every mesh is told as a walk over its surface: each triangle hangs on an edge of one that is already there and
+    adds at most one new corner, written as the difference from where that corner would be expected."""
+    ops, refs, pos, nor, ao, meta, heads = [], [], [[], [], []], [[], []], [], [], []
     for name, m in meshes.items():
+        s = float(np.abs(m['v']).max()) * 1.0001
+        rows = np.concatenate([np.round(m['v'] / s * 2047).astype(int), oct_encode(m['n']).astype(int), np.round(m['ao'] * 31).astype(int)[:, None],
+                               (m['role'] | (m['group'] << 4)).astype(int)[:, None]], 1)
+        rows, same = np.unique(rows, axis=0, return_inverse=True)
+        tris = [tuple(t) for t in same.ravel()[m['t']].tolist() if len(set(t)) == 3]
+        rows = rows.tolist()
+        across = {}
+        for i, (x, y, z) in enumerate(tris):
+            for e in ((x, y), (y, z), (z, x)):
+                across.setdefault(e, []).append(i)
+        done, at, order = [False] * len(tris), {}, []
+
+        def corner(c, x, y, o):
+            if c in at:
+                ops.append(2)
+                refs.append(len(order) - at[c])
+                return
+            ops.append(1)
+            r, p, q, w = rows[c], rows[x], rows[y], rows[o]
+            for d in range(3):
+                e = r[d] - (((p[d] + q[d]) * 3 - w[d] * 2 >> 2) if order else 0)
+                pos[d].append((e << 1) ^ (e >> 31))
+            for d in (3, 4):
+                nor[d - 3].append((r[d] - ((p[d] + q[d] >> 1) if order else 0)) & 255)
+            ao.append((r[5] - ((p[5] + q[5] >> 1) if order else 0)) & 31)
+            meta.append(r[6] ^ (p[6] if order else 0))
+            at[c] = len(order)
+            order.append(c)
+        for i, t in enumerate(tris):
+            if done[i]:
+                continue
+            done[i] = True
+            for c in t:
+                last = order[-1] if order else c
+                corner(c, last, last, last)
+            x, y, z = t
+            edges = [(z, x, y), (y, z, x), (x, y, z)]
+            while edges:
+                x, y, o = edges.pop()
+                j = next((j for j in across.get((y, x), ()) if not done[j]), None)
+                if j is None:
+                    ops.append(0)
+                    continue
+                done[j] = True
+                c = next(k for k in tris[j] if k != x and k != y)
+                corner(c, x, y, o)
+                edges += [(c, y, x), (x, c, y)]
         v = m['v']
-        s = float(np.abs(v).max()) * 1.0001
-        q = np.round(v / s * 32767).astype(np.int16)
-        dq = np.diff(q.astype(np.int32), axis=0, prepend=0).astype(np.int16)
-        nn = oct_encode(m['n'])
-        dn = np.diff(nn.astype(np.int16), axis=0, prepend=0).astype(np.int8)
-        idx = m['t'].ravel()
-        di = np.diff(idx, prepend=0).astype(np.int16)
-        meta = (m['role'] | (m['group'] << 4)).astype(np.uint8)
-        rec = dict(name=name, nv=len(v), ni=len(idx), scale=round(s, 5),
-                   lo=[round(float(x), 3) for x in v.min(0)], hi=[round(float(x), 3) for x in v.max(0)],
-                   p=push(dq.T.copy()), n=push(dn.T.copy()), a=push(np.round(m['ao'] * 255).astype(np.uint8)),
-                   m=push(meta), i=push(di))
+        rec = dict(name=name, nv=len(order), ni=len(tris) * 3, scale=round(s * 32767 / 32752, 5),
+                   lo=[round(float(x), 3) for x in v.min(0)], hi=[round(float(x), 3) for x in v.max(0)])
         if m['groups']:
             rec['g'] = {str(k): g for k, g in m['groups'].items()}
         rec['wide'] = m['wide']
-        head.append(rec)
-    return head, b''.join(blob)
+        heads.append(rec)
+    u8 = lambda a: np.array(a, np.uint8).tobytes()                                                           # noqa: E731
+    two = lambda a: u8(np.array(a) & 255) + u8(np.array(a) >> 8)                                             # noqa: E731
+    size = np.array([len(ops), len(refs), len(ao)], np.uint32).tobytes()
+    return heads, size + u8(ops) + two(refs) + b''.join(two(p) for p in pos) + u8(nor[0]) + u8(nor[1]) + u8(ao) + u8(meta)
+
+
+FIRST = ['photographer', 'moon', 'ufo', 'door', 'chair', 'ghost']                 # with the letters, enough for the title; the rest follows
 
 
 def source_key(fn):
@@ -313,17 +345,20 @@ def main():
                 pickle.dump((key, m), fh)
             print(f"{name:12s} {len(m['v']):5d} verts {len(m['t']):5d} tris  {time.time() - t0:.1f}s", flush=True)
         meshes[name] = m
-    head, blob = pack(meshes)
     import base64
     import gzip
-    text = json.dumps(head, separators=(',', ':'))
-    gz = gzip.compress(blob, 9)
-    with open(os.path.join(OUT, 'things.js'), 'w') as fh:
-        fh.write('// Baked by tools/sculpt/bake.py. Every shape is sculpted in code (tools/sculpt/things.py).\n')
-        fh.write('export const HEAD = ' + text + ';\n')
-        fh.write('export const DATA = "' + base64.b64encode(gz).decode() + '";\n')
-    print(f"{len(head)} things, {sum(h['nv'] for h in head)} verts, {sum(h['ni'] for h in head) // 3} tris, "
-          f"raw {len(blob) / 1e6:.2f} MB, gz {len(gz) / 1e6:.2f} MB")
+    note = '// Baked by tools/sculpt/bake.py. Every shape is sculpted in code (tools/sculpt/things.py).\n'
+    first = {k: m for k, m in meshes.items() if k in FIRST or k[:2] in ('zh', 'en')}
+    texts = []
+    for part in (first, {k: m for k, m in meshes.items() if k not in first}):
+        heads, blob = pack(part)
+        gz = gzip.compress(blob, 9, mtime=0)
+        texts.append((json.dumps(heads, separators=(',', ':')), 'export const DATA = "' + base64.b64encode(gz).decode() + '";\n'))
+        print(f"{len(heads)} things, {sum(h['nv'] for h in heads)} verts, {sum(h['ni'] for h in heads) // 3} tris, raw {len(blob) / 1e3:.0f} KB, gz {len(gz) / 1e3:.0f} KB")
+    with open(os.path.join(OUT, 'things.js'), 'w') as fh:                       # what the title needs, and the measurements of everything
+        fh.write(note + 'export const HEAD = ' + texts[0][0] + ';\nexport const MORE = ' + texts[1][0] + ';\n' + texts[0][1])
+    with open(os.path.join(OUT, 'more.js'), 'w') as fh:
+        fh.write(note + texts[1][1])
 
 
 if __name__ == '__main__':

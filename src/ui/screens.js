@@ -134,7 +134,8 @@ export class Screens {
     close = this.sheet(el('div.panel', el('header', el('div', el('h2', { text: action === 'forget' ? u.forget : action === 'print' ? u.print : `${u.deck} ${list.length}` }), action && el('p', { text: action === 'forget' ? u.forgetHint : u.printHint })), el('button.x', { html: UI_ICON.close, 'aria-label': u.close, onclick: () => close() })), el('div.scroll', el('div.grid', list.map(item)))));
   }
 
-  guide() {
+  async guide() {
+    await this.g.whole();
     const g = this.g, t = T(), u = t.ui;
     let close = () => {};
     const kinds = Object.keys(KINDS).map((k) => { const seen = save.seenKinds[k]; return el(`div.item${seen ? '' : '.un'}`, el('img', { src: g.icon(k, k === 'eye' || k === 'shadow' ? 'black' : k === 'photographer' ? 'yellow' : 'blue'), alt: '', loading: 'lazy' }), el('b', { text: seen ? kindName(k) : u.unseen }), seen && el('small', { text: kindRule(k) })); });
@@ -207,7 +208,8 @@ export class Screens {
   }
 
   /* the daily lake ------------------------------------------------------------------- */
-  daily() {
+  async daily() {
+    await this.g.whole();
     const g = this.g, t = T(), u = t.ui, n = today(), had = save.daily[n], cfg = g.dailyConfig(n);
     let close = () => {};
     const w = t.weather[cfg.weather];

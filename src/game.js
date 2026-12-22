@@ -51,7 +51,7 @@ export class Game {
     this.look.onLock = (on) => { if (!on) setTimeout(() => { if (!document.hidden && !this.look.locked && this.state === 'day' && !this.look.noLock && this.look.wantLock) this.pause(); }, 80); };
     this.hud.shutter.addEventListener('pointerdown', (e) => { e.preventDefault(); this.press(); });
     addEventListener('resize', () => { this.dirty = true; });
-    addEventListener('hashchange', () => { if (decode(location.hash)) this.openPhoto(); });
+    addEventListener('hashchange', async () => { await this.whole(); if (decode(location.hash)) this.openPhoto(); });
     document.addEventListener('visibilitychange', () => (document.hidden ? this.leave() : this.comeBack()));
     const wake = (e) => { this.sound.unlock(); if (e.type !== 'pointerdown' && save.set.gyro && !this.look.gyro && !this.gyroAsked) { this.gyroAsked = true; this.setGyro(true); } };
     for (const e of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(e, wake, true);     // a finger only counts as a press once it is lifted
@@ -61,12 +61,17 @@ export class Game {
 
   async boot(onReady) {
     this.applySettings();
+    const link = decode(location.hash), face = document.fonts?.load('900 20px Round', T().ui.start);
     await this.R.load();
+    await Promise.race([face, new Promise((r) => setTimeout(r, 300))]).catch(() => {});       // the right letters from the start, if they are quick
+    this.rest = this.R.more();
+    this.rest.catch(() => { this.onWait?.(true); window.lost?.(); });
+    if (link) await this.rest;
     this.sound.prepare();
     onReady?.();
     this.last = performance.now();
     requestAnimationFrame((t) => this.frame(t));
-    if (decode(location.hash)) this.openPhoto(); else this.toTitle();
+    if (link) this.openPhoto(); else this.toTitle();
   }
 
   applySettings() {
@@ -89,7 +94,7 @@ export class Game {
   leave() {
     this.leftAt = performance.now();
     if (this.state === 'day' && !this.tut) this.hold();
-    const names = T().ui.absentTabs, icon = $('link[rel=icon]'), kinds = Object.keys(KINDS).filter((k) => KINDS[k].tier >= 0);
+    const names = T().ui.absentTabs, icon = $('link[rel=icon]'), kinds = Object.keys(KINDS).filter((k) => KINDS[k].tier >= 0 && k in this.R.meshes);
     let i = 0;
     this.tabIcon ||= icon?.href;
     clearInterval(this.tabTimer);
@@ -155,7 +160,14 @@ export class Game {
 
   /* moving between scenes --------------------------------------------------------- */
   go() { this.speed = 1; this.hud.clearSum(); this.hud.say(''); this.hud.label(''); for (const n of this.hud.over.querySelectorAll('.pay,.fly,.pop')) n.remove(); return ++this.token; }
-  async shut(ms = 260) { this.lidsTo = 1; this.lidSpeed = 1000 / ms; await this.sleep(ms + 30); }
+  async shut(ms = 260) { this.lidsTo = 1; this.lidSpeed = 1000 / ms; await this.sleep(ms + 30); await this.whole(); }
+  /** on a slow connection the eyes stay shut until everything has arrived */
+  async whole() {
+    if (this.R.whole) return;
+    const slow = setTimeout(() => this.onWait?.(true), 250);
+    try { await this.rest; } catch { clearTimeout(slow); await new Promise(() => {}); }       // nothing more to come: the screen says so
+    clearTimeout(slow); this.onWait?.(false);
+  }
   open(ms = 520) { this.lidsTo = 0; this.lidSpeed = 1000 / ms; }
   sleep(ms) { return new Promise((done) => { const t0 = this.clock || 0; const go = () => (((this.clock || 0) - t0) * 1000 >= ms / this.speed ? done() : requestAnimationFrame(go)); go(); }); }
 
@@ -167,7 +179,7 @@ export class Game {
     this.lake = null; this.week = null; this.tut = null; this.view = null;
     this.stage.clear();
     this.skyName = THEME_NAMES[new Date().getDay() === 0 ? 5 : new Date().getDay() - 1]; this.skyBase = 0.79; this.fx = {}; this.azimuth = -0.30;
-    this.titleLake = new TitleLake(); this.titleIdle = 9;
+    this.titleLake = new TitleLake((k) => k in this.R.meshes); this.titleIdle = 9;
     this.sound.setMood(this.skyName); this.sound.bed('rain', 0); this.sound.bed('gale', 0);
     this.body(false);
     this.look.on = true; this.look.pitch = 0;

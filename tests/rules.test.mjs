@@ -225,3 +225,26 @@ test('every kind, lens and weather has words in both languages', async () => {
   }
   assert.deepEqual(Object.keys(words().ui).sort(), (lang.id = 'zh', Object.keys(words().ui).sort()));
 });
+test('everything that can stand in the lake has a model, and the models unpack whole', async () => {
+  const { unpack, MESH_INFO } = await import('../src/gfx/meshes.js'), first = await import('../assets/things.js'), rest = await import('../assets/more.js'), { gunzipSync } = await import('node:zlib');
+  for (const k in KINDS) assert.ok(MESH_INFO[k], k);
+  for (const [data, heads] of [[first.DATA, first.HEAD], [rest.DATA, first.MORE]]) {
+    const b = gunzipSync(Buffer.from(data, 'base64')), buf = b.buffer.slice(b.byteOffset, b.byteOffset + b.length);
+    for (const { h, vb, idx } of unpack(buf, heads)) {
+      const v = new Int16Array(vb), used = new Set(idx);
+      assert.equal(used.size, h.nv, `${h.name}: every corner belongs to a triangle`); assert.ok(Math.max(...used) < h.nv, h.name);
+      for (let d = 0; d < 3; d++) {
+        let lo = 9, hi = -9;
+        for (let i = 0; i < h.nv; i++) { const x = v[i * 6 + d] / 32767 * h.scale; lo = Math.min(lo, x); hi = Math.max(hi, x); }
+        assert.ok(Math.abs(lo - h.lo[d]) < 0.003 && Math.abs(hi - h.hi[d]) < 0.003, `${h.name} is as big as it was sculpted`);
+      }
+    }
+    assert.throws(() => [...unpack(buf, heads.slice(1))], /version/);
+  }
+});
+test('the page asks for all its files at once', async () => {
+  const fs = await import('node:fs'), at = new URL('../', import.meta.url), page = fs.readFileSync(new URL('index.html', at), 'utf8');
+  const listed = [...page.matchAll(/rel="modulepreload" href="([^"]+)"/g)].map((m) => m[1]).sort(), files = fs.readdirSync(new URL('src', at), { recursive: true }).map((f) => 'src/' + String(f).replaceAll('\\', '/')).filter((f) => f.endsWith('.js'));
+  assert.deepEqual(listed, [...files, 'assets/things.js'].sort());
+  for (const [, f] of page.matchAll(/(?:href|src)="((?!data:|https?:)[^"]+)"/g)) assert.ok(fs.existsSync(new URL(f, at)), f);
+});

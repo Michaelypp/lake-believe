@@ -1,6 +1,6 @@
 // Draws the lake: sky, mirrored world, water, things, links, particles, then the lens.
 import { createGL, Program, Target, texture } from './gl.js';
-import { loadMeshes, pose } from './meshes.js';
+import { loadFirst, loadMore, pose } from './meshes.js';
 import * as S from './shaders.js';
 import { perspective, viewMatrix, multiply, boneMatrix, wrap, TAU, clamp } from './math.js';
 
@@ -68,31 +68,31 @@ export class Renderer {
     return { vao, vbo };
   }
 
-  async load(base = '') {
-    this.meshes = await loadMeshes(this.gl);
+  /** a picture of clouds that wraps once around the sky */
+  async cloud(url, i) {
     const gl = this.gl;
-    const cloud = async (url, i) => {
-      let im;
-      try {                                   // through fetch, so a sandboxed page may still hand it to WebGL
-        im = await createImageBitmap(await (await fetch(url)).blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
-      } catch {
-        im = await new Promise((r) => { const n = new Image(); n.crossOrigin = 'anonymous'; n.onload = () => r(n); n.onerror = () => r(null); n.src = url; });
-      }
-      if (!im) return;
-      const max = gl.getParameter(gl.MAX_TEXTURE_SIZE);
-      if (im.width > max) { const c = document.createElement('canvas'); c.width = max; c.height = im.height; c.getContext('2d').drawImage(im, 0, 0, max, im.height); im = c; }
-      const t = gl.createTexture();
-      gl.bindTexture(gl.TEXTURE_2D, t);
-      gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
-      try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB8, gl.RGB, gl.UNSIGNED_BYTE, im); } catch { gl.deleteTexture(t); return; }
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-      this.clouds[i] = t;
-    };
-    await cloud(base + 'assets/clouds-a.webp', 0);
-    cloud(base + 'assets/clouds-b.webp', 1);
+    let im;
+    try {                                   // through fetch, so a sandboxed page may still hand it to WebGL
+      im = await createImageBitmap(await (await fetch(url)).blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
+    } catch {
+      im = await new Promise((r) => { const n = new Image(); n.crossOrigin = 'anonymous'; n.onload = () => r(n); n.onerror = () => r(null); n.src = url; });
+    }
+    if (!im) return;
+    const max = gl.getParameter(gl.MAX_TEXTURE_SIZE);
+    if (im.width > max) { const c = document.createElement('canvas'); c.width = max; c.height = im.height; c.getContext('2d').drawImage(im, 0, 0, max, im.height); im = c; }
+    const t = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
+    try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB8, gl.RGB, gl.UNSIGNED_BYTE, im); } catch { gl.deleteTexture(t); return; }
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    this.clouds[i] = t;
   }
+
+  /** what the title needs; the rest arrives while it is already up */
+  async load() { [this.meshes] = await Promise.all([loadFirst(this.gl), this.cloud('assets/clouds-a.webp', 0)]); }
+  async more() { await Promise.all([loadMore(this.gl, this.meshes), this.cloud('assets/clouds-b.webp', 1)]); this.whole = true; }
 
   resize(w, h) {
     w = Math.max(2, Math.round(w)); h = Math.max(2, Math.round(h));

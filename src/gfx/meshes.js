@@ -1,5 +1,5 @@
-// Unpacks assets/things.js (delta-coded, gzipped) into GPU buffers and animates the moving parts.
-import { HEAD, DATA } from '../../assets/things.js';
+// Unpacks the sculpted models into GPU buffers and animates their moving parts.
+import { HEAD, MORE, DATA } from '../../assets/things.js';
 import { DEG, TAU, boneMatrix } from './math.js';
 
 async function gunzip(b64) {
@@ -9,28 +9,54 @@ async function gunzip(b64) {
   return new Response(stream).arrayBuffer();
 }
 
-export const MESH_INFO = Object.fromEntries(HEAD.map((h) => [h.name, h]));
+export const MESH_INFO = Object.fromEntries([...HEAD, ...MORE].map((h) => [h.name, h]));
 
-export async function loadMeshes(gl) {
-  const buf = await gunzip(DATA);
-  const out = {};
-  for (const h of HEAD) {
-    const n = h.nv;
-    const p = new Int16Array(buf, h.p, n * 3), nr = new Int8Array(buf, h.n, n * 2);
-    const ao = new Uint8Array(buf, h.a, n), meta = new Uint8Array(buf, h.m, n), di = new Int16Array(buf, h.i, h.ni);
-    const vb = new ArrayBuffer(n * 12), i16 = new Int16Array(vb), i8 = new Int8Array(vb), u8 = new Uint8Array(vb);
-    let x = 0, y = 0, z = 0, a = 0, b = 0;
-    for (let i = 0; i < n; i++) {
-      x += p[i]; y += p[n + i]; z += p[2 * n + i];
-      a = (a + nr[i]) << 24 >> 24; b = (b + nr[n + i]) << 24 >> 24;
-      i16[i * 6] = x; i16[i * 6 + 1] = y; i16[i * 6 + 2] = z;
-      x = i16[i * 6]; y = i16[i * 6 + 1]; z = i16[i * 6 + 2];
-      u8[i * 12 + 6] = meta[i] & 15; u8[i * 12 + 7] = meta[i] >> 4;
-      i8[i * 12 + 8] = a; i8[i * 12 + 9] = b; u8[i * 12 + 10] = ao[i];
+/** Reads a pack from bake.py mesh by mesh. Each one is a walk over a surface: every triangle hangs on an edge of a
+    triangle before it, and a new corner is told as the difference from where it would be expected. */
+export function* unpack(buf, heads) {
+  const [steps, olds, corners] = new Uint32Array(buf, 0, 3);
+  if (corners !== heads.reduce((n, h) => n + h.nv, 0)) throw new Error('these models belong to another version');
+  let at = 12, i = 0, j = 0, k = 0;
+  const take = (n) => new Uint8Array(buf, (at += n) - n, n);
+  const ops = take(steps), refLo = take(olds), refHi = take(olds), px = take(corners), pX = take(corners), py = take(corners), pY = take(corners), pz = take(corners), pZ = take(corners);
+  const n0 = take(corners), n1 = take(corners), ao = take(corners), meta = take(corners);
+  for (const h of heads) {
+    const vb = new ArrayBuffer(h.nv * 12), v = new Int16Array(vb), i8 = new Int8Array(vb), u8 = new Uint8Array(vb), idx = new Uint16Array(h.ni), edges = [];
+    let n = 0, t = 0;
+    /** the corner that makes a triangle with the edge a-b, seen from the corner o across it */
+    const corner = (op, a, b, o) => {
+      if (op === 2) { const c = n - (refLo[j] | refHi[j] << 8); j++; return c; }
+      const w = n * 6, A = a * 6, B = b * 6, O = o * 6, m = n * 12;
+      const go = (d, z) => { v[w + d] = ((n ? ((v[A + d] + v[B + d]) * 3 - v[O + d] * 2) >> 6 : 0) + ((z >> 1) ^ -(z & 1))) << 4; };
+      go(0, px[k] | pX[k] << 8); go(1, py[k] | pY[k] << 8); go(2, pz[k] | pZ[k] << 8);
+      i8[m + 8] = (n ? (i8[a * 12 + 8] + i8[b * 12 + 8]) >> 1 : 0) + n0[k];
+      i8[m + 9] = (n ? (i8[a * 12 + 9] + i8[b * 12 + 9]) >> 1 : 0) + n1[k];
+      const s = ((n ? ((u8[a * 12 + 10] >> 3) + (u8[b * 12 + 10] >> 3)) >> 1 : 0) + ao[k]) & 31, r = (n ? u8[a * 12 + 6] | u8[a * 12 + 7] << 4 : 0) ^ meta[k];
+      u8[m + 10] = s << 3 | s >> 2; u8[m + 6] = r & 15; u8[m + 7] = r >> 4;
+      k++;
+      return n++;
+    };
+    const tri = (a, b, c) => { idx[t++] = a; idx[t++] = b; idx[t++] = c; };
+    while (t < h.ni || edges.length) {
+      if (!edges.length) {                                     // a new piece starts next to the last corner
+        const x = corner(ops[i++], n - 1, n - 1, n - 1), y = corner(ops[i++], n - 1, n - 1, n - 1), z = corner(ops[i++], n - 1, n - 1, n - 1);
+        tri(x, y, z);
+        edges.push(z, x, y, y, z, x, x, y, z);
+      }
+      const o = edges.pop(), b = edges.pop(), a = edges.pop(), op = ops[i++];
+      if (!op) continue;
+      const c = corner(op, a, b, o);
+      tri(b, a, c);
+      edges.push(c, b, a, a, c, b);
     }
-    const idx = new Uint16Array(h.ni);
-    let k = 0;
-    for (let i = 0; i < h.ni; i++) idx[i] = k += di[i];
+    yield { h, vb, idx };
+  }
+}
+
+/** builds the models of one pack; between them the page gets time to draw */
+async function build(gl, out, data, heads) {
+  let t = performance.now();
+  for (const { h, vb, idx } of unpack(await gunzip(data), heads)) {
     const vao = gl.createVertexArray();
     gl.bindVertexArray(vao);
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
@@ -43,8 +69,19 @@ export async function loadMeshes(gl) {
     gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx, gl.STATIC_DRAW);
     gl.bindVertexArray(null);
     out[h.name] = { name: h.name, vao, count: h.ni, scale: h.scale, lo: h.lo, hi: h.hi, groups: h.g || null };
+    if (performance.now() - t > 5) { await new Promise((r) => setTimeout(r)); t = performance.now(); }
   }
   return out;
+}
+
+/** the letters, the photographer and a few toys: enough for the title */
+export const loadFirst = (gl) => build(gl, {}, DATA, HEAD);
+/** everything else, while the title is already up; a weak connection gets a few more tries */
+export async function loadMore(gl, meshes) {
+  for (let n = 0; ; n++) {
+    try { return await build(gl, meshes, (await import(`../../assets/more.js${n ? '?' + n : ''}`)).DATA, MORE); } catch (e) { if (n > 5) throw e; }
+    await new Promise((r) => setTimeout(r, 700 * 2 ** n));
+  }
 }
 
 const IDENT = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0];

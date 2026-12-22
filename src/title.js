@@ -15,7 +15,10 @@ NAME.en.tall = NAME.en.wide;
 let uid = 1e6;
 
 export class TitleLake {
-  constructor() { this.yaw = 0; this.fov = 1.2; this.drift = 0; this.build(1.7); }
+  /** ready: which models have arrived yet */
+  constructor(ready = () => true) { this.ready = ready; this.yaw = 0; this.fov = 1.2; this.drift = 0; this.build(1.7); }
+
+  toy() { const all = TOYS.filter(this.ready); return all[Math.floor(Math.random() * all.length)]; }
 
   /** hfov: how wide the window sees; the letters and the photographer share that width. tallest: room above the words, in metres */
   build(aspect, hfov = 1.3, tallest = 99) {
@@ -45,7 +48,7 @@ export class TitleLake {
     this.person.back = this.person.at.turn;
     // and the rest of the world, all the way round
     const free = p > 0.5 ? 0.42 : 0.72;
-    for (let i = 0; i < 26; i++) { const a = wrap(i * this.gap); if (Math.abs(a) < free) continue; put({ kind: TOYS[Math.floor(Math.random() * TOYS.length)], color: COLORS[Math.floor(Math.random() * 4)], at: { a, y: 0, d: i % 2 ? 11 : 7.4, s: i % 2 ? 1.3 : 1 }, toy: true }); }
+    for (let i = 0; i < 26; i++) { const a = wrap(i * this.gap); if (Math.abs(a) < free) continue; put({ kind: this.toy(), color: COLORS[Math.floor(Math.random() * 4)], at: { a, y: 0, d: i % 2 ? 11 : 7.4, s: i % 2 ? 1.3 : 1 }, toy: true }); }
   }
 
   angle(a) { return wrap(a - this.yaw); }
@@ -54,9 +57,9 @@ export class TitleLake {
   change(t) {
     if (t.letter) {                                           // letters swap colours, or turn into something else for a while
       t.away = (t.away || 0) + 1;
-      t.kind = t.away % 2 === 1 && Math.random() < 0.6 ? TOYS[Math.floor(Math.random() * TOYS.length)] : t.letter.name;
+      t.kind = t.away % 2 === 1 && Math.random() < 0.6 ? this.toy() : t.letter.name;
       t.color = COLORS[(COLORS.indexOf(t.color) + 1 + Math.floor(Math.random() * 3)) % 4];
-    } else { t.kind = TOYS[Math.floor(Math.random() * TOYS.length)]; t.color = COLORS[Math.floor(Math.random() * 4)]; }
+    } else { t.kind = this.toy(); t.color = COLORS[Math.floor(Math.random() * 4)]; }
     t.uid = uid++;
   }
   /** the player was in another tab */

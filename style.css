@@ -285,7 +285,6 @@ button.item:hover { background: #d8e6ea; }
 .viewer > * { pointer-events: auto; }
 .viewer .box { background: rgba(23, 19, 31, .82); border-radius: 26px; padding: 20px 30px 24px; display: grid; gap: 10px; justify-items: center; }
 .viewer h2 { font-size: 27px; font-weight: 900; line-height: 1.2; }
-.boot { background: var(--ink); display: grid; place-items: center; font-weight: 800; font-size: 19px; color: #d6d0e0; transition: opacity .7s; text-align: center; padding: 40px; }
 
 /* smaller laptops */
 @media (max-width: 1080px) and (min-width: 700px) {

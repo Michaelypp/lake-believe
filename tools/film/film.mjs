@@ -27,7 +27,7 @@ async function open() {
   await p.evaluateOnNewDocument((l) => localStorage.setItem('lake-believe.v1', JSON.stringify({ tutored: true, lookTold: true, best: 0, seenKinds: new Proxy({}, {}), set: { music: true, sfx: true, sens: 1, lang: l, calm: false, gyro: false } })), lang);
   p.on('pageerror', (e) => console.error('page error:', e.message));
   await p.goto(url, { waitUntil: 'load' });
-  await p.waitForFunction('window.game && game.state === "title" && game.sound.raw', { timeout: 120000 });
+  await p.waitForFunction('window.game && game.state === "title" && game.R.whole && game.sound.raw', { timeout: 120000 });
   await p.evaluate(async () => { await document.fonts.load('900 60px Round', '看着它'); await document.fonts.load('500 30px Hand', '猫'); const m = await import('/tools/film/scenes.js'); window.film = m; for (const k in game.R.meshes) window.game.hud && (await import('/src/save.js')).save && ((await import('/src/save.js')).save.seenKinds[k] = 1); window.D = new m.Director(game); });
   if (arg('plain', false)) await p.evaluate(() => { D.plain = true; });
   return { b, p };
