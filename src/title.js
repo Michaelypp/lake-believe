@@ -34,7 +34,7 @@ export class TitleLake {
     for (const r of [...rows].reverse()) {
       const s = size[rows.indexOf(r)] * squeeze;
       let x = -sum(r) * s / 2 + (p > 0.5 ? 0 : (left + right) / 2);
-      for (const [name, color] of r) { const w = wide([name]) * s, cx = x + w / 2; x += w + air * s; const a = Math.atan2(cx, D); this.letters.push({ a, y, d: Math.hypot(cx, D), s, name, color, i: n++, turn: a }); }
+      for (const [name, color] of r) { const w = wide([name]) * s, cx = x + w / 2; x += w + air * s; const a = Math.atan2(cx, D); this.letters.push({ a, y, d: Math.hypot(cx, D), s, toy: s * high / 2.2, name, color, i: n++, turn: a }); }
       y += high * s * 1.06;
     }
     this.foot = D; this.tall = p > 0.5;                     // how far away the letters stand

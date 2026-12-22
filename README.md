@@ -24,8 +24,8 @@ Seven days. Mouse or arrow keys to look, click or Space to shoot. On a phone, dr
 ## What’s in it
 
 - 38 things that behave differently when watched: a cat that follows your eyes, a ghost you mustn’t look straight at, an egg that only hatches while you watch, a goldfish that forgets who it is.
-- 29 lenses and bits of gear, 3 cameras, 9 kinds of bad weather, and letters from people who want one particular picture.
-- **Today’s lake**: the same lake for everyone, once a day, with a result you can paste as coloured squares.
+- 29 lenses and bits of gear, 5 cameras, 10 kinds of strange weather, and letters from people who want one particular picture.
+- **Today’s lake**: the same lake for everyone, once a day, with a result you can paste as coloured squares. Holidays get lakes of their own.
 - **Send a photo**: a link rebuilds your photograph as a place your friend can stand in.
 - **Make a video**: the week becomes a short upright film in which every photo plays the notes of what is in it.
 - The rule doesn’t stop at the edge of the window. Try looking at another tab.
@@ -41,13 +41,14 @@ No engine, no libraries, no downloaded art or sound. The whole thing is about 5,
 | Clouds | A small volumetric ray marcher in C, baked to two panoramas ([`tools/clouds`](tools/clouds)) |
 | Sound | Every sound is synthesised in the browser. Each kind of thing is a step of the scale and each colour an octave, so turning your head plays the lake like a music box ([`src/audio`](src/audio)) |
 | Rules | Pure functions with no drawing in them, shared by the game, the tests and the bots ([`src/core`](src/core)) |
+| Trailer | The game films itself from a storyboard, one frame at a time, and writes its own sound ([`tools/film`](tools/film)) |
 | Balance | Three simulated players of different skill play hundreds of weeks ([`tools/sim`](tools/sim)) |
 
-Win rates over 200 simulated weeks: beginner 18 %, average 41 %, expert 61 %. The reasoning behind the design is in [docs/DESIGN.md](docs/DESIGN.md).
+Win rates over 200 simulated weeks: beginner 18 %, average 44 %, expert 60 %. The reasoning behind the design is in [docs/DESIGN.md](docs/DESIGN.md).
 
 ```sh
 npm start         # serves the folder on localhost:8123
-npm test          # 32 rule tests
+npm test          # 35 rule tests
 npm run balance   # bots play 200 weeks each
 ```
 

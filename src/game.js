@@ -576,7 +576,7 @@ export class Game {
   /** title letters and shared photographs stand where they are told to */
   poseFree(t, L) {
     const v = this.stage.view(t), at = t.at, own = t.kind === 'photographer' || t.letter?.name === t.kind;
-    this.stage.near = { d: at.d, s: at.s }; this.stage.far = this.stage.near;
+    this.stage.near = { d: at.d, s: own ? at.s : at.toy ?? at.s }; this.stage.far = this.stage.near;      // a toy in a letter's place is as tall as the letter
     const keepK = this.stage.gapK, slot = t.slot;
     this.stage.gapK = own || t.letter || t.toy ? 1 : keepK; t.slot = 0; v.jx = 0; v.jd = 0;
     if (own) v.turn = t.at.turn || 0;

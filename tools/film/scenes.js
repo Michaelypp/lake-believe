@@ -51,6 +51,7 @@ export class Director {
     n.className = 'film-text'; n.textContent = s;
     n.style.setProperty('--s', px + 'px'); n.style.setProperty('--w', px * 0.2 + 'px');
     n.style.top = y * 100 + '%'; if (color) n.style.color = color;
+    for (const o of this.layer.querySelectorAll('.film-text')) if (o.style.top === n.style.top) o.remove();      // one line at a time in one place
     this.layer.append(n);
     return () => { n.classList.add('out'); setTimeout(() => n.remove(), 240); };
   }

@@ -57,11 +57,13 @@ The daily target rises faster than a starting lake can follow, so days three to 
 | Thinks for | 0.62 s | 0.42 s | 0.27 s |
 | Reaches Friday | 63 % | 86 % | 97 % |
 | Reaches Sunday | 27 % | 56 % | 75 % |
-| Finishes the week | 18 % | 41 % | 61 % |
+| Finishes the week | 18 % | 44 % | 60 % |
 
 Every lens is measured the same way: the same day played with it and without it, 250 times each. One lens that could never pay off was removed and several were changed. Bad weather lowers the target by the amount the bots lose to it, rounded in the player’s favour.
 
 These are bots. They say that the numbers hold together, not that the game is fun. That needs people.
+
+On Sunday there are two possible endings. One is an eclipse. On the other the rule itself gives way: things change even while you look at them, except for the ones that never forget. An elephant or a fridge bought on Monday can decide it.
 
 ## Sound
 
