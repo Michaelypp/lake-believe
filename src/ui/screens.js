@@ -236,7 +236,7 @@ export class Screens {
   keepsake(p) {
     const u = T().ui;
     let close = () => {};
-    close = this.sheet(el('div', { style: { display: 'grid', gap: '16px', justifyItems: 'center', width: 'min(760px, 100%)' } }, el('div.print', { style: { maxWidth: '100%' } }, el('img', { src: p.url, alt: p.caption, style: { pointerEvents: 'auto', maxHeight: '64vh', width: 'auto', maxWidth: '100%', margin: '0 auto' } }), el('div.cap.hand', el('span', { text: p.caption }))),
+    close = this.sheet(el('div', { style: { display: 'grid', gap: '16px', justifyItems: 'center', width: 'min(760px, 100%)' } }, el('div.print', { style: { maxWidth: '100%' } }, el('img', { src: p.url, alt: p.caption, style: { pointerEvents: 'auto', maxHeight: 'calc(64vh / var(--u))', width: 'auto', maxWidth: '100%', margin: '0 auto' } }), el('div.cap.hand', el('span', { text: p.caption }))),
       el('div', { style: { display: 'flex', gap: '10px', flexWrap: 'wrap', justifyContent: 'center' } }, el('button.btn.light', { onclick: async () => { const im = new Image(); im.src = p.url; await im.decode(); const c = document.createElement('canvas'); c.width = p.w; c.height = p.h; c.getContext('2d').drawImage(im, 0, 0); const r = await saveCanvas(c, 'lake.jpg'); this.hud.toast(r === 'no' ? u.cantSave : u.saved); } }, u.savePhoto), el('button.btn.light', { onclick: () => this.shareLink(p) }, u.copyLink), el('button.btn', { onclick: () => close() }, u.back))));
   }
 

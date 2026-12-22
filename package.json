@@ -2,7 +2,7 @@
   "name": "while-you-werent-looking",
   "version": "0.1.0",
   "description": "Everything you look away from turns into something else. A photography roguelike in the browser.",
-  "author": "Michael Pu Yang <michaelypyp@gmail.com>",
+  "author": "Michael Pu Yang",
   "license": "MIT",
   "private": true,
   "type": "module",

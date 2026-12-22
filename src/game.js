@@ -117,6 +117,7 @@ export class Game {
 
   /* layout ---------------------------------------------------------------------- */
   layout() {
+    this.hud.scale();
     const r = this.hud.finder.getBoundingClientRect();
     if (r.width < 2 || r.height < 2) return;
     const px = Math.min(devicePixelRatio || 1, this.look.touch ? 2.2 : 2), cap = this.look.touch ? 1.5e6 : 2.6e6, s = px * Math.min(1, Math.sqrt(cap / (r.width * r.height * px * px))) * this.R.quality;

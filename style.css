@@ -4,7 +4,7 @@
 
 :root {
   --ink: #17131f; --body: #211c2b; --paper: #f8f7f4; --red: #ee4b34; --yellow: #ffcb2b; --blue: #2b62ea; --mint: #35d39a; --chalk: #ddd6c8; --dim: #a79fb5;
-  --t: 54px; --b: 108px; --s: 14px; --r: 22px;
+  --t: 54px; --b: 108px; --s: 14px; --r: 22px; --u: 1;                /* --u: how much bigger than on a laptop, set by hud.js */
   --sat: env(safe-area-inset-top, 0px); --sab: env(safe-area-inset-bottom, 0px); --sal: env(safe-area-inset-left, 0px); --sar: env(safe-area-inset-right, 0px);
 }
 * { box-sizing: border-box; min-width: 0; -webkit-tap-highlight-color: transparent; }
@@ -19,7 +19,8 @@ h1, h2, h3, p { margin: 0; }
 
 /* the finder ------------------------------------------------------------ */
 #finder { position: absolute; inset: 0; overflow: hidden; background: var(--ink); touch-action: none; }
-.play #finder { inset: calc(var(--t) + var(--sat)) calc(var(--s) + var(--sar)) calc(var(--b) + var(--sab)) calc(var(--s) + var(--sal)); border-radius: var(--r); }
+.play #finder { inset: calc(var(--t) * var(--u) + var(--sat)) calc(var(--s) * var(--u) + var(--sar)) calc(var(--b) * var(--u) + var(--sab)) calc(var(--s) * var(--u) + var(--sal)); border-radius: calc(var(--r) * var(--u)); }
+#top, #bottom, #shutter, #over, .screen, .toast { zoom: var(--u); }
 #lake { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .play #lake { cursor: crosshair; }
 #over { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
@@ -247,7 +248,7 @@ button.item:hover { background: #d8e6ea; }
 .end .points small { font-size: 17px; color: var(--dim); font-weight: 700; }
 .end .row { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 22px; }
 .end .stat { margin-top: 14px; font-size: 17px; color: #cfc8da; line-height: 1.5; text-wrap: pretty; }
-.end img.album { width: 100%; max-height: calc(100vh - 80px); object-fit: contain; display: block; border-radius: 6px; -webkit-user-select: auto; user-select: auto; -webkit-touch-callout: default; pointer-events: auto; }
+.end img.album { width: 100%; max-height: calc(100vh / var(--u) - 80px); object-fit: contain; display: block; border-radius: 6px; -webkit-user-select: auto; user-select: auto; -webkit-touch-callout: default; pointer-events: auto; }
 .newrec { background: var(--red); color: #fff; border-radius: 14px; font-size: 16px; padding: 3px 12px; font-weight: 900; }
 .grid-emoji { font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; font-size: 22px; line-height: 1.25; letter-spacing: 2px; margin: 12px 0 2px; white-space: pre; }
 
@@ -262,7 +263,7 @@ button.item:hover { background: #d8e6ea; }
 
 .film { display: grid; justify-items: center; gap: 12px; position: relative; color: #fff; }
 .film .round { position: absolute; right: -66px; top: 0; }
-.reel canvas, .reel video { display: block; height: min(74vh, 150vw); aspect-ratio: 9 / 16; border-radius: 16px; background: var(--ink); box-shadow: 0 20px 60px rgba(10, 6, 18, .55); }
+.reel canvas, .reel video { display: block; height: min(74vh / var(--u), 150vw); aspect-ratio: 9 / 16; border-radius: 16px; background: var(--ink); box-shadow: 0 20px 60px rgba(10, 6, 18, .55); }
 .film .bar { width: 100%; height: 5px; border-radius: 3px; background: rgba(255, 255, 255, .22); overflow: hidden; } .film .bar i { display: block; height: 100%; width: 0; background: var(--yellow); }
 .film .row { display: flex; gap: 10px; min-height: 62px; align-items: center; justify-content: center; flex-wrap: wrap; font-weight: 800; }
 
