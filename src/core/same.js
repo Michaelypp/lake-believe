@@ -36,15 +36,16 @@ function place(world) {
 }
 
 /* codes ---------------------------------------------------------------------------------------- */
-const ABC = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ', N = 62;
+export const ABC = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
+const N = 62;
 const LIST = Object.keys(KINDS), LETTERS = ['zh0', 'zh1', 'zh2', 'enL', 'enA', 'enK', 'enE'];      // new kinds go at the end of their list; letters are counted from the other side
 const kindTo = (k) => { const i = LIST.indexOf(k), j = LETTERS.indexOf(k); return i >= 0 ? ABC[i] : j >= 0 ? ABC[N - 1 - j] : null; };
 const kindFrom = (c) => { const i = ABC.indexOf(c); return LIST[i] || LETTERS[N - 1 - i] || null; };
 const LAMPS = ['red', 'green', 'yellow'];
 /** a number between lo and hi in n letters */
-const put = (v, lo, hi, n = 2) => { let k = Math.round(clamp((v - lo) / (hi - lo)) * (N ** n - 1)), s = ''; for (let i = 0; i < n; i++) { s = ABC[k % N] + s; k = Math.floor(k / N); } return s; };
-const get = (s, lo, hi) => lo + (hi - lo) * [...s].reduce((k, c) => k * N + ABC.indexOf(c), 0) / (N ** s.length - 1);
-const turn = (a) => { a = (a + Math.PI) % (Math.PI * 2); return a < 0 ? a + Math.PI : a - Math.PI; };
+export const put = (v, lo, hi, n = 2) => { let k = Math.round(clamp((v - lo) / (hi - lo)) * (N ** n - 1)), s = ''; for (let i = 0; i < n; i++) { s = ABC[k % N] + s; k = Math.floor(k / N); } return s; };
+export const get = (s, lo, hi) => lo + (hi - lo) * [...s].reduce((k, c) => k * N + ABC.indexOf(c), 0) / (N ** s.length - 1);
+export const turn = (a) => { a = (a + Math.PI) % (Math.PI * 2); return a < 0 ? a + Math.PI : a - Math.PI; };
 
 export function encode(d) {
   const w = d.world.level === undefined ? 'w' + d.world.seed.toString(36) : 'l' + d.world.level.toString(36), c = d.cam;

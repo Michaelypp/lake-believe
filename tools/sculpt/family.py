@@ -347,6 +347,83 @@ def thermos():
     return Thing('thermos', [Part(body, MAIN, tris=900, res=120), Part(foot | neck, STEEL, tris=360, res=90), Part(lid, LINEN, tris=240, res=56), Part(grip, STEEL, tris=240, res=80), Part(top, STEEL, tris=260, res=90), Part(flower, LINEN, tris=700, res=110), Part(heart, YELLOW, tris=160, res=70), Part(leaf, LEAF, tris=240, res=80)], {}, wide=.6)
 
 
+def round_(P, n=8):
+    """a soft line through points, for turning on the lathe"""
+    P = np.asarray(P, float)
+    Q = np.vstack([2 * P[0] - P[1], P, 2 * P[-1] - P[-2]])
+    out = []
+    for i in range(1, len(Q) - 2):
+        for t in np.linspace(0, 1, n, endpoint=False):
+            a, b, c, d = Q[i - 1:i + 3]
+            out.append(.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t ** 2 + (3 * b - a - 3 * c + d) * t ** 3))
+    out.append(P[-1])
+    out = np.array(out)
+    out[:, 0] = np.maximum(out[:, 0], 0)
+    return out
+
+
+def apple():
+    """for the sayings: it hangs where somebody's face would be"""
+    y = .86
+    prof = round_([(0, -.58), (.16, -.63), (.36, -.70), (.58, -.52), (.76, -.16), (.83, .20), (.75, .52), (.50, .70), (.26, .67), (.10, .54), (0, .44)])
+    lobes = union(*[ell(.17, .13, .17, (.40 * np.sin(a), y - .66, .40 * np.cos(a))) for a in np.linspace(0, 2 * np.pi, 6)[:-1]])
+    body = lathe([(r, y + h) for r, h in prof], .05).u(lobes, .12)
+    stalk = tube(bez([(0, y + .44, 0), (.02, y + .74, 0), (.13, y + 1.02, .02)], 9), [.045, .036, .050])
+    blade = ell(.30, .035, .145, (.30, 0, 0)).cut(tube(bez([(0, .045, 0), (.30, .050, 0), (.60, .035, 0)], 8), .012), .01).rz(24).ry(-18).t(.05, y + .80, .02)
+    shine = skin(body, ell(.10, .20, .4, (-.42, y + .30, .62)), .010)
+    base = skin(body, sphere(.12, (0, y - .60, 0)), .012)
+    return Thing('apple', [Part(body, MAIN, tris=1300, res=120), Part(stalk, WOOD, tris=160, res=70), Part(blade, LEAF, tris=260, res=90), Part(shine, LIGHT, tris=140, res=70), Part(base, WOOD, tris=90, res=60)], {}, wide=.86)
+
+
+def leaf():
+    """a single one, as tall as you are"""
+    y0, y1 = .50, 2.16
+    side = lambda t: .66 * np.sin(np.pi * t ** .78) ** .86 * (1 - .16 * t)
+    ts = np.linspace(0, 1, 26)
+    mid = lambda t: .10 * np.sin(t * 2.4)
+    P = [(mid(t) + side(t), y0 + (y1 - y0) * t) for t in ts] + [(mid(t) - side(t), y0 + (y1 - y0) * t) for t in ts[::-1][1:-1]]
+    flat = extrude(P, .020, .015)
+    bend = lambda p: np.stack([p[:, 0], p[:, 1], p[:, 2] - F(.16) * ((p[:, 1] - F(1.25)) ** 2) * F(1.1) + F(.10) * np.abs(p[:, 0])], 1).astype(F)      # curled, with a fold down the middle
+    blade = SDF(lambda p: flat.f(bend(p)) * F(.86))
+    vein = lambda t, s: [(mid(t), y0 + (y1 - y0) * t, 0), (mid(t) + s * side(min(1, t + .10)) * .52, y0 + (y1 - y0) * (t + .10), 0), (mid(t) + s * side(min(1, t + .20)) * .84, y0 + (y1 - y0) * (t + .19), 0)]
+    lines = union(tube([(mid(t), y0 + (y1 - y0) * t, 0) for t in np.linspace(0, .97, 12)], [.040, .012]), *[tube(bez(vein(t, s), 6), [.020, .008]) for t in (.10, .25, .40, .55, .69) for s in (-1, 1)])
+    ribs = SDF(lambda p: lines.f(bend(p) * np.array([1, 1, .62], F)) * F(.8))
+    stalk = tube(bez([(.10, .0, .02), (.02, .24, .05), (0, y0 + .10, .062)], 8), [.060, .042, .034])
+    return Thing('leaf', [Part(blade, LEAF, tris=900, res=130), Part(ribs, LINEN, tris=900, res=170), Part(stalk, LEAF, tris=160, res=70)], {}, wide=.62)
+
+
+def well():
+    """old stones around a dark hole"""
+    rng = np.random.RandomState(4)
+    stones = []
+    for row in range(3):
+        n = 11
+        for i in range(n):
+            a = (i + row * .5) * 2 * np.pi / n + rng.uniform(-.03, .03)
+            stones.append(box(.235 + rng.uniform(-.02, .012), .115 + rng.uniform(-.010, .006), .13, .055).t(0, .125 + row * .245, .84 + rng.uniform(-.015, .02)).ry(np.degrees(a)))
+    ring = lathe([(.72, 0), (.90, 0), (.90, .70), (.72, .70)], .02)
+    rim = union(*[box(.262 + rng.uniform(-.015, .012), .058, .165, .045).t(0, .775, .835).ry(np.degrees((i + .25) * 2 * np.pi / 10)) for i in range(10)])
+    hole = cyl(.735, .02, .01, (0, .30, 0))
+    moss = skin(ring.u(union(*stones), .02), union(ell(.24, .10, .3, (.44, .10, .82)), ell(.16, .08, .3, (-.62, .16, .68)), ell(.20, .07, .3, (-.2, .52, .95))), .016)
+    return Thing('well', [Part(ring, EARTH, tris=500, res=110), Part(union(*stones), MAIN, tris=2600, res=170), Part(rim, LIGHT, tris=900, res=150), Part(hole, INK, tris=160, res=90), Part(moss, LEAF, tris=300, res=120)], {}, wide=.98)
+
+
+def frog():
+    """who thinks the sky is as big as the hole"""
+    body = union(ell(.50, .42, .46, (0, .50, -.02)), ell(.46, .34, .40, (0, .86, .06)), k=.16)
+    lids = sphere(.175, (.27, 1.17, .10)).mx()
+    body = body.u(lids, .07)
+    belly = skin(body, ell(.34, .34, .3, (0, .46, .42)), .014)
+    ball = sphere(.140, (.275, 1.195, .165)).mx()
+    pupil = ell(.062, .078, .05, (.285, 1.200, .285)).mx()
+    glint = sphere(.022, (.262, 1.235, .328)) | sphere(.022, (-.308, 1.235, .328))
+    mouth = tube(bez([(-.32, .90, .335), (-.14, .76, .468), (0, .775, .478), (.14, .76, .468), (.32, .90, .335)], 13), .018)
+    thigh = union(ell(.20, .24, .32, (.46, .30, -.04)).rz(-10), k=.02).mx()
+    foot = union(ell(.13, .045, .20, (.50, .05, .30)), *[cap((.50, .045, .38), (.50 + .17 * np.sin(a), .035, .38 + .20 * np.cos(a)), .038) for a in (-.7, 0, .7)], *[sphere(.052, (.50 + .18 * np.sin(a), .045, .38 + .21 * np.cos(a))) for a in (-.7, 0, .7)], k=.03).mx()
+    arm = union(tube(bez([(.34, .62, .22), (.36, .34, .40), (.24, .10, .46)], 7), [.095, .075, .066]), *[cap((.24, .07, .47), (.24 + .13 * np.sin(a), .035, .47 + .14 * np.cos(a)), .034) for a in (-.8, 0, .8)], k=.03).mx()
+    return Thing('frog', [Part(body, LEAF, tris=1100, res=120), Part(belly, CREAM, tris=300, res=90), Part(ball, LINEN, tris=260, res=70), Part(pupil, INK, tris=130, res=60), Part(glint, LINEN, tris=60, res=60), Part(mouth, INK, tris=160, res=90), Part(thigh, LEAF, tris=420, res=90), Part(foot, LEAF, tris=520, res=110), Part(arm, LEAF, tris=420, res=100), cheeks(.36, .92, .30, .055)], {}, wide=.62)
+
+
 def city():
     """where the young ones go: a long way off, with the lights on"""
     rng = np.random.RandomState(8)
@@ -367,4 +444,4 @@ def city():
     return Thing('city', [Part(union(*towers), NAVY, tris=900, res=190), Part(lots, GLOW, tris=2200, res=230), Part(union(*tops), RED, tris=160, res=150)], {}, wide=2.9)
 
 
-ALL = {f.__name__: f for f in (boy, angler, soldier, helmet, hat, fullmoon, grandpa, wick, table, kid, granny, sitter, girl, hen, sewing, radio, thermos, city)}
+ALL = {f.__name__: f for f in (boy, angler, soldier, helmet, hat, fullmoon, grandpa, wick, table, kid, granny, sitter, girl, hen, sewing, radio, thermos, city, apple, leaf, well, frog)}

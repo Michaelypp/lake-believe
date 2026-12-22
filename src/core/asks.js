@@ -4,7 +4,7 @@
 //   wants(q)       what has to turn up for it, so that the lake can be kind
 //   gap(q, v, S)   two things that should meet but don't yet: { a, b } as points in the picture
 
-import { SEAT, HOLE } from './walk.js';
+import { SEAT, HOLE, HEAD } from './walk.js';
 
 const is = (o, q) => (!q.kind || o.kind === q.kind) && (!q.color || o.color === q.color);
 /** properly in the picture: most of it inside, most of it not hidden */
@@ -42,7 +42,7 @@ export const ASKS = {
       for (const b of some(v, { kind: q.b })) {
         if (!SEAT[b.kind] || b.in < 0.7 || free(b, v) < 0.55 || (SEAT[b.kind].back && Math.abs(S.facing(v.cam, b.t)) > 0.7)) continue;      // the back of a chair would be in the way
         const s = S.seat(v.cam, b.t);
-        for (const a of some(q.a ? v : toys(v), { kind: q.a })) if (a !== b && a.in > (a.kind === 'tree' ? 0.5 : 0.75) && free(a, v, b) > 0.6 && fit(a, b, s, S, q.ease)) return [a, b];
+        for (const a of some(q.a ? v : toys(v), { kind: q.a })) if (a !== b && a.in > (a.kind === 'tree' ? 0.5 : 0.75) && free(a, v, b) > 0.6 && fit(a, b, s, S, q.ease) && shows(a, b, s, q.show)) return [a, b];
       }
       return null;
     },
@@ -154,7 +154,7 @@ export const ASKS = {
   },
   /** only its mirror image */
   mirror: {
-    test(q, v) { const a = (q.prop ? v : toys(v)).filter((o) => is(o, q) && o.in < (q.prop ? 0.38 : q.n > 1 ? 0.3 : 0.2) && o.mirror > 0.6 && wet(o, v) > (q.prop ? 0.8 : 0.6) && (!q.far || o.d < q.far) && Math.max((o.m1 - o.m0) / 2, o.w) > (q.n > 1 ? 0.09 : 0.15)); return (q.n > 1 ? a.length === q.n : a.length) ? a : null; },
+    test(q, v) { const a = (q.prop ? v : toys(v)).filter((o) => is(o, q) && o.in < (q.dry || (q.prop ? 0.38 : q.n > 1 ? 0.3 : 0.2)) && o.mirror > 0.6 && wet(o, v) > (q.prop ? 0.8 : 0.6) && (!q.far || o.d < q.far) && Math.max((o.m1 - o.m0) / 2, o.w) > (q.n > 1 ? 0.09 : 0.15)); return (q.n > 1 ? a.length === q.n : a.length) ? a : null; },
     have: (q, v) => toys(v).filter((o) => is(o, q) && o.in < 0.3 && o.mirror > 0.5 && o.open > 0.5).length,
     wants: (q) => [{ kind: q.kind }],
   },
@@ -193,19 +193,19 @@ export const ASKS = {
       for (const b of some(v, { kind: q.b })) {
         const h = S.head(v.cam, b.t);
         if (b.in < 0.7 || !h.front) continue;
-        for (const a of some(v, { kind: q.a })) if (a !== b && a.d < b.d - 0.25 && a.in > 0.9 && free(a, v) > 0.8 && b.open > 0.7 && near(a.X, h.X, Math.max(h.w * 0.5, a.w * 0.28)) && near(a.Y, h.Y, Math.max(h.h * 0.6, a.h * 0.32)) && a.w > h.w * 0.78 && a.w < h.w * 2.9) return [a, b];
+        for (const a of some(v, { kind: q.a, color: q.color })) { const m = HEAD[a.kind] ? S.head(v.cam, a.t) : a; if (a !== b && a.d < b.d - 0.25 && a.in > 0.9 && free(a, v) > 0.8 && b.open > 0.7 && near(m.X, h.X, Math.max(h.w * 0.5, m.w * 0.36)) && near(m.Y, h.Y, Math.max(h.h * 0.6, m.h * 0.42)) && m.w > h.w * 0.78 && m.w < h.w * 2.9) return [a, b]; }
       }
       return null;
     },
     gap(q, v, S) {
       let best = null;
       for (const b of some(v, { kind: q.b })) for (const a of some(v, { kind: q.a })) {
-        const h = S.head(v.cam, b.t), d = Math.hypot(a.X - h.X, a.Y - h.Y);
-        if (a.in > 0.4 && b.in > 0.4 && a.d < b.d && (!best || d < best.d)) best = { d, a: [a.X, a.Y], b: [h.X, h.Y] };
+        const h = S.head(v.cam, b.t), m = HEAD[a.kind] ? S.head(v.cam, a.t) : a, d = Math.hypot(m.X - h.X, m.Y - h.Y);
+        if (a.in > 0.4 && b.in > 0.4 && a.d < b.d && (!q.color || a.color === q.color) && (!best || d < best.d)) best = { d, a: [m.X, m.Y], b: [h.X, h.Y] };
       }
       return best;
     },
-    wants: (q) => [{ kind: q.a }],
+    wants: (q) => [{ kind: q.a, color: q.color }],
   },
   /** the mirror image of something at the end of a fishing line */
   hook: {
@@ -254,6 +254,84 @@ export const ASKS = {
       return who;
     },
   },
+  /* for the sayings (core/sayings.js) ---------------------------------------------------- */
+  /** the sun, with a hand in front of it */
+  shade: {
+    test(q, v, S) {
+      const s = S.sunAt(v.cam);
+      if (!s || Math.abs(s.X) > 0.96 || Math.abs(s.Y) > 0.96) return null;
+      for (const a of some(v, { kind: q.a })) { const h = S.head(v.cam, a.t); if (a.in > 0.62 && h.front && free(a, v) > 0.8 && near(s.X, h.X, h.w * 0.62) && near(s.Y, h.Y, h.h * 0.62) && s.w < h.w * 0.98) return [a]; }
+      return null;
+    },
+    gap(q, v, S) {
+      const s = S.sunAt(v.cam);
+      let best = null;
+      if (s) for (const a of some(v, { kind: q.a })) { const h = S.head(v.cam, a.t), d = Math.hypot(s.X - h.X, s.Y - h.Y); if (a.in > 0.3 && (!best || d < best.d)) best = { d, a: [s.X, s.Y], b: [h.X, h.Y] }; }
+      return best;
+    },
+    wants: (q) => [{ kind: q.a }],
+  },
+  /** one that stands taller than everybody around it */
+  crowd: {
+    test(q, v) {
+      const all = v.filter((o) => o.kind === q.b && o.in > 0.3 && o.open > 0.4), b = all.filter((o) => o.in > 0.8), a = some(v, { kind: q.a });
+      if (b.length < q.n || a.length !== 1 || a[0].in < 0.94 || free(a[0], v) < 0.5) return null;
+      const o = a[0], top = Math.max(...all.map((p) => p.e)), tallest = Math.max(...all.map((p) => p.h));
+      for (const p of b) p.quiet = true;                                       // in the picture, but no need to point at them
+      return o.e > top + o.h * 0.12 && o.h > tallest * 1.05 && all.some((p) => p.X < o.X) && all.some((p) => p.X > o.X) ? [o, ...b] : null;
+    },
+    wants: (q) => [{ kind: q.a }],
+  },
+  /** something, and exactly nobody around it; or at least n */
+  nobody: {
+    test(q, v) {
+      const b = v.find((o) => o.kind === q.with && o.in > 0.9 && free(o, v) > 0.72 && Math.max(o.w, o.h) > 0.16), who = v.filter((o) => PEOPLE.has(o.kind) && (q.n ? whole(o, 0.8) : o.in > 0.02 || o.mirror > 0.05) && o.open > 0.1);
+      return b && (q.n ? who.length >= q.n : !who.length) ? [b, ...who] : null;
+    },
+  },
+  /** it stands on the paper of your last photograph */
+  paper: {
+    test(q, v) { const a = toys(v).find((o) => is(o, q) && o.t.pinned && whole(o, 0.95) && free(o, v) > 0.7 && Math.max(o.w, o.h) > 0.12); return a ? [a] : null; },
+    wants: (q) => (q.kind ? [{ kind: q.kind }] : []),
+  },
+  /** n things that seem to sit in the same boat */
+  aboard: {
+    test(q, v, S) { const r = crew(q, v, S); return r && r.who.length >= q.n ? [...r.who, r.b] : null; },
+  },
+  /** sun and moon in one picture, neither much bigger than the other */
+  sunmoon: {
+    test(q, v, S) {
+      const s = S.sunAt(v.cam);
+      if (!s || Math.abs(s.X) + s.w > 1 || Math.abs(s.Y) + s.h > 1) return null;
+      if (v.some((o) => near(o.X, s.X, o.w + s.w * 0.2) && s.Y > o.b && s.Y < o.e && !HOLE[o.kind])) return null;      // nothing in front of it
+      const a = some(v, { kind: q.kind }).find((o) => o.in > 0.95 && free(o, v) > 0.8 && o.h > s.h * (q.lo || 0.72) && o.h < s.h * (q.hi || 1.45));
+      return a ? [a, disc(s)] : null;
+    },
+    wants: (q) => [{ kind: q.kind }],
+  },
+  /** something shy, from close by */
+  spook: {
+    test(q, v) { const a = toys(v).find((o) => is(o, q) && o.in > 0.86 && (o.clear ?? o.open) > 0.7 && Math.max(o.h, o.w) > (q.size || 0.3)); return a ? [a] : null; },
+    wants: (q) => [{ kind: q.kind }],
+  },
+  /** what comes if you do nothing */
+  waited: {
+    test(q, v) { const a = toys(v).find((o) => is(o, q) && !o.t.run && whole(o, 0.9)), b = v.find((o) => o.kind === q.b && o.in > 0.45 && o.open > 0.5); return a && b ? [a, b] : null; },
+  },
+  /** somebody, their mirror image, and the moon */
+  trio: {
+    test(q, v) { const b = v.find((o) => o.kind === q.b && o.in > 0.95 && o.mirror > 0.9 && free(o, v) > 0.7 && wet(o, v) > 0.6 && o.h > 0.1), a = some(v, { kind: q.kind }).find((o) => o.in > 0.92 && free(o, v) > 0.7); return a && b ? [a, b] : null; },
+    wants: (q) => [{ kind: q.kind }],
+  },
+  /** kept in the picture for a while, although it doesn't want to */
+  stare: {
+    test(q, v) { const a = v.find((o) => o.t.actor && o.kind === q.kind && o.t.held >= q.secs && o.in > 0.8); return a ? [a] : null; },
+  },
+  /** what came out of something else while you watched */
+  born: {
+    test(q, v) { const a = toys(v).find((o) => is(o, q) && o.t.hatched && whole(o, 0.9)); return a ? [a] : null; },
+    wants: (q) => [{ kind: q.of }],
+  },
   /** somebody else on the lake: seen, looking at you, or looking at something */
   someone: {
     test(q, v, S) {
@@ -267,16 +345,26 @@ export const ASKS = {
   },
 };
 
+/** people, as far as photographs are concerned */
+export const PEOPLE = new Set(['grandpa', 'granny', 'sitter', 'girl', 'boy', 'kid', 'soldier', 'angler', 'photographer']);
+/** who seems to be aboard? */
+export function crew(q, v, S) {
+  let best = null;
+  for (const b of some(v, { kind: q.b })) { if (b.in < 0.8 || free(b, v) < 0.55) continue; const s = S.seat(v.cam, b.t), who = toys(v).filter((a) => a.in > 0.8 && free(a, v, b) > 0.45 && fit(a, b, s, S, q.ease) && shows(a, b, s, q.show)); if (!best || who.length > best.who.length) best = { b, who }; }
+  return best;
+}
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const disc = (s) => ({ sun: true, x0: s.X - s.w, x1: s.X + s.w, b: s.Y - s.h, e: s.Y + s.h, X: s.X, Y: s.Y, w: s.w, h: s.h });
 
+/** does enough of it look out over the edge? */
+const shows = (a, b, s, k = 0) => !k || !s.into || a.e - s.Y > b.h * k;
 /** some things stand on less than they are wide */
 const STEM = { tree: 0.17 };
 
 /** does a, far away, look as if it stood on b (or sat in it)? */
 function fit(a, b, s, S, ease = 1) {
   const w = STEM[a.kind] ? a.w * STEM[a.kind] : a.w;
-  if (a.t.y > 0.4) return near(a.X, s.X, Math.max(s.w, 0.02) * 0.9 * ease) && near(a.foot[1], s.Y, a.h * (b.kind === 'boy' ? 0.42 : 0.28) * ease) && a.d > b.d * 1.05 && a.w > b.w * (b.kind === 'chair' || b.kind === 'boy' ? 0.4 : 0.24) && a.w < b.w * 3.4;      // floating things settle on roofs
+  if (a.t.y > 0.4) return near(a.X, s.X, Math.max(s.w, 0.02) * 0.9 * ease) && near(a.foot[1], s.Y, a.h * (b.kind === 'boy' ? 0.42 : 0.28) * ease) && a.d > b.d * 1.05 && a.w > b.w * (b.kind === 'stairs' ? 0.10 : b.kind === 'chair' || b.kind === 'boy' ? 0.4 : 0.24) && a.w < b.w * 3.4;      // floating things settle on roofs
   if (a.d < b.d * 1.12 || !near(a.foot[0], s.X, s.w * (s.into ? 0.62 : 0.72) * ease) || w > s.w * (s.into ? 1.12 : 2.6) * ease) return false;
   const y = a.foot[1], up = S.roll ? -1 : 1, lo = Math.min(s.near, s.far), hi = Math.max(s.near, s.far);
   if (s.into) return up * (s.Y - y) > -b.h * 0.10 && up * (y - b.foot[1]) > -b.h * 0.12 && a.h * 2 > (up * (s.Y - y)) * 2.1;

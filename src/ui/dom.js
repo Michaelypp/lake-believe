@@ -9,7 +9,7 @@ export function el(spec, props, ...kids) {
     if (k === 'text') n.textContent = v;
     else if (k === 'html') n.innerHTML = v;                       // only ever our own icon markup
     else if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
-    else if (k === 'style') Object.assign(n.style, v);
+    else if (k === 'style') for (const p in v) p.startsWith('--') ? n.style.setProperty(p, v[p]) : (n.style[p] = v[p]);
     else if (k === 'data') Object.assign(n.dataset, v);
     else if (v === true) n.setAttribute(k, '');
     else n.setAttribute(k, v);

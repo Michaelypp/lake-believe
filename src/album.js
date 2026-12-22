@@ -1,6 +1,7 @@
 // Photographs after they are taken: small files, captions, the album picture, share text and links.
 import { KINDS } from './core/kinds.js';
 import { T, num, lang, caption } from './ui/i18n.js';
+import { wordsNow, phrase, tiles } from './ui/words.js';
 
 // Links store a thing as its place in this list, so new kinds only ever go at the end.
 const KIND_LIST = Object.keys(KINDS), COLOR_LIST = 'rybwk', COLOR_NAME = { r: 'red', y: 'yellow', b: 'blue', w: 'white', k: 'black' };
@@ -187,6 +188,29 @@ export async function drawPair({ a, b, words, head, sub, foot }) {
   x.fillStyle = '#17131f'; x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.font = `900 32px ${face}`; x.fillText(sub, W / 2, 196);
   x.font = `900 84px ${face}`; x.lineJoin = 'round'; x.lineWidth = 16; x.strokeStyle = '#17131f'; x.strokeText(head, W / 2, H - 66); x.fillStyle = '#ffcb2b'; x.fillText(head, W / 2, H - 66);
   x.globalAlpha = 0.85; x.fillStyle = '#fff'; x.font = `600 23px ${face}`; x.fillText(foot, W / 2, H - 22); x.globalAlpha = 1;
+  return c;
+}
+
+/** a photograph of a saying, with room for the answer: 1080 x 1350 */
+export async function drawSaying({ photo, id, hide = false, foot }) {
+  const W = 1080, H = 1350, c = document.createElement('canvas'), x = c.getContext('2d'), face = 'Round, "PingFang SC", sans-serif', w = wordsNow(), im = await load(photo.show || photo.url);
+  c.width = W; c.height = H;
+  try { await Promise.all([document.fonts.load('900 40px Round', T().title + w.what + phrase(id)), document.fonts.load('500 30px Hand', phrase(id))]); } catch { /* system fonts then */ }
+  sunset(x, W, H);
+  paintTitle(x, T().title.split(' '), W / 2, 132, 96, { face });
+  const pw = 900, ph = 726, px = (W - pw) / 2, py = 190, pad = 26;
+  x.save(); x.translate(W / 2, py + ph / 2); x.rotate(-0.012);
+  x.shadowColor = 'rgba(20,10,35,.45)'; x.shadowBlur = 34; x.shadowOffsetY = 14; x.fillStyle = '#f8f7f4'; x.fillRect(-pw / 2 - pad, -ph / 2 - pad, pw + pad * 2, ph + pad * 2); x.shadowColor = 'transparent';
+  if (im) { const s = Math.max(pw / im.width, ph / im.height), sw = pw / s, sh = ph / s; x.drawImage(im, (im.width - sw) / 2, (im.height - sh) / 2, sw, sh, -pw / 2, -ph / 2, pw, ph); }
+  x.restore();
+  // one box for every character, or one for every word as long as the word
+  x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#17131f'; x.font = `900 36px ${face}`; x.fillText(w.what, W / 2, py + ph + 78);
+  const zh = lang.id === 'zh', size = zh ? 116 : 64, gap = zh ? 18 : 12, y = py + ph + 128, words = tiles(id);
+  x.font = `900 ${zh ? 76 : 34}px ${face}`;
+  const wide = words.map((t) => (zh ? size : x.measureText(t).width + 34)), rows = [[]];
+  let at = 0; wide.forEach((v, i) => { if (at + v > W - 90) { rows.push([]); at = 0; } rows[rows.length - 1].push(i); at += v + gap; });
+  rows.forEach((r, j) => { let X = (W - r.reduce((n, i) => n + wide[i] + gap, -gap)) / 2; for (const i of r) { x.fillStyle = hide ? 'rgba(248,247,244,.30)' : '#f8f7f4'; x.strokeStyle = '#f8f7f4'; x.lineWidth = 5; x.beginPath(); x.roundRect(X, y + j * (size + 12), wide[i], size, 14); x.fill(); x.stroke(); if (!hide) { x.fillStyle = '#17131f'; x.fillText(words[i], X + wide[i] / 2, y + j * (size + 12) + size / 2 + 3); } X += wide[i] + gap; } });
+  x.globalAlpha = 0.9; x.fillStyle = '#fff'; x.textBaseline = 'alphabetic'; x.font = `600 24px ${face}`; x.fillText(foot, W / 2, H - 28); x.globalAlpha = 1;
   return c;
 }
 

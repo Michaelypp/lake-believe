@@ -21,6 +21,8 @@ import { makePhoto, decode } from './album.js';
 import { Film } from './film.js';
 import { Walker } from './walker.js';
 import { Story } from './story.js';
+import { Saying } from './saying.js';
+import { unpackSaying, sayingsIn } from './core/sayings.js';
 import { STORY } from './core/story.js';
 import { LEVELS } from './core/levels.js';
 import { fovFor } from './core/walk.js';
@@ -42,6 +44,7 @@ export class Game {
     this.stage = new Stage(this.R);
     this.walk = new Walker(this);        // the feet; this.walker is set while they are in use
     this.story = new Story(this, this.walk.hud);
+    this.saying = new Saying(this, this.walk.hud);
     this.walker = null;
     this.state = 'boot';
     this.lids = 1;                       // 1 = eyes shut
@@ -91,6 +94,9 @@ export class Game {
     const page = /^#page-(\d)$/.exec(h);
     if (page && STORY[page[1] - 1]) return go(() => this.story.page(page[1] - 1));
     if (same) return go(() => this.walk.same(same, { code: h.slice(1) }));
+    const riddle = unpackSaying(h), say = /^#say(?:-([a-z]+))?$/.exec(h);
+    if (riddle) return go(() => this.saying.guess(riddle));
+    if (say) return go(() => (sayingsIn(lang.id).includes(say[1]) ? this.saying.play(say[1]) : this.saying.open()));
     if (h === '#today') return go(() => this.startToday());
     return false;
   }

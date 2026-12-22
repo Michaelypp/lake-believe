@@ -2,7 +2,7 @@
 // marks around what counts, a thread between two things that should meet, and the way to the door.
 import { el, $, fill, restart } from './dom.js';
 import { UI_ICON } from './icons.js';
-import { T } from './i18n.js';
+import { T, lang } from './i18n.js';
 import { clamp } from '../gfx/math.js';
 import { ASKS } from '../core/asks.js';
 
@@ -78,7 +78,7 @@ export class WalkHud {
     const t = T(), g = this.g, L = walker.level, S = walker.sim, P = t.places[L.id];
     this.w = walker; this.onPause = onPause; this.pause.setAttribute('aria-label', t.ui.pause);
     this.slip.classList.toggle('tale', !!L.story);
-    this.cards = L.story ? S.asks.map((a) => { const p = walker.photos[a.i], c = el('div.want.hand.riddle', el('div.pic', p ? el('img', { src: p.thumb, alt: '' }) : null), el('span')); c.classList.add(a.done ? 'done' : 'wait'); return c; }) : L.same ? [this.copy(walker)] : S.asks.map((a) => { const p = walker.photos[a.i], c = el('div.want.hand', el('div.pic', p ? el('img', { src: p.thumb, alt: '' }) : sketch(g, a)), el('span', { text: P[2][a.i] })); if (a.done) c.classList.add('done'); return c; });
+    this.cards = L.saying ? [] : L.story ? S.asks.map((a) => { const p = walker.photos[a.i], c = el('div.want.hand.riddle', el('div.pic', p ? el('img', { src: p.thumb, alt: '' }) : null), el('span')); c.classList.add(a.done ? 'done' : 'wait'); return c; }) : L.same ? [this.copy(walker)] : S.asks.map((a) => { const p = walker.photos[a.i], c = el('div.want.hand', el('div.pic', p ? el('img', { src: p.thumb, alt: '' }) : sketch(g, a)), el('span', { text: P[2][a.i] })); if (a.done) c.classList.add('done'); return c; });
     fill(this.slip, this.cards);
     this.stepwise();
     fill(this.lastBox);
@@ -87,6 +87,7 @@ export class WalkHud {
     this.film ||= el('div.viewfinder');
     if (L.same) this.h.over.append(this.film);
     if (L.story) { this.her ||= el('div.voice', el('i', el('img', { src: g.icon('granny', 'blue'), alt: '' })), el('p.hand', { role: 'status' })); this.her.classList.remove('on'); this.h.over.append(this.her); }
+    this.bits?.remove(); this.bits = null;
     this.h.over.append(this.svg, ...this.dots, this.markBox, this.slip, this.lastBox, this.wayBox);
     this.h.root.append(this.pause, this.ring, this.lens);
     this.way(null); this.thread(null); this.stick(null);
@@ -109,7 +110,22 @@ export class WalkHud {
     const S = this.w.sim, w = Math.min(1, S.lens.tx / S.tx), h = Math.min(1, S.lens.ty / S.ty);
     if (w !== this.fw || h !== this.fh) { this.fw = w; this.fh = h; Object.assign(this.film.style, { width: `${w * 100}%`, height: `${h * 100}%`, left: `${50 - w * 50}%`, top: `${50 - h * 50}%` }); }
   }
-  hide() { for (const n of [this.film, this.her, this.svg, ...this.dots, this.markBox, this.slip, this.lastBox, this.wayBox, this.pause, this.ring, this.lens]) n?.remove(); }
+  hide() { for (const n of [this.bits, this.film, this.her, this.svg, ...this.dots, this.markBox, this.slip, this.lastBox, this.wayBox, this.pause, this.ring, this.lens]) n?.remove(); }
+
+  /* sayings: the words themselves, and which of them are true already */
+  words(bits) {
+    this.tiles = bits.map(([text], i) => el('b', { style: { '--i': i } }, text));
+    this.bits = el(`div.bits${lang.id === 'zh' ? '.zh' : ''}`, { 'aria-label': bits.map((b) => b[0]).join(lang.id === 'zh' ? '' : ' ') }, this.tiles);
+    this.h.over.append(this.bits); this.wasLit = [];
+  }
+  lit(on, all) {
+    if (!this.bits) return;
+    on.forEach((v, i) => { if (v !== this.wasLit[i]) { this.wasLit[i] = v; this.tiles[i].classList.toggle('on', v); if (v) restart(this.tiles[i], 'turn'); } });
+    if (all !== this.allLit) { this.allLit = all; this.bits.classList.toggle('all', !!all); }
+  }
+  /** large and in the middle while the eyes are shut, then up out of the way */
+  intro(on) { this.bits?.classList.toggle('intro', on); this.allLit = undefined; }
+  stamp() { if (this.bits) restart(this.bits, 'got'); }
 
   /* the album: one sentence at a time, on a photograph that hasn't come up yet */
   riddle(text, ask) {
@@ -143,7 +159,7 @@ export class WalkHud {
       if (b.textContent !== String(n)) b.textContent = n;
       b.className = `tally${show ? ' on' : ''}${n === need ? ' just' : n > need ? ' over' : ''}`;
     }
-    const who = [...new Map(ready.flatMap((r) => r.who).map((o) => [o.t || 'sun', o])).values()].slice(0, 8);
+    const who = [...new Map(ready.flatMap((r) => r.who).filter((o) => !o.quiet).map((o) => [o.t || 'sun', o])).values()].slice(0, 8);
     while (this.marks.length < who.length) { const m = el('div.mark'); this.marks.push(m); this.markBox.append(m); }
     this.marks.forEach((m, i) => {
       const o = who[i];

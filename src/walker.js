@@ -126,7 +126,7 @@ export class Walker {
     const ready = S.ready(), ids = ready.map((r) => r.ask.i).join();
     if (ids !== this.ids) { if (ready.length > (this.ids ? this.ids.split(',').length : 0)) g.sound.play('tick', { gain: 0.22, rate: 1.5 }); this.ids = ids; }
     this.hud.now(ready);
-    this.hud.thread(ready.length || (L.story && !this.warm && this.since < 40) ? null : S.almost());      // in the album it takes a while, or a picture that is nearly right
+    this.hud.thread(ready.length || (L.story && !this.warm && this.since < 40) || (L.saying && !this.warm) ? null : S.almost());      // in the album it takes a while, or a picture that is nearly right
     if (L.same) this.hud.alike((this.like = likeness(S.asks[0].view, S.list, S)));
     if (S.door) this.pointAtDoor();
     else if (!L.free) this.helpOut(dt);

@@ -112,8 +112,9 @@ export class Casual extends Player {
       const r = S.spots.filter((s) => s.t?.kind === ask.kind).map((s) => s.t);
       if (r.length === 1) { this.face(this.to(r[0])); this.rest(0.2); if (!S.ready().length) near(r[0], 2, 6); return; }
       const m = r[0] || { x: 0, z: -2 }; this.face(this.to(m) + (R.chance(0.5) ? 1 : -1) * R.range(1.3, 2.8)); this.rest(0.2); this.face(this.to(m)); this.rest(0.3);
-    } else if (ask.is === 'size') {
-      const A = S.list.find((o) => o.kind === ask.a && o.in > 0.5), B = S.list.find((o) => o.kind === ask.b && o.in > 0.5), hold = this.held(ask);
+    } else if (ask.is === 'size' || ask.is === 'even') {
+      if (ask.is === 'even') ask = { ...ask, lo: 0.9, hi: 1.11 };
+      const A = S.list.find((o) => o.kind === ask.a && o.in > 0.5), B = S.list.find((o) => o.kind === ask.b && o.in > 0.5 && o !== A), hold = this.held(ask);
       if (ask.b === 'granny') {                                            // look away until he has grown
         const g = this.prop('granny'), s = S.spots.find((q) => q.fate === 'grow');
         if (!A || !B) { this.wide(g, s); if (S.ready().length || R.chance(0.4)) return; }
@@ -139,6 +140,44 @@ export class Casual extends Player {
       const p = this.prop(ask.b), n = S.list.filter((o) => !o.prop && o.in > 0.14).length, a = R.next() * 6.283, r = R.range(3.5, 8);
       this.face(this.to(p)); this.rest(0.3); if (S.ready().length) return;
       if (n > ask.n && R.chance(0.5)) this.steps({ ahead: 1 }, 0.5, p); else if (n < ask.n && R.chance(0.4)) this.steps({ ahead: -1 }, 0.7, p); else if (R.chance(0.6)) this.walk(p.x + Math.sin(a) * r, p.z + Math.cos(a) * r, () => p); else { this.face(S.yaw + 2.2); this.face(this.to(p)); }
+    } else if (ask.is === 'shade') {
+      const t = this.held(ask)[0], o = this.good.find((q) => q.kind === ask.a), gap = S.almost();
+      if (!t) { if (o) this.shoot(`keeps ${o.kind}`); else this.about(); return; }
+      if (gap && gap.d < 1.6) { this.meet(gap, t); return; }
+      const d = R.range(1.6, 5); this.walk(t.x - Math.sin(S.sun.az) * d + R.range(-1.2, 1.2), t.z + Math.cos(S.sun.az) * d + R.range(-1.2, 1.2)); this.face(this.to(t), 0.05); if (R.chance(0.1)) this.shoot('to let go');
+    } else if (ask.is === 'air' && ask.over) {
+      const t = this.held(ask)[0], o = this.good.find((q) => q.kind === ask.kind), p = this.prop(ask.over);
+      if (!t) { if (o) this.shoot(`keeps ${o.kind}`); else this.about(); return; }
+      const dx = p.x - t.x, dz = p.z - t.z, l = Math.hypot(dx, dz) || 1, d = R.range(3, 8); this.walk(p.x + dx / l * d + R.range(-1, 1), p.z + dz / l * d + R.range(-1, 1)); this.face(this.to(p), 0.06);
+      for (let i = 0; i < 360 && !S.ready().length; i++) this.tick({ right: i % 60 < 14 ? Math.sign((S.list.find((q) => q.t === p)?.X || 0) - (S.list.find((q) => q.t === t)?.X || 0)) * 0.5 : 0 }); if (R.chance(0.08)) this.shoot('to let go');
+    } else if (ask.is === 'crowd') {
+      const t = this.held(ask)[0], o = this.good.find((q) => q.kind === ask.a), all = S.props.filter((p) => p.kind === ask.b), m = { x: all.reduce((n, p) => n + p.x, 0) / all.length, z: all.reduce((n, p) => n + p.z, 0) / all.length };
+      if (!t) { if (o) this.shoot(`keeps ${o.kind}`); else this.about(); return; }
+      const dx = m.x - t.x, dz = m.z - t.z, l = Math.hypot(dx, dz) || 1, d = R.range(3, 11); this.walk(m.x + dx / l * d + R.range(-1.5, 1.5), m.z + dz / l * d + R.range(-1.5, 1.5)); this.face(this.to({ x: (m.x + t.x) / 2, z: (m.z + t.z) / 2 })); this.rest(0.3); if (S.ready().length) return; this.steps({ right: R.range(-1, 1), ahead: R.range(-1, 0.4) }, R.range(0.4, 1), m); if (R.chance(0.06)) this.shoot('to let go');
+    } else if (ask.is === 'nobody') {
+      const p = this.prop(ask.with); near(p, 2.4, ask.n ? 7 : 5); this.face(this.to(p)); this.rest(0.3); if (S.ready().length) return;
+      if (R.chance(0.5)) { this.face(S.yaw + (R.chance(0.5) ? 1 : -1) * R.range(1.8, 2.8)); this.rest(0.2); this.face(this.to(p)); } else { const a = R.next() * 6.283, d = R.range(2.4, 6); this.walk(p.x + Math.sin(a) * d, p.z + Math.cos(a) * d, () => p); }
+    } else if (ask.is === 'paper') {
+      const o = this.good.find((q) => (ask.kind ? q.kind === ask.kind : true) && q.in > 0.9), t = ask.kind && this.held(ask)[0];
+      if (t && !o) { this.face(this.to(t)); this.rest(0.2); return; }
+      if (o && !o.t.pinned) { this.shoot(`of ${o.kind}`); return; }
+      if (o) { near(o.t, 2.5, 7); this.face(this.to(o.t)); this.rest(0.2); if (!S.ready().length) this.steps({ right: R.range(-1, 1) }, 0.6, o.t); } else this.about();
+    } else if (ask.is === 'aboard') {
+      const p = this.prop(ask.b), a = R.next() * 6.283, d = R.range(3, 9), v = this.good.filter((o) => o.d > this.dist(p));
+      if (v.length >= ask.n && !v.some((o) => o.t.pinned) && R.chance(0.3)) this.shoot('keeps ' + v.map((o) => o.kind).join(', '));
+      this.walk(p.x + Math.sin(a) * d, p.z + Math.cos(a) * d, () => p); this.face(this.to(p)); this.rest(0.3); if (S.ready().length) return; this.steps({ right: R.chance(0.5) ? 0.5 : -0.5 }, R.range(0.6, 1.6), p); if (R.chance(0.12)) this.shoot('to let go');
+    } else if (ask.is === 'sunmoon') {
+      const t = this.held(ask)[0], o = this.good.find((q) => q.kind === ask.kind);
+      if (!t) { if (o) this.shoot(`keeps ${o.kind}`); else this.about(); return; }
+      const d = R.range(4, 12), side = R.range(-3, 3), x = Math.sin(S.sun.az), z = -Math.cos(S.sun.az); this.walk(t.x - x * d + z * side, t.z - z * d - x * side); this.face((this.to(t) + S.sun.az) / 2, 0.06); this.rest(0.2);
+      const m = S.list.find((q) => q.t === t), s = S.sunAt(S.list.cam); if (!S.ready().length && m && s) this.steps({ ahead: m.h > s.h ? -1 : 1 }, R.range(0.4, 1.2));
+    } else if (ask.is === 'spook') {
+      const o = S.list.find((q) => q.kind === ask.kind && q.in > 0.3); if (!o) { this.about(); return; }
+      const w = this.to(o.t) + (o.X > 0 ? -1 : 1) * S.hfov * R.range(0.26, 0.40); this.walk(S.x + (o.t.x - S.x) * 0.4, S.z + (o.t.z - S.z) * 0.4, () => ({ x: S.x + Math.sin(w) * 5, z: S.z - Math.cos(w) * 5 }));
+    } else if (ask.is === 'waited') { this.face(this.to(S.props[0]) + R.range(-0.15, 0.15)); if (S.ready().length) return; this.rest(R.range(3, 13)); if (R.chance(0.3)) this.about(); } else if (ask.is === 'trio') {
+      const p = this.prop(ask.b); near(p, 3.4, 8); this.face(this.to(p) + R.range(-0.4, 0.4), R.range(-0.16, 0.02)); this.rest(0.3); if (S.ready().length) return; if (R.chance(0.5)) { this.face(S.yaw + 2.4); this.rest(0.2); } else { const a = R.next() * 6.283, d = R.range(4, 8); this.walk(p.x + Math.sin(a) * d, p.z + Math.cos(a) * d, () => p); }
+    } else if (ask.is === 'stare') { for (let i = 0; i < 30 && !S.ready().length; i++) { const d = wrap(this.to(S.actors[0]) - S.yaw), dt = 1 / 60; for (let j = 0; j < 6; j++) this.tick({ yaw: S.yaw + Math.max(-2.6 * dt, Math.min(2.6 * dt, d * 0.12)) }); } } else if (ask.is === 'born') {
+      const o = this.good.find((q) => q.kind === ask.of || q.kind === ask.kind); if (!o) { this.about(); return; } this.face(this.to(o.t)); this.rest(R.range(2, 8));
     } else if (ask.is === 'shown') { const t = S.homeward?.t || S.spots.map((s) => s.t).find((q) => q?.kind === ask.kind); if (t) { this.face(this.to(t)); near(t, 1.8, 4); } else this.about(); } else if (ask.is === 'someone') this.follow([ask]); else this.other(ask);
   }
   /** everything that is only about what turns up: look around, keep the useful ones, press when it fits */

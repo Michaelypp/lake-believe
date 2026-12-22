@@ -13,13 +13,15 @@ import { sketch } from './slip.js';
 import { LEVELS, levelFor } from '../core/levels.js';
 import { drawSlip, drawPair, drawRoll } from '../album.js';
 import * as pages from './pages.js';
+import * as sayings from './sayings.js';
+import { wordsNow, phrase } from './words.js';
 import { tale } from './tale.js';
 import { STORY } from '../core/story.js';
 
 const icon = (html) => el('span', { html });
 
 export class Screens {
-  constructor(game) { this.g = game; this.hud = game.hud; Object.assign(this, pages); }
+  constructor(game) { this.g = game; this.hud = game.hud; Object.assign(this, pages, sayings); }
 
   /* title ------------------------------------------------------------------- */
   title() {
@@ -37,6 +39,7 @@ export class Screens {
       el('p.line', { text: t.tagline }),
       el('div.row', main),
       el('div.row.small',
+        el('button.btn', { onclick: () => g.saying.open() }, wordsNow().name),
         (begun || st.told) && el('button.btn', { onclick: () => this.roll() }, u.roll),
         el('button.btn', { onclick: () => g.startToday() }, picture),
         el('button.btn', { onclick: () => g.startStroll() }, u.stroll),
@@ -244,8 +247,8 @@ export class Screens {
   }
 
   settings(inGame, news) {
-    const g = this.g, u = T().ui, S = save.set, w = inGame && g.walker, foot = w && w.sim && !w.level.free, copy = foot && w.level.same, told = foot && w.level.story, P = foot && !copy && !told && T().places[w.level.id], open = told && w.sim.asks.find((a) => !a.done);
-    const hints = told ? (open && w.lines[open.i] && w.since > 45 ? [[w.lines[open.i], tale().pages[w.level.id].asks[open.i][2]]] : []) : copy ? u.sameHelp.map((h) => [null, h]) : foot ? w.sim.asks.filter((a) => !a.done && w.sim.live(a)).map((a) => [P[2][a.i], P[3][a.i]]) : [];
+    const g = this.g, u = T().ui, S = save.set, w = inGame && g.walker, foot = w && w.sim && !w.level.free, copy = foot && w.level.same, told = foot && w.level.story, says = foot && w.level.saying, P = foot && !copy && !told && !says && T().places[w.level.id], open = told && w.sim.asks.find((a) => !a.done);
+    const hints = told ? (open && w.lines[open.i] && w.since > 45 ? [[w.lines[open.i], tale().pages[w.level.id].asks[open.i][2]]] : []) : says ? [[phrase(says), w.secs > 12 ? wordsNow()[says][2] : wordsNow().other]] : copy ? u.sameHelp.map((h) => [null, h]) : foot ? w.sim.asks.filter((a) => !a.done && w.sim.live(a)).map((a) => [P[2][a.i], P[3][a.i]]) : [];
     let close = () => {}, sure = false, leaving = false;                 // however the sheet is closed, the game goes on
     const pair = (label, key, opts, on) => { const box = el('div.opts'); const paint = () => fill(box, opts.map(([v, name]) => el('button', { 'aria-pressed': String((key === 'lang' ? lang.id : S[key]) === v), onclick: () => { S[key] = v; keep(); on?.(v); paint(); g.sound.play('wood', { gain: 0.35 }); } }, name))); paint(); return el('div.set', label, box); };
     const onoff = [[true, u.on], [false, u.off]];
@@ -253,16 +256,17 @@ export class Screens {
     close = this.sheet(el('div.panel.small', el('header', el('h2', { text: inGame ? u.pause : u.settings }), el('button.x', { html: UI_ICON.close, 'aria-label': u.close, onclick: () => close() })), el('div.scroll',
       news && el('p.news', { text: news }),
       inGame && el('div', { style: { display: 'flex', gap: '10px', flexWrap: 'wrap', margin: '4px 0 14px' } }, el('button.btn.main', { onclick: () => close() }, u.resumeGame), el('button.btn.light', { style: { background: '#e8e5ec' }, onclick: () => { leaving = true; close(); g.toTitle(); } }, u.quit),
-        foot && el('button.btn.light', { style: { background: '#e8e5ec' }, onclick: () => { leaving = true; close(); told ? g.story.page(w.i) : copy ? g.walk.same(w.from, w.how) : g.walk.enter(w.i); } }, told ? tale().again : u.startOver),
+        foot && el('button.btn.light', { style: { background: '#e8e5ec' }, onclick: () => { leaving = true; close(); told ? g.story.page(w.i) : says ? g.saying.play(says) : copy ? g.walk.same(w.from, w.how) : g.walk.enter(w.i); } }, told ? tale().again : u.startOver),
+        says && el('button.btn.light', { style: { background: '#e8e5ec' }, onclick: () => { leaving = true; close(); g.saying.open(); } }, wordsNow().board),
         open && w.since > 45 && el('button.btn.light', { style: { background: '#e8e5ec' }, onclick: () => { close(); w.pass(); } }, tale().skip),
-        foot && !copy && !told && w.secs > 90 && LEVELS[w.i + 1] && el('button.btn.light', { style: { background: '#e8e5ec' }, onclick: () => { save.walk.at = Math.max(save.walk.at || 0, w.i + 1); keep(); leaving = true; close(); g.walk.enter(w.i + 1); } }, u.skipPlace)),
+        foot && !copy && !told && !says && w.secs > 90 && LEVELS[w.i + 1] && el('button.btn.light', { style: { background: '#e8e5ec' }, onclick: () => { save.walk.at = Math.max(save.walk.at || 0, w.i + 1); keep(); leaving = true; close(); g.walk.enter(w.i + 1); } }, u.skipPlace)),
       foot && el('dl.howto', [...hints, [null, g.look.touch ? u.walkTouch : u.walkKeys]].map(([name, how]) => [name && el('dt.hand', { text: name }), el('dd', { text: how })])),
       pair(u.music, 'music', onoff, () => g.applySettings()), pair(u.sound, 'sfx', onoff, () => g.applySettings()),
       el('div.set', u.sens, el('input', { type: 'range', min: 0.4, max: 2.2, step: 0.1, value: S.sens, 'aria-label': u.sens, oninput: (e) => { S.sens = +e.target.value; keep(); } })),
       'DeviceOrientationEvent' in window && matchMedia('(pointer: coarse)').matches && pair(u.gyro, 'gyro', onoff, (v) => g.setGyro(v)),
       document.fullscreenEnabled && fullscreen(u),
       pair(u.motion, 'calm', onoff),
-      pair(u.language, 'lang', [['zh', '中文'], ['en', 'English']], (v) => { lang.id = v; g.applySettings(); if (told) w.translate(); close(); if (!inGame) g.refreshTitle(); }),
+      pair(u.language, 'lang', [['zh', '中文'], ['en', 'English']], (v) => { lang.id = v; g.applySettings(); if (told) w.translate(); if (says) { leaving = true; close(); g.saying.open(); return; } close(); if (!inGame) g.refreshTitle(); }),
       !inGame && el('div.set', el('button', { style: { color: '#b3261e', minHeight: '44px' }, onclick: (e) => { if (!sure) { sure = true; e.currentTarget.textContent = u.resetSure; return; } wipe(); close(); g.refreshTitle(); } }, u.reset)))), () => { if (!leaving) inGame?.(); });
   }
 
