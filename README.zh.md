@@ -1,6 +1,8 @@
 # 湖里湖涂
 
-**凡是你看不见的，都会变成别的东西。**
+*What the Lake Remembers*
+
+**外婆开始忘记了。湖还记得。**
 
 [**点这里在浏览器里玩**](https://michaelypp.github.io/lake-believe/)，电脑手机都行，不用安装。[English](README.md)
 

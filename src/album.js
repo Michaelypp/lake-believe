@@ -1,7 +1,9 @@
 // Photographs after they are taken: small files, captions, the album picture, share text and links.
 import { KINDS } from './core/kinds.js';
-import { T, num, lang, caption } from './ui/i18n.js';
+import { T, num, lang, caption, EN_TITLE, TITLE_COLORS } from './ui/i18n.js';
 import { wordsNow, phrase, tiles } from './ui/words.js';
+
+export const albumName = EN_TITLE.toLowerCase().replaceAll(' ', '-');
 
 // Links store a thing as its place in this list, so new kinds only ever go at the end.
 const KIND_LIST = Object.keys(KINDS), COLOR_LIST = 'rybwk', COLOR_NAME = { r: 'red', y: 'yellow', b: 'blue', w: 'white', k: 'black' };
@@ -45,23 +47,25 @@ export function decode(hash) {
 }
 
 const PAINT = { red: '#ee4b34', yellow: '#ffcb2b', blue: '#2b62ea', white: '#ffffff' };
-const HUES = { 湖里湖涂: ['red', 'yellow', 'blue', 'white'], 湖里: ['red', 'yellow'], 湖涂: ['blue', 'white'], Lake: ['yellow', 'blue', 'red', 'white'], Believe: ['red', 'yellow', 'blue', 'white', 'red', 'yellow', 'blue'] };
-export const hues = (word) => (HUES[word] || ['red', 'yellow', 'blue', 'white']).map((c) => PAINT[c]);
+export const hues = (word) => (TITLE_COLORS[word] || ['red', 'yellow', 'blue', 'white']).map((c) => PAINT[c]);
 /** words in a row, each letter in its own colour with a dark outline; returns the width */
-export function paintTitle(x, words, cx, y, size, { face, gap = 0.3, outline = 0.15, show = () => 1 }) {
+export function paintTitle(x, words, cx, y, size, { face, gap = 0.3, outline = 0.15, show = () => 1, maxWidth = x.canvas.width * 0.91 }) {
   x.font = `900 ${size}px ${face}`; x.textBaseline = 'alphabetic'; x.textAlign = 'left'; x.lineJoin = 'round';
   const list = [];
   let w = 0;
   for (const word of words) { [...word].forEach((ch, i) => { const cw = x.measureText(ch).width; list.push({ ch, at: w, cw, color: hues(word)[i % hues(word).length] }); w += cw; }); w += size * gap; }
   w -= size * gap;
+  const fit = Math.min(1, maxWidth / (w + size * outline));
+  x.save(); x.translate(cx, y); x.scale(fit, fit);
   for (const pass of [0, 1]) list.forEach((l, i) => {
     const k = show(i);
     if (k <= 0) return;
-    x.save(); x.translate(cx - w / 2 + l.at + l.cw / 2, y - size * 0.36); x.scale(k, k); x.rotate((1 - k) * 0.3);
+    x.save(); x.translate(-w / 2 + l.at + l.cw / 2, -size * 0.36); x.scale(k, k); x.rotate((1 - k) * 0.3);
     if (pass) { x.fillStyle = l.color; x.fillText(l.ch, -l.cw / 2, size * 0.36); } else { x.lineWidth = size * outline; x.strokeStyle = '#17131f'; x.strokeText(l.ch, -l.cw / 2, size * 0.36); }
     x.restore();
   });
-  return w;
+  x.restore();
+  return w * fit;
 }
 
 const load = (src) => new Promise((r) => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = src; });

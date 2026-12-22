@@ -2,6 +2,16 @@
 import { KINDS as K, GEAR as G, CAMERAS as C, GROW } from '../core/kinds.js';
 
 export const lang = { id: 'zh' };
+export const EN_TITLE = 'What the Lake Remembers';
+export const TITLE_COLORS = {
+  湖里湖涂: ['red', 'yellow', 'blue', 'white'], 湖里: ['red', 'yellow'], 湖涂: ['blue', 'white'],
+  What: ['yellow', 'white', 'blue', 'red'], the: ['white', 'yellow', 'blue'],
+  Lake: ['yellow', 'blue', 'red', 'white'], Remembers: ['red', 'yellow', 'blue', 'white', 'red', 'yellow', 'blue', 'white', 'red'],
+};
+export function englishTitleRows(tall) {
+  const words = EN_TITLE.split(' ');
+  return tall ? [words.slice(0, 2), [words[2]], [words[3]]] : [words.slice(0, 3), [words[3]]];
+}
 export const pick = () => {
   const l = (navigator.languages || [navigator.language || 'en']).map((x) => x.toLowerCase());
   return l.some((x) => x.startsWith('zh')) ? 'zh' : 'en';
@@ -11,7 +21,7 @@ const pc = (x) => Math.round(Math.abs(x - 1) * 100);
 
 const zh = {
   title: '湖里湖涂',
-  tagline: '凡是你看不见的，都会变成别的东西。',
+  tagline: '外婆开始忘记了。湖还记得。',
   colors: { red: '红', yellow: '黄', blue: '蓝', white: '白', black: '黑', kind: '同款', web: '蜘蛛丝', gray: '黑白' },
   kinds: {
     chair: ['椅子', '把', '没人坐过。'],
@@ -175,8 +185,8 @@ const zh = {
 };
 
 const en = {
-  title: 'Lake Believe',
-  tagline: 'Everything you look away from turns into something else.',
+  title: EN_TITLE,
+  tagline: 'Grandma is starting to forget. The lake still remembers.',
   colors: { red: 'red', yellow: 'yellow', blue: 'blue', white: 'white', black: 'black', kind: 'same kind', web: 'spider silk', gray: 'black and white' },
   kinds: {
     chair: ['chair', 'chairs', 'Nobody has ever sat in it.'],

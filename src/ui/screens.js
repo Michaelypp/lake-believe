@@ -6,7 +6,7 @@ import { KINDS, GEAR, GEAR_SLOTS, CAMERAS, WEATHER } from '../core/kinds.js';
 import { DAYS } from '../core/week.js';
 import { save, keep, wipe, today, loadWeek } from '../save.js';
 import { holiday } from '../core/daily.js';
-import { drawAlbum, saveCanvas, save as saveFile, copy, squares, encode } from '../album.js';
+import { albumName, drawAlbum, saveCanvas, save as saveFile, copy, squares, encode } from '../album.js';
 import { shoot, filmType } from '../film.js';
 import { noteArt } from './hud.js';
 import { sketch } from './slip.js';
@@ -69,7 +69,7 @@ export class Screens {
       el('div.prints', r.photos.map((p, i) => el('button.want.hand', { onclick: () => this.big(p, P[2][i]), style: { animationDelay: `${0.12 + i * 0.12}s` } }, el('div.pic', el('img', { src: p.thumb, alt: '' })), el('span', { text: P[2][i] })))),
       el('div.badges', words.map((w, i) => el(`span${r.got[i] ? '.on' : ''}`, icon(UI_ICON.star), w)), el('small', { text: u.used(r.shots, mm) })),
       el('div.row', next ? el('button.btn.main', { onclick: () => g.walk.enter(r.i + 1) }, u.nextPlace(t.places[next.id][0])) : el('button.btn.main', { onclick: () => this.keepRoll() }, u.saveRoll)),
-      el('div.row', el('button.btn.light', { onclick: async () => { const k = await saveCanvas(await pic(), `lake-believe-${r.i + 1}.jpg`); this.hud.toast(k === 'no' ? u.cantSave : u.saved); } }, u.savePics),
+      el('div.row', el('button.btn.light', { onclick: async () => { const k = await saveCanvas(await pic(), `${albumName}-${r.i + 1}.jpg`); this.hud.toast(k === 'no' ? u.cantSave : u.saved); } }, u.savePics),
         el('button.btn.ghost', { onclick: async () => { const ok = await copy(g.address(`l-${r.i + 1}`, true)); this.hud.toast(ok ? u.placeLink : u.cantSave); } }, u.sharePlace),
         el('button.btn.ghost', { onclick: () => g.walk.enter(r.i) }, u.againPlace), el('button.btn.ghost', { onclick: () => g.toTitle() }, u.quit))));
     return this.hud.screen(s);
@@ -77,14 +77,14 @@ export class Screens {
   /** all twelve, on one picture */
   async keepRoll() {
     const t = T(), u = t.ui, D = save.walk.done, frames = LEVELS.map((l) => ({ name: t.places[l.id][0], pic: D[l.id]?.pic, stars: D[l.id]?.stars })), n = frames.reduce((k, f) => k + (f.stars || 0), 0);
-    const r = await saveCanvas(await drawRoll({ frames, head: u.rollDone, sub: `★ ${n} / ${LEVELS.length * 3}`, foot: this.g.address() }), 'lake-believe-roll.jpg');
+    const r = await saveCanvas(await drawRoll({ frames, head: u.rollDone, sub: `★ ${n} / ${LEVELS.length * 3}`, foot: this.g.address() }), `${albumName}-roll.jpg`);
     this.hud.toast(r === 'no' ? u.cantSave : u.saved);
   }
   /** one photograph, as large as it goes */
   big(p, words) {
     const u = T().ui;
     let close = () => {};
-    close = this.sheet(el('div.bigpic', el('img', { src: p.url, alt: words }), el('div.row', el('p.hand', { text: words }), p.code && el('button.btn.main', { onclick: () => this.dare(p.code) }, u.dare), el('button.btn.light', { onclick: async () => { const r = await saveFile(await (await fetch(p.url)).blob(), 'lake-believe.jpg'); this.hud.toast(r === 'no' ? u.cantSave : u.saved); } }, u.savePhoto), el('button.btn.ghost', { onclick: () => close() }, u.close))));
+    close = this.sheet(el('div.bigpic', el('img', { src: p.url, alt: words }), el('div.row', el('p.hand', { text: words }), p.code && el('button.btn.main', { onclick: () => this.dare(p.code) }, u.dare), el('button.btn.light', { onclick: async () => { const r = await saveFile(await (await fetch(p.url)).blob(), `${albumName}.jpg`); this.hud.toast(r === 'no' ? u.cantSave : u.saved); } }, u.savePhoto), el('button.btn.ghost', { onclick: () => close() }, u.close))));
   }
   /** give somebody a link: the same lake, and this photograph to take again */
   async dare(code, text = T().ui.dareText) {
@@ -111,7 +111,7 @@ export class Screens {
       el('p.num', { text: day ? u.pictureDay(day) : u.viewTitle }), el('h2', { text: u.alike(r.p) }),
       el('div.prints.two', print(r.wanted, u.original), print(r.photo, u.yours, () => this.big(r.photo, u.alike(r.p)))),
       el('div.badges', row > 1 && el('span.on', icon(UI_ICON.star), u.inRow(row)), el('small', { text: u.used(r.shots, mm) })),
-      el('div.row', el('button.btn.main', { onclick: () => this.dare(link, `${t.title}\n${line}`) }, day ? u.sendDay : u.sendBack), el('button.btn.light', { onclick: async () => { const c = await drawPair({ a: r.wanted, b: r.photo, words: [u.original, u.yours], head: u.alike(r.p), sub: day ? u.pictureDay(day) : u.sameTitle, foot: g.address() }), k = await saveCanvas(c, 'lake-believe.jpg'); this.hud.toast(k === 'no' ? u.cantSave : u.saved); } }, u.savePhoto)),
+      el('div.row', el('button.btn.main', { onclick: () => this.dare(link, `${t.title}\n${line}`) }, day ? u.sendDay : u.sendBack), el('button.btn.light', { onclick: async () => { const c = await drawPair({ a: r.wanted, b: r.photo, words: [u.original, u.yours], head: u.alike(r.p), sub: day ? u.pictureDay(day) : u.sameTitle, foot: g.address() }), k = await saveCanvas(c, `${albumName}.jpg`); this.hud.toast(k === 'no' ? u.cantSave : u.saved); } }, u.savePhoto)),
       el('div.row', el('button.btn.ghost', { onclick: () => r.again() }, u.againPlace), !Object.keys(save.walk.done).length && el('button.btn.light', { onclick: () => g.walk.enter(0) }, u.fromStart), el('button.btn.ghost', { onclick: () => g.startStroll() }, u.makeOne), el('button.btn.ghost', { onclick: () => g.toTitle() }, u.quit)))));
   }
 
@@ -286,7 +286,7 @@ export class Screens {
     drawAlbum({ photos, score: S.score, head: win ? u.win : `${where}, ${u.lose}`, stats: stat, foot: g.address() }).then((c) => { this.album = c; img.src = c.toDataURL('image/jpeg', 0.9); });
   }
 
-  async saveAlbum() { const u = T().ui; if (!this.album) return; const r = await saveCanvas(this.album, 'lake-believe.jpg'); this.hud.toast(r === 'no' ? u.cantSave : u.saved); }
+  async saveAlbum() { const u = T().ui; if (!this.album) return; const r = await saveCanvas(this.album, `${albumName}.jpg`); this.hud.toast(r === 'no' ? u.cantSave : u.saved); }
   async shareLink(p) { const u = T().ui; const ok = await copy(this.g.address(encode(p), true)); this.hud.toast(ok ? u.linkCopied : u.cantSave); }
   async shareText(week, photos, where) {
     const t = T(), top = [...photos].sort((a, b) => b.total - a.total).slice(0, 4);
@@ -315,7 +315,7 @@ export class Screens {
     url = URL.createObjectURL(out.blob);
     this.lastFilm = out;
     film.draw(film.albumAt + 2.2);
-    fill(row, el('button.btn.main', { onclick: async () => { const r = await saveFile(out.blob, `lake-believe.${out.ext}`); if (r !== 'cancel') this.hud.toast(r === 'no' ? u.cantSaveFilm : u.saved); } }, u.filmSave),
+    fill(row, el('button.btn.main', { onclick: async () => { const r = await saveFile(out.blob, `${albumName}.${out.ext}`); if (r !== 'cancel') this.hud.toast(r === 'no' ? u.cantSaveFilm : u.saved); } }, u.filmSave),
       el('button.btn', { onclick: () => { const v = $('video', stage) || el('video', { src: url, controls: true, playsinline: true, loop: true }); fill(stage, v); v.currentTime = 0; v.play().catch(() => {}); } }, u.filmAgain));
   }
 

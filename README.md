@@ -1,6 +1,6 @@
-# Lake Believe
+# What the Lake Remembers
 
-**Everything you look away from turns into something else.**
+**Grandma is starting to forget. The lake still remembers.**
 
 [**Play it in your browser**](https://michaelypp.github.io/lake-believe/). Desktop or phone, nothing to install. [中文说明](README.zh.md)
 

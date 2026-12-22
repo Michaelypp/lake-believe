@@ -472,6 +472,14 @@ button.item:hover { background: #d8e6ea; }
 }
 
 /* a phone on its side */
+@media (max-height: 690px) and (orientation: portrait) {
+  .screen.title { gap: 8px; padding-block: calc(10px + var(--sat)) calc(10px + var(--sab)); }
+  .title .row.small { gap: 6px; width: min(340px, 92vw); }
+  .title .row.small .btn { font-size: 14px; min-height: 41px; padding: 6px; }
+  .title .btn.main { font-size: 20px; min-height: 48px; }
+  .title .line { font-size: 16px; }
+  .title .corner-r .round { width: 42px; height: 42px; }
+}
 @media (max-height: 500px) and (orientation: landscape) {
   :root { --t: 8px; --b: 8px; --s: 154px; --r: 18px; }
   #top { left: calc(10px + var(--sal)); right: auto; width: 134px; top: 0; height: 100%; display: none; grid-template-columns: 1fr; grid-template-rows: auto auto auto 1fr; align-content: start; gap: 12px; padding-top: 14px; }

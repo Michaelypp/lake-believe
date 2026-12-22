@@ -1,4 +1,4 @@
-"""Every object in Lake Believe, sculpted in code.
+"""Every object in What the Lake Remembers, sculpted in code.
 
 Each function returns a Thing. The look is "designer toy": chunky, rounded, one
 main colour per object (picked at run time) plus lighter/darker shades and a few
@@ -999,7 +999,7 @@ def _word(text, height, depth=.30, grow=.018, tight=0.0):
 def zh0(): return Thing('zh0', [Part(_word('湖', 2.3), MAIN, tris=3600, res=210)], {}, wide=1.1)
 def zh1(): return Thing('zh1', [Part(_word('里', 2.3), MAIN, tris=2600, res=190)], {}, wide=1.1)
 def zh2(): return Thing('zh2', [Part(_word('涂', 2.3), MAIN, tris=3400, res=200)], {}, wide=1.1)
-# LAKE BELIEVE, one toy for each letter
+# The title, one toy for each letter
 def enL(): return Thing('enL', [Part(_word('L', 1.0, .26), MAIN, tris=420, res=110)], {}, wide=.6)
 def enA(): return Thing('enA', [Part(_word('A', 1.0, .26), MAIN, tris=760, res=120)], {}, wide=.7)
 def enK(): return Thing('enK', [Part(_word('K', 1.0, .26), MAIN, tris=760, res=120)], {}, wide=.7)
@@ -1007,6 +1007,12 @@ def enE(): return Thing('enE', [Part(_word('E', 1.0, .26), MAIN, tris=700, res=1
 def enB(): return Thing('enB', [Part(_word('B', 1.0, .26), MAIN, tris=900, res=120)], {}, wide=.7)
 def enI(): return Thing('enI', [Part(_word('I', 1.0, .26), MAIN, tris=300, res=100)], {}, wide=.4)
 def enV(): return Thing('enV', [Part(_word('V', 1.0, .26), MAIN, tris=520, res=110)], {}, wide=.7)
+def enW(): return Thing('enW', [Part(_word('W', 1.0, .26), MAIN, tris=1060, res=140)], {}, wide=.9)
+def enH(): return Thing('enH', [Part(_word('H', 1.0, .26), MAIN, tris=800, res=120)], {}, wide=.7)
+def enT(): return Thing('enT', [Part(_word('T', 1.0, .26), MAIN, tris=620, res=110)], {}, wide=.7)
+def enR(): return Thing('enR', [Part(_word('R', 1.0, .26), MAIN, tris=980, res=120)], {}, wide=.7)
+def enM(): return Thing('enM', [Part(_word('M', 1.0, .26), MAIN, tris=940, res=130)], {}, wide=.8)
+def enS(): return Thing('enS', [Part(_word('S', 1.0, .26), MAIN, tris=960, res=120)], {}, wide=.7)
 
 
 ALL = {f.__name__.strip('_'): f for f in (
@@ -1015,4 +1021,4 @@ ALL = {f.__name__.strip('_'): f for f in (
     clock, candle, snowman, signal, mirror, streetlamp, fridge, hourglass, vending, moon, blackhole, ufo, copier, hand, cake, gift,
     eye, shadow, photographer,
     column, palm, frame, boat, print_, plinth, stairs, tree, house,
-    zh0, zh1, zh2, enL, enA, enK, enE, enB, enI, enV)}
+    zh0, zh1, zh2, enL, enA, enK, enE, enB, enI, enV, enW, enH, enT, enR, enM, enS)}

@@ -4,7 +4,7 @@ import { UI_ICON } from './icons.js';
 import { T, lang } from './i18n.js';
 import { wordsNow, phrase, tiles } from './words.js';
 import { sayingsIn } from '../core/sayings.js';
-import { saveCanvas, drawSaying } from '../album.js';
+import { albumName, saveCanvas, drawSaying } from '../album.js';
 
 const zh = () => lang.id === 'zh';
 /** the words as tiles, all of them lit */
@@ -27,7 +27,7 @@ export function sayings() {
 /** one that is done: the picture, the words, and somebody to send it to */
 export function said(r) {
   const g = this.g, w = wordsNow(), u = T().ui, next = g.saying.next(r.id);
-  const keep = async () => { const c = await drawSaying({ photo: r.photo, id: r.id, hide: true, foot: g.address() }), k = await saveCanvas(c, 'lake-believe-saying.jpg'); this.hud.toast(k === 'no' ? u.cantSave : u.saved); };
+  const keep = async () => { const c = await drawSaying({ photo: r.photo, id: r.id, hide: true, foot: g.address() }), k = await saveCanvas(c, `${albumName}-saying.jpg`); this.hud.toast(k === 'no' ? u.cantSave : u.saved); };
   return this.hud.screen(el('div.screen.placeend.saidend', el('div.wrap',
     el('div.want.hand.one', el('div.pic', el('img', { src: r.photo.show || r.photo.url, alt: phrase(r.id) }))),
     el('div.side', row(r.id), el('p.hand', { text: w[r.id][1] }),

@@ -4,7 +4,7 @@ import { T, lang } from './i18n.js';
 import { tale } from './tale.js';
 import { STORY, pageIndex } from '../core/story.js';
 import { save } from '../save.js';
-import { saveCanvas, save as saveFile } from '../album.js';
+import { albumName, saveCanvas, save as saveFile } from '../album.js';
 import { drawPage, drawBook } from '../book.js';
 
 const said = (line) => line || '……';
@@ -51,7 +51,7 @@ function viewPrint(screens, src, line, after) {
   const flip = el('button.btn.main', { onclick: turn }, t.flip);
   const close = screens.sheet(el('div.printview', paper, el('p.hand', { text: said(line) }),
     el('div.row', flip, el('button.btn.light', { onclick: async () => {
-      const result = await saveFile(await (await fetch(src)).blob(), 'lake-believe.jpg');
+      const result = await saveFile(await (await fetch(src)).blob(), `${albumName}.jpg`);
       screens.hud.toast(result === 'no' ? u.cantSave : u.saved);
     } }, u.savePhoto), el('button.btn.ghost', { onclick: () => close() }, u.close))));
   flip.focus();
@@ -64,7 +64,7 @@ export function pageEnd(r) {
     el('div.leaf3', r.photos.map((p, i) => glued(p?.keep || p?.thumb, r.lines[i], () => viewPrint(this, p?.url || p?.keep, r.lines[i], p?.after), i))),
     r.photos.some(Boolean) && el('p.printnote', t.note),
     el('div.row', el('button.btn.main', { onclick: () => g.story.page(r.i + 1) }, r.i + 2 === STORY.length ? t.last : t.next)),
-    el('div.row', el('button.btn.light', { onclick: async () => { const k = await saveCanvas(await drawPage(r.i, g.address()), `lake-believe-page-${r.i + 1}.jpg`); this.hud.toast(k === 'no' ? u.cantSave : u.saved); } }, t.savePage), el('button.btn.ghost', { onclick: () => g.story.page(r.i) }, t.again), el('button.btn.ghost', { onclick: () => g.toTitle() }, u.quit)))));
+    el('div.row', el('button.btn.light', { onclick: async () => { const k = await saveCanvas(await drawPage(r.i, g.address()), `${albumName}-page-${r.i + 1}.jpg`); this.hud.toast(k === 'no' ? u.cantSave : u.saved); } }, t.savePage), el('button.btn.ghost', { onclick: () => g.story.page(r.i) }, t.again), el('button.btn.ghost', { onclick: () => g.toTitle() }, u.quit)))));
 }
 
 /** one sentence. Then everything she remembered */
@@ -97,7 +97,7 @@ export function book(r) {
       el('p.credit', { text: t.endingsLabel + '  ' + found.length + ' / 4　' + found.map((id) => t.endings[id][0]).join(' · ') }),
       el('div.row', ['moving', 'shore'].map((id) => el('button.btn.ghost', { onclick: () => g.story.page(pageIndex(id)) }, t.goOn(pageIndex(id) + 1, t.pages[id].name)))),
       el('p.credit', { text: u.credit }),
-      el('div.row', el('button.btn.main', { onclick: async () => { const c = await drawBook(g.address()), k = await saveCanvas(c, 'lake-believe-album.jpg'); this.hud.toast(k === 'no' ? u.cantSave : u.saved); } }, t.saveAll), el('button.btn', { onclick: () => g.toTitle() }, u.quit))))));
+      el('div.row', el('button.btn.main', { onclick: async () => { const c = await drawBook(g.address()), k = await saveCanvas(c, `${albumName}-album.jpg`); this.hud.toast(k === 'no' ? u.cantSave : u.saved); } }, t.saveAll), el('button.btn', { onclick: () => g.toTitle() }, u.quit))))));
   if (r) g.sound.play('swish', { gain: 0.2 });
   return s;
 }

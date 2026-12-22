@@ -1,7 +1,7 @@
 // The trailer, played by the game itself. Everything is counted in beats of 0.6 s, and because every kind of thing has
 // its own note, the order in which things come into view is also the tune.
 import { Week } from '/src/core/week.js';
-import { lang } from '/src/ui/i18n.js';
+import { lang, EN_TITLE } from '/src/ui/i18n.js';
 import { TitleLake } from '/src/title.js';
 import { clamp } from '/src/gfx/math.js';
 import { makePhoto } from '/src/album.js';
@@ -214,7 +214,7 @@ export const SCENES = {
       const g = D.g, TL = g.titleLake;
       // toys stand where the letters belong; look away, look back, and there is the title
       const toys = cards('r:chair y:cat b:whale w:elephant y:lamp b:chair r:octopus w:owl b:cactus y:phone r:cat'), own = TL.slots.filter((t) => t.letter);
-      own.forEach((t, i) => { t.kind = toys[i].kind; t.color = lang.id === 'zh' ? toys[i].color : t.letter.color; });
+      own.forEach((t, i) => { const toy = toys[i % toys.length]; t.kind = toy.kind; t.color = lang.id === 'zh' ? toy.color : t.letter.color; });
       const change = TL.change.bind(TL);
       TL.change = (t) => { if (t.letter) { t.kind = t.letter.name; t.color = t.letter.color; t.uid += 5000; } else change(t); };
       g.lids = 0; g.lidsTo = 0; S(g).setMood('mon');
@@ -238,7 +238,7 @@ export const SCENES = {
       await SCENES.title.set(D);
       const g = D.g, TL = g.titleLake; for (const t of TL.slots) if (t.letter) { t.kind = t.letter.name; t.color = t.letter.color; }
       TL.person.at.turn = 0.12; g.aimTitle = () => -0.045; g.titlePitch = g.pitch0 = -0.045;
-      D.text('Lake Believe', { y: 0.785, size: 1.05 });
+      D.text(EN_TITLE, { y: 0.785, size: 0.74 });
     },
   },
   icon: {

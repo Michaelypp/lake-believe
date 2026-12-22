@@ -1,6 +1,6 @@
 // The week as a short upright film. One turn of the head per photograph, and every photograph plays the notes of
 // what is in it, left to right. Drawn on a canvas in real time while the browser records it, sound included.
-import { T, lang, num } from './ui/i18n.js';
+import { T, lang, num, englishTitleRows } from './ui/i18n.js';
 import { paintTitle } from './album.js';
 import { clamp, lerp, smooth, backOut } from './gfx/math.js';
 
@@ -33,9 +33,10 @@ export class Film {
     this.cues = [];
     const S = sound, cue = (at, f) => this.cues.push({ at, f });
     const zh = lang.id === 'zh';
-    this.title = zh ? [T().title.slice(0, 2), T().title.slice(2)] : T().title.split(' ');      // two lines, and a note for every letter
-    this.beat = zh ? 0.17 : 0.075; this.letters = this.title.join('').length;
-    if (!zh) [...this.title.join('')].forEach((_, i) => i % 2 && cue(0.25 + i * this.beat, () => S.note('bell', S.degree(i, 7), { gain: 0.24, wet: 0.9 }))); else [...this.title.join('')].forEach((_, i) => cue(0.25 + i * this.beat, () => { S.note('bell', S.degree([0, 2, 4, 7][i] ?? 7, 12), { gain: 0.32, wet: 0.9 }); S.play('drip', { gain: 0.25 }); }));
+    this.title = zh ? [[T().title.slice(0, 2)], [T().title.slice(2)]] : englishTitleRows(true);
+    const letters = [...this.title.flat().join('')];
+    this.beat = zh ? 0.17 : 0.88 / letters.length;
+    if (!zh) letters.forEach((_, i) => i % 4 === 1 && cue(0.25 + i * this.beat, () => S.note('bell', S.degree((i + 1) / 2, 7), { gain: 0.24, wet: 0.9 }))); else letters.forEach((_, i) => cue(0.25 + i * this.beat, () => { S.note('bell', S.degree([0, 2, 4, 7][i] ?? 7, 12), { gain: 0.32, wet: 0.9 }); S.play('drip', { gain: 0.25 }); }));
     for (const s of this.stops) {
       cue(s.at - 0.12, () => S.play('swish', { gain: 0.42, rate: 1.05 }));
       cue(s.at + 0.24, () => S.play('shutter', { gain: 0.5, wet: 0.2 }));
@@ -91,11 +92,11 @@ export class Film {
   head(t, dx) {
     const x = this.x, zh = lang.id === 'zh';
     let n = 0;
-    this.title.forEach((w, r) => {
+    this.title.forEach((words, r) => {
       const first = n;
-      n += w.length;
+      n += words.join('').length;
       const show = (i) => { const a = (t - 0.25 - (first + i) * this.beat) / 0.42; return a <= 0 ? 0 : a < 1 ? backOut(a, 2.4) : 1; };
-      paintTitle(x, zh ? [w] : [w], W / 2 + dx, zh ? 470 + r * 262 : 490 + r * 210, zh ? 250 : [250, 186][r], { face: FACE, outline: 0.14, show });
+      paintTitle(x, words, W / 2 + dx, zh ? 470 + r * 262 : [366, 574, 714][r], zh ? 250 : [132, 216, 122][r], { face: FACE, outline: 0.14, show });
     });
     const a = ease((t - 0.25 - n * this.beat - 0.1) / 0.35);
     if (a > 0) { x.globalAlpha = a; const L = this.lines(T().tagline, W - 120, 38); L.forEach((l, i) => this.words(l, W / 2 + dx, (zh ? 890 : 850) + i * 54, 40, '#ffffff', { weight: 0.24, bold: 800 })); x.globalAlpha = 1; }

@@ -1,20 +1,25 @@
 // The title is part of the lake: its letters stand in the water, and they change when you look away.
 import { KINDS, COLORS } from './core/kinds.js';
 import { wrap, smooth, lerp } from './gfx/math.js';
-import { lang } from './ui/i18n.js';
+import { lang, englishTitleRows, TITLE_COLORS } from './ui/i18n.js';
 import { MESH_INFO } from './gfx/meshes.js';
 
 const TOYS = Object.keys(KINDS).filter((k) => !KINDS[k].dark && k !== 'dino');
 // rows of letters: mesh and colour. Upright and wide screens stack them differently
 const R = 'red', Y = 'yellow', B = 'blue', W = 'white';
+function englishLetters(tall) {
+  return englishTitleRows(tall).map((words) => words.flatMap((word, j) =>
+    [...word.toUpperCase()].map((ch, i) => ['en' + ch, TITLE_COLORS[word][i], j && !i ? 0.4 : 0])));
+}
 const NAME = {
   zh: { wide: [[['zh0', R], ['zh1', Y], ['zh0', B], ['zh2', W]]], tall: [[['zh0', R], ['zh1', Y]], [['zh0', B], ['zh2', W]]] },
-  en: { wide: [[['enL', Y], ['enA', B], ['enK', R], ['enE', W]], [['enB', R], ['enE', Y], ['enL', B], ['enI', W], ['enE', R], ['enV', Y], ['enE', B]]] },
+  en: { wide: englishLetters(false), tall: englishLetters(true) },
 };
-NAME.en.tall = NAME.en.wide;
 let uid = 1e6;
 
 export class TitleLake {
+  static upright(aspect) { return aspect < 1.1; }
+
   /** ready: which models have arrived yet */
   constructor(ready = () => true, her = false) { this.ready = ready; this.her = her; this.yaw = 0; this.fov = 1.2; this.drift = 0; this.build(1.7); }
 
@@ -22,34 +27,39 @@ export class TitleLake {
 
   /** hfov: how wide the window sees; the letters and the photographer share that width. tallest: room above the words, in metres */
   build(aspect, hfov = 1.3, tallest = 99) {
-    const p = smooth(1.45, 0.75, aspect), zh = lang.id === 'zh', half = 9 * Math.tan(hfov / 2);
+    const tall = TitleLake.upright(aspect), zh = lang.id === 'zh', half = 9 * Math.tan(hfov / 2);
     this.aspect = aspect; this.tallest = tallest;
     this.gap = Math.PI * 2 / 26;
     this.slots = [];
     const put = (o) => this.slots.push({ uid: uid++, phase: Math.random() * 20, points: 1, visible: true, seen: 0, memo: 0, light: 'green', slot: 0, ...o });
     // letters stand on a flat line facing you, laid out by their real widths
-    const D = p > 0.5 ? 9.5 : 9, wide = ([m]) => MESH_INFO[m].hi[0] - MESH_INFO[m].lo[0], rows = NAME[zh ? 'zh' : 'en'][p > 0.5 ? 'tall' : 'wide'];
-    const left = -half * lerp(0.86, 0.915, smooth(1.3, 1.8, aspect)), right = half * 0.63, room = p > 0.5 ? 2 * D * Math.tan(0.31) : right - left, air = zh ? 0.12 : 0.07, high = zh ? 2.3 : 1;
+    const D = tall ? 9.5 : 9, wide = ([m]) => MESH_INFO[m].hi[0] - MESH_INFO[m].lo[0], rows = NAME[zh ? 'zh' : 'en'][tall ? 'tall' : 'wide'];
+    const left = -half * lerp(0.86, 0.89, smooth(1.3, 1.8, aspect)), right = half * (this.her ? 0.45 : 0.63), room = tall ? 2 * D * Math.tan(0.30) : right - left, air = zh ? 0.12 : 0.07, high = zh ? 2.3 : 1;
     this.letters = [];
-    const sum = (r) => r.reduce((x, l) => x + wide(l) + air, -air), cap = zh ? 1.05 : p > 0.5 ? 1.75 : 1.8;
+    const sum = (r) => r.reduce((x, l) => x + wide(l) + air + (l[2] || 0), -air), cap = zh ? 1.05 : tall ? 1.75 : 1.8;
     let y = 0, n = 0;
     const size = rows.map((r) => Math.min(room / sum(r), cap)), all = size.reduce((h, s) => h + high * s * 1.06, 0), squeeze = Math.min(1, tallest / all);
     for (const r of [...rows].reverse()) {
       const s = size[rows.indexOf(r)] * squeeze;
-      let x = -sum(r) * s / 2 + (p > 0.5 ? 0 : (left + right) / 2);
-      for (const [name, color] of r) { const w = wide([name]) * s, cx = x + w / 2; x += w + air * s; const a = Math.atan2(cx, D); this.letters.push({ a, y, d: Math.hypot(cx, D), s, toy: s * high / 2.2, name, color, i: n++, turn: a }); }
+      let x = -sum(r) * s / 2 + (tall ? 0 : (left + right) / 2);
+      for (const [name, color, space = 0] of r) {
+        x += space * s;
+        const w = wide([name]) * s, cx = x + w / 2, a = Math.atan2(cx, D);
+        this.letters.push({ a, y, d: Math.hypot(cx, D), s, toy: s * high / 2.2, name, color, i: n++, turn: a });
+        x += w + air * s;
+      }
       y += high * s * 1.06;
     }
-    this.foot = D; this.tall = p > 0.5;                     // how far away the letters stand
+    this.foot = D; this.tall = tall;                     // how far away the letters stand
     this.letters.forEach((l) => put({ letter: l, kind: l.name, color: l.color, at: l }));
     // the photographer, seen from behind
-    put({ kind: 'photographer', color: 'yellow', at: p > 0.5 ? { a: 0.17, y: 0, d: 4.5, s: 0.47, turn: Math.PI + 0.1 } : { a: hfov * 0.42, y: 0, d: 5.4, s: 0.80, turn: Math.PI + 0.42 }, fixed: true });
+    put({ kind: 'photographer', color: 'yellow', at: tall ? { a: 0.17, y: 0, d: 4.5, s: 0.47, turn: Math.PI + 0.1 } : { a: hfov * 0.42, y: 0, d: 5.4, s: 0.80, turn: Math.PI + 0.42 }, fixed: true });
     this.person = this.slots[this.slots.length - 1];
     this.person.back = this.person.at.turn;
     // and once the album is full, somebody next to them
-    if (this.her && this.ready('granny')) { const q = this.person.at, x = Math.sin(q.a) * q.d, z = Math.cos(q.a) * q.d, k = q.s * 0.86, dx = p > 0.5 ? 0.46 : -0.80; put({ kind: 'granny', color: 'blue', at: { a: Math.atan2(x + dx, z + 0.1), y: 0, d: Math.hypot(x + dx, z + 0.1), s: k, turn: Math.PI + (p > 0.5 ? -0.1 : 0.2) }, fixed: true, own: true }); }
+    if (this.her && this.ready('granny')) { const q = this.person.at, x = Math.sin(q.a) * q.d, z = Math.cos(q.a) * q.d, k = q.s * 0.86, dx = tall ? 0.46 : -0.80; put({ kind: 'granny', color: 'blue', at: { a: Math.atan2(x + dx, z + 0.1), y: 0, d: Math.hypot(x + dx, z + 0.1), s: k, turn: Math.PI + (tall ? -0.1 : 0.2) }, fixed: true, own: true }); }
     // and the rest of the world, all the way round
-    const free = p > 0.5 ? 0.42 : 0.72;
+    const free = tall ? 0.42 : 0.72;
     for (let i = 0; i < 26; i++) { const a = wrap(i * this.gap); if (Math.abs(a) < free) continue; put({ kind: this.toy(), color: COLORS[Math.floor(Math.random() * 4)], at: { a, y: 0, d: i % 2 ? 11 : 7.4, s: i % 2 ? 1.3 : 1 }, toy: true }); }
   }
 

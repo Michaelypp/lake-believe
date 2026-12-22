@@ -173,6 +173,8 @@ export class Game {
     this.baseFov = base; this.look.most = base < 0.95 ? 2 : 2.6;
     this.walker?.sim?.setView(this.aspect, base);
     if (this.titleLake) {
+      // Measure using the current arrangement even on the first frame after rotation.
+      if (this.titleLake.tall !== TitleLake.upright(this.aspect)) this.titleLake.build(this.aspect, base);
       const T = this.titleLake, foot = this.titleFoot(r, base), tallest = Math.max(1.2, (foot - (T.tall ? 84 : Math.min(46, r.height * 0.06))) / (r.width / 2 / Math.tan(base / 2)) * T.foot);
       if (Math.abs((T.aspect || 0) - this.aspect) > 0.02 || Math.abs(T.tallest / tallest - 1) > 0.03) { T.build(this.aspect, base, tallest); this.stage.views.clear(); }
       this.titlePitch = this.aimTitle(r, base);
@@ -189,7 +191,7 @@ export class Game {
   /** and how far to tilt so that they do */
   aimTitle(r, hfov) {
     const f = r.width / 2 / Math.tan(hfov / 2);
-    return clamp(Math.atan((this.titleFoot(r, hfov) - r.height / 2) / f) - Math.atan(EYE[1] / this.titleLake.foot), -0.32, 0.05);
+    return clamp(Math.atan((this.titleFoot(r, hfov) - r.height / 2) / f) - Math.atan(EYE[1] / this.titleLake.foot), this.titleLake.tall ? -0.58 : -0.32, 0.05);
   }
   body(play) { this.hud.mode(play, this.look.touch); this.layout(); }
 
@@ -693,7 +695,7 @@ export class Game {
     const TL = this.titleLake;
     let dy = this.look.step(inputDt);
     if (this.look.drag || Math.abs(dy) > 0.0004) this.titleIdle = false;
-    const home = Math.sin(this.clock * 0.21) * 0.07;
+    const home = Math.sin(this.clock * 0.21) * (TL.tall ? 0.021 : 0.038);
     if (this.titleIdle && !save.set.calm) dy += wrap(home - TL.yaw) * (1 - Math.exp(-dt * 1.1));
     for (const e of TL.step(dt, dy)) { this.stage.handleFree?.(e); const v = this.stage.view(e.t); v.born = this.stage.clock; const x = Math.sin(e.t.at.a) * e.t.at.d, z = -Math.cos(e.t.at.a) * e.t.at.d; this.stage.ripple(x, z, 0.8); this.sound.enter(e.t.letter ? 'chair' : e.t.kind, e.t.color, clamp(TL.angle(e.t.at.a) / TL.fov * 2, -1, 1), Math.abs(dy / dt) * 57); }
     this.skyT = this.skyBase + Math.sin(this.clock * 0.05) * 0.045;
