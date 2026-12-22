@@ -4,6 +4,7 @@ import { el, $, fill, restart } from './dom.js';
 import { UI_ICON } from './icons.js';
 import { T } from './i18n.js';
 import { clamp } from '../gfx/math.js';
+import { ASKS } from '../core/asks.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 
@@ -96,6 +97,15 @@ export class WalkHud {
   now(ready) {
     const on = new Set(ready.map((r) => r.ask.i));
     this.cards.forEach((c, i) => c.classList.toggle('now', on.has(i)));
+    // a number means that number: show how many there are in the picture
+    const S = this.w.sim;
+    for (const a of S.asks) {
+      const c = this.cards[a.i], have = ASKS[a.is]?.have, need = a.n || 1;
+      if (!have || !c || a.is === 'same') continue;
+      const n = a.done || !S.live(a) ? 0 : have(a, S.list, S), show = n > 0 && (need > 1 || n > need), b = (c.tally ||= c.appendChild(el('b.tally')));
+      if (b.textContent !== String(n)) b.textContent = n;
+      b.className = `tally${show ? ' on' : ''}${n === need ? ' just' : n > need ? ' over' : ''}`;
+    }
     const who = [...new Map(ready.flatMap((r) => r.who).map((o) => [o.t || 'sun', o])).values()].slice(0, 8);
     while (this.marks.length < who.length) { const m = el('div.mark'); this.marks.push(m); this.markBox.append(m); }
     this.marks.forEach((m, i) => {

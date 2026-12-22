@@ -10,13 +10,18 @@ const whole = (o, k = 0.72) => o.in >= k && (o.clear ?? o.open) > 0.55;
 const toys = (v) => v.filter((o) => !o.prop);
 const some = (v, q) => v.filter((o) => is(o, q));
 const near = (a, b, r) => Math.abs(a - b) <= r;
+/** everything of a kind that can be made out in the picture */
+const seen = (v, q) => toys(v).filter((o) => is(o, q) && o.in > 0.14 && (o.clear ?? o.open) > 0.22);
+const groups = (v) => { const by = {}; for (const o of seen(v, {})) (by[o.kind + o.color] ||= []).push(o); return Object.values(by); };
 /** sizes on the screen are compared in units of the frame's width, whatever the shape of the window */
 const tall = (o, S) => o.h * S.ty / S.tx;
 
 export const ASKS = {
   /** n of a kind, of a colour, or of anything */
   count: {
-    test(q, v) { const a = toys(v).filter((o) => is(o, q) && whole(o)); return a.length >= (q.n || 1) ? a : null; },
+    // three means three: one that is only half in the picture is one too many as well
+    test(q, v) { const a = seen(v, q); return a.length === (q.n || 1) && a.every((o) => whole(o)) ? a : null; },
+    have: (q, v) => seen(v, q).length,
     wants: (q) => (q.kind || q.color ? [{ kind: q.kind, color: q.color }] : []),
   },
   /** close enough to fill the picture */
@@ -104,10 +109,9 @@ export const ASKS = {
   /** n that are exactly alike */
   alike: {
     test(q, v) {
-      const by = {};
-      for (const o of toys(v)) if (whole(o)) (by[o.kind + o.color] ||= []).push(o);
-      return Object.values(by).find((a) => a.length >= q.n) || null;
+      return groups(v).find((a) => a.length === q.n && a.every((o) => whole(o))) || null;
     },
+    have: (q, v) => Math.max(0, ...groups(v).map((a) => a.length)),
     wants(q, S) { const n = {}; for (const { t } of S.spots) if (t && (t.pinned || t.visible)) n[t.kind + ',' + t.color] = (n[t.kind + ',' + t.color] || 0) + (t.pinned ? 1.5 : 1); const k = Object.keys(n).sort((a, b) => n[b] - n[a])[0]; return k ? [{ kind: k.split(',')[0], color: k.split(',')[1] }] : []; },
   },
   /** standing between two columns */
@@ -134,15 +138,17 @@ export const ASKS = {
   air: {
     test(q, v) {
       const a = toys(v).filter((o) => o.kind === q.kind && o.t.air && o.t.jump > 0.16 && o.t.jump < 0.84 && whole(o, 0.8));
-      if (!q.over) return a.length >= (q.n || 1) ? a : null;
+      if (!q.over) return (q.n > 1 ? a.length === q.n : a.length) ? a : null;
       for (const b of some(v, { kind: q.over })) for (const o of a) if (b.in > 0.55 && near(o.X, b.X, b.w * 0.85) && o.b > b.e - b.h * 0.35 && o.b < b.e + b.h * 2.4) return [o, b];
       return null;
     },
+    have: (q, v) => toys(v).filter((o) => o.kind === q.kind && o.t.air && o.in > 0.5).length,
     wants: (q) => [{ kind: q.kind }],
   },
   /** only its mirror image */
   mirror: {
-    test(q, v) { const a = toys(v).filter((o) => is(o, q) && o.in < (q.n > 1 ? 0.3 : 0.2) && o.mirror > 0.6 && o.open > 0.6 && Math.max((o.m1 - o.m0) / 2, o.w) > (q.n > 1 ? 0.09 : 0.15)); return a.length >= (q.n || 1) ? a : null; },
+    test(q, v) { const a = toys(v).filter((o) => is(o, q) && o.in < (q.n > 1 ? 0.3 : 0.2) && o.mirror > 0.6 && o.open > 0.6 && Math.max((o.m1 - o.m0) / 2, o.w) > (q.n > 1 ? 0.09 : 0.15)); return (q.n > 1 ? a.length === q.n : a.length) ? a : null; },
+    have: (q, v) => toys(v).filter((o) => is(o, q) && o.in < 0.3 && o.mirror > 0.5 && o.open > 0.5).length,
     wants: (q) => [{ kind: q.kind }],
   },
   /** the thing and its mirror image, both complete */

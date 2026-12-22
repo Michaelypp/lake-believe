@@ -1,6 +1,26 @@
 // Turning your head: mouse (pointer lock), dragging, keys, or turning the phone itself. And walking: WASD, or a thumb.
 import { clamp, damp, wrap } from './gfx/math.js';
 
+/** Browsers on Windows sometimes report a jump of hundreds of pixels that no hand has made, in the middle of a calm movement,
+    while they hold on to the mouse. A real flick builds up and fades over several events; these come alone. So a sudden
+    big one waits for the next: if that goes the same way and is big too, both count, otherwise it never happened. */
+export class Steady {
+  constructor() { this.past = []; this.held = null; }
+  /** takes one movement and returns the one to use: [x, y] */
+  feed(x, y, t) {
+    const far = Math.hypot(x, y), h = this.held;
+    this.held = null;
+    if (h && t - h.t < 90 && far > h.far * 0.3 && x * h.x + y * h.y > 0.5 * far * h.far) { this.keep(h.far); this.keep(far); return [x + h.x, y + h.y]; }
+    if (t - (this.last || 0) > 400) this.past.length = 0;
+    this.last = t;
+    const usual = this.past.length ? this.past.reduce((a, b) => a + b, 0) / this.past.length : 0;
+    if (far > 45 && far > usual * 4 + 12) { this.held = { x, y, far, t }; return [0, 0]; }
+    this.keep(far);
+    return [x, y];
+  }
+  keep(far) { this.past.push(far); if (this.past.length > 6) this.past.shift(); }
+}
+
 export class Look {
   constructor(el, settings) {
     this.el = el;
@@ -23,6 +43,7 @@ export class Look {
     this.feet(false);
     this.stick = null;     // the thumb that walks
     this.zoom = 1;         // the lens, on foot: the wheel, or two fingers
+    this.steady = new Steady();
     this.gyro = null;
     const on = (t, e, f, o) => t.addEventListener(e, f, o);
     on(el, 'pointerdown', (e) => this.down(e));
@@ -89,7 +110,7 @@ export class Look {
 
   move(e) {
     if (!this.on) return;
-    if (this.locked) { const k = this.scale() * (this.walk ? 0.95 : 1.15); this.turn(e.movementX * k, -e.movementY * k * 0.62 * this.tilt); return; }      // on foot you aim, so the head is a little slower
+    if (this.locked) { const k = this.scale() * (this.walk ? 0.95 : 1.15), [x, y] = this.steady.feed(e.movementX, e.movementY, e.timeStamp || performance.now()); this.turn(x * k, -y * k * 0.62 * this.tilt); return; }      // on foot you aim, so the head is a little slower
     if (this.stick?.id === e.pointerId) { this.stick.x = e.clientX; this.stick.y = e.clientY; this.onStick?.(this.stick); return; }
     const d = this.drag, q = this.pinch;
     if (q && q.p[e.pointerId]) { q.p[e.pointerId] = [e.clientX, e.clientY]; const [a, b] = [q.p[q.a], q.p[q.b]]; this.lens(q.zoom * Math.hypot(a[0] - b[0], a[1] - b[1]) / q.far); return; }
@@ -108,7 +129,7 @@ export class Look {
     const d = this.drag;
     if (!d || d.id !== e.pointerId) return;
     this.drag = null;
-    if (performance.now() - d.t > 70) this.vel = 0;
+    if (performance.now() - d.t > 70 || (this.walk && e.pointerType === 'mouse')) this.vel = 0;       // on foot a mouse stops where it stops
     this.vel = clamp(this.vel, -9, 9);
     // a click without dragging also takes the picture (mouse without pointer lock)
     if (e.type === 'pointerup' && e.pointerType === 'mouse' && this.moved < 5 && performance.now() - d.st < 350) this.shoot();

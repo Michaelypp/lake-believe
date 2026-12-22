@@ -173,3 +173,26 @@ test('every photograph on every slip can be taken, on a wide screen and on a pho
 test('colours on the slips are colours of the lake', () => {
   for (const L of LEVELS) for (const a of L.asks) { if (a.color) assert.ok(COLORS.includes(a.color)); for (const c of a.of || []) assert.ok(COLORS.includes(c) || MESH_INFO[c], c); }
 });
+
+test('three means three', () => {
+  const S = go({ ...plain, asks: [{ is: 'count', kind: 'cat', n: 3 }], pool: ['cat'], spots: [[-2.4, -7], [-0.8, -7.4], [0.8, -7.4], [2.4, -7]] }, 2);
+  assert.equal(S.spots.filter((s) => s.t.kind === 'cat').length, 4);
+  assert.equal(S.ready().length, 0, 'four are too many');
+  S.make(S.spots[3], ['chair', 'red']); S.look(0.02);
+  assert.equal(S.ready().length, 1, 'three will do, whatever else there is');
+  S.make(S.spots[2], ['chair', 'red']); S.look(0.02);
+  assert.equal(S.ready().length, 0, 'two are too few');
+});
+
+test('a jump of the mouse that no hand has made is left out, a flick isn’t', async () => {
+  globalThis.matchMedia ||= () => ({ matches: false });
+  const { Steady } = await import('../src/input.js');
+  const run = (list) => { const s = new Steady(); let x = 0, t = 1000; for (const d of list) { t += 4; x += s.feed(d, 0, t)[0]; } return x; };
+  const calm = [6, 7, 7, 8, 7, 6, 7, 8];
+  assert.equal(run([...calm, 560, ...calm]), 112, 'one big jump to the right');
+  assert.equal(run([...calm, 560, -560, ...calm]), 112, 'there and back again');
+  assert.equal(run([...calm, -430, ...calm]), 112, 'or to the left');
+  const flick = [3, 9, 24, 60, 130, 190, 210, 160, 90, 40, 12, 4];
+  assert.equal(run(flick), flick.reduce((a, b) => a + b, 0), 'a fast flick arrives whole');
+  assert.equal(run([80, 95, 90, 70, 30]), 365, 'even from a standstill on a slow screen');
+});
