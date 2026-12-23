@@ -1,6 +1,6 @@
 // On the screen while you walk: the slip with the wanted photographs, the last photograph,
 // marks around what counts, a thread between two things that should meet, and the way to the door.
-import { el, $, fill, restart } from './dom.js';
+import { el, $, fill, restart, letters } from './dom.js';
 import { UI_ICON } from './icons.js';
 import { T, lang } from './i18n.js';
 import { clamp } from '../gfx/math.js';
@@ -195,7 +195,7 @@ export class WalkHud {
   /** k: how much of the photograph can be made out, 0 to 1 */
   develop(k) { if (!this.open_ || Math.abs(k - this.dev) < 0.008) return; this.dev = k; this.open_.style.setProperty('--d', k.toFixed(3)); }
   /** her voice, at the foot of the picture */
-  speak(text) { if (!this.her) return; this.her.classList.toggle('on', !!text); if (text) { $('p', this.her).textContent = text; restart(this.her, 'come'); } }
+  speak(text, at) { if (!this.her) return; this.her.classList.toggle('on', !!text); if (text) { const p = $('p', this.her); p.textContent = text; letters(p, text, at); restart(this.her, 'come'); } }
 
   /** where one request follows another, the later ones wait face down */
   stepwise() { const S = this.w.sim; if (!S.level.steps || S.level.story) return; const at = S.asks.findIndex((a) => !a.done); this.cards.forEach((c, i) => c.classList.toggle('later', at >= 0 && i > at)); }

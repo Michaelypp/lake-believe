@@ -118,7 +118,7 @@ export class Game {
     this.hud.root.classList.toggle('guides', !!save.set.grid);
     document.documentElement.lang = lang.id === 'zh' ? 'zh-CN' : 'en';
     document.title = T().title;
-    this.sound.musicOn = save.set.music; this.sound.sfxOn = save.set.sfx; this.sound.applyMix();
+    this.sound.musicOn = save.set.music; this.sound.sfxOn = save.set.sfx; this.sound.talkOn = save.set.chatter !== false; this.sound.applyMix();
     this.hud.shutter.setAttribute('aria-label', T().ui.shutter);
   }
   /** turn yourself, and the lake turns with you */
@@ -363,7 +363,7 @@ export class Game {
     this.tut = null; say(t.keep); await this.sleep(3200); say(t.go); await this.sleep(2600); say('');
   }
 
-  hold() { this.voice?.hush(); this.held = this.state; this.state = 'paused'; this.look.on = false; this.look.unlock(); }
+  hold() { this.voice?.hush(); this.sound.mum?.(); this.held = this.state; this.state = 'paused'; this.look.on = false; this.look.unlock(); }
   ask(news) {
     const was = this.held;
     this.held = null;

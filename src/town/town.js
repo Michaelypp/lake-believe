@@ -154,7 +154,7 @@ export class Village {
 
   leave() {
     const g = this.g; if (!this.S) return;
-    this.voice.hush(); this.remember(); this.hands(false); this.hud.hide(); g.hud.root.classList.remove('village'); g.look.feet(false); g.look.onStick = null; g.town = null; this.S = null; this.winds = 0;
+    this.voice.hush(); g.sound.mum(); this.remember(); this.hands(false); this.hud.hide(); g.hud.root.classList.remove('village'); g.look.feet(false); g.look.onStick = null; g.town = null; this.S = null; this.winds = 0;
     for (const b of ['crowd', 'birds', 'crickets', 'gale', 'beat']) g.sound.bed(b, 0);
   }
   remember() { const S = this.S; if (!S) return; const held = S.held.length && S.stands?.held && !S.stands.kept; if (!this.fin.on) { const [x, y, z] = held ? S.safe : [S.x, S.y, S.z]; save.village.pos = [x, y, z, S.yaw]; } save.village.tau = S.tau; keep(); }
@@ -317,7 +317,7 @@ export class Village {
   speak(text, secs = 4, now = false) {
     if (!text) return; const left = this.voiceEnd ? this.voiceEnd - this.t : 0;
     if (!now && this.saying && left > 0.15 && left < 14) { this.later(left + 0.3, () => this.speak(text, secs)); return; }
-    this.saying = this.voice.secs(text) > 0; this.toRead = null; this.hud.say(text); this.voiceEnd = this.t + this.takes(text, secs); if (!this.voice.say(text, this.ear())) this.g.sound.murmur?.(text);
+    this.saying = this.voice.secs(text) > 0; this.toRead = null; this.voiceEnd = this.t + this.takes(text, secs); const p = this.voice.say(text, this.ear()) ? null : this.g.sound.murmur?.(text); if (p) this.voiceEnd = Math.max(this.voiceEnd, this.t + p.end + 1.2); this.hud.say(text, save.set.calm ? null : p?.at);
   }
   /** is she next to you, or on the phone? */
   ear() { const S = this.S, f = this.fin, [x, z] = f.on ? [f.her.x, f.her.z] : SHE, d = Math.hypot(x - S.x, z - S.z); return d > 11 ? {} : { near: 1 - d / 16, pan: clamp(Math.sin(Math.atan2(x - S.x, S.z - z) - S.yaw), -1, 1) }; }
@@ -400,7 +400,7 @@ export class Village {
   }
   pauseNow(page = null) {
     const g = this.g, S = this.S; if (!S || g.state !== 'village') return;
-    this.voice.hush(); this.voiceEnd = 0; this.saying = false; this.hud.say(''); this.remember(); g.state = 'paused'; g.look.on = false; g.look.stop(); g.look.unlock(); S.up = false; this.winds = 0; this.hud.finder.style.opacity = '0'; this.hud.bubbles([]); this.hud.posing(false);
+    this.voice.hush(); g.sound.mum(); this.voiceEnd = 0; this.saying = false; this.hud.say(''); this.remember(); g.state = 'paused'; g.look.on = false; g.look.stop(); g.look.unlock(); S.up = false; this.winds = 0; this.hud.finder.style.opacity = '0'; this.hud.bubbles([]); this.hud.posing(false);
     notebook(this, page);
   }
   resume() { const g = this.g; if (g.state !== 'paused' || !this.S) return; g.hud.clearScreen(); g.state = 'village'; g.look.on = true; g.look.lock(); this.hud.key = null; this.hud.e = null; if (this.fin.on) this.fin.slip(); else if (this.hud.now) this.show(this.ask); }

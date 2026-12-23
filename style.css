@@ -650,3 +650,7 @@ button.item:hover { background: #d8e6ea; }
   .sayings header { flex-wrap: wrap; } .sayings header > div { flex: 1; } .sayings header h2 { font-size: 32px; } .sayings .count { width: 100%; margin: 4px 0 0 42px; font-size: 18px; } .saidend .btn.main { white-space: normal; line-height: 1.2; font-size: 21px; padding-inline: 24px; width: auto; } .board.zh { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; } .board { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .unsaid { min-height: 118px; padding: 8px; } .unsaid span.zh { font-size: 32px; } .said span { font-size: 16px; }
 }
 @media (max-height: 520px) and (orientation: landscape) { .bits.zh b { width: 54px; height: 54px; font-size: 34px; } .bits b { font-size: 20px; padding: 6px 12px 7px; } .saidend .one { max-width: 46vw; } .saidend .side { gap: 10px; } .saidend .side .hand { font-size: 20px; } .slot { width: 54px; height: 54px; font-size: 32px; } .tray .tile { width: auto; height: 46px; font-size: 27px; } .tray { grid-template-columns: repeat(6, 50px); gap: 6px; } .choices .tile { padding: 8px 14px; font-size: 16px; } }
+
+/* words that are being said */
+.bleep { text-decoration: none; opacity: 0; animation: bleep .1s linear forwards; }
+@keyframes bleep { to { opacity: 1; } }

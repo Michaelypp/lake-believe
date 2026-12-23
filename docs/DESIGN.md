@@ -25,9 +25,11 @@ The version before this one had good single ideas and a wrong shape. Players wer
 | The judging takes forever | Lights fill gradually, and a picture that is nearly right says what is wrong with it. |
 | Too obvious | Grandma describes what it felt like, not what it looks like. The answer is never the noun in the sentence. |
 
-## Her voice
+## Voices
 
-She had one for an hour: 480 lines, made with a speech model and aged with a tremor. In an empty, drowned village an old woman's voice that isn't quite a person's is a horror game, and this isn't one. So she hums again, two or three low notes for a line, up at the end when it is a question. The code still plays recordings if there are any (`voice.js`), for the day somebody's real grandmother reads them.
+Grandma had a spoken voice for an hour, made with a speech model and aged with a tremor. In an empty, drowned village an old woman's voice that isn't quite a person's is a horror game, and this isn't one.
+
+Now everybody bleeps, like somebody on a very friendly radio from another planet: one short electronic sound for every character, *b*, *z* or *w*, and the words appear one by one along with them. The tones are steps of the scale the music is in, so that a conversation never clashes with it. A sentence goes down, a question ends high, and the same word always sounds the same. Who is speaking is pitch and pace: children are high and fast, the old man looking for his door is low and slow, the streamer mostly buzzes. All of it is computed in `src/audio/babble.js`; there are no recordings, and it can be switched off by itself in the settings.
 
 ## Two times in one frame
 

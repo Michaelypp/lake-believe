@@ -52,3 +52,13 @@ test('the hall impulse follows the device rate without changing note pitch', () 
     assert.equal(s.verb.buffer.length, Math.ceil(sampleRate * 3.4));
   }
 });
+
+test('everybody bleeps: one sound for a character, every letter gets its moment, and a question goes up', async () => {
+  const { plan, bleep, WHO, KINDS, TONES } = await import('../src/audio/babble.js');
+  for (const text of ['你把它带回来干什么？它一天要吃一百斤草。', '……你也站过去。难得人齐。', '家！人！们！！！', '哥。', 'What did you bring him back for? He eats a hundredweight of grass a day.', '… Don’t.']) for (const who in WHO) {
+    const p = plan(text, WHO[who]), said = [...text].map((c, i) => [c, p.at[i]]).filter(([c]) => /[\p{L}]/u.test(c)); assert.equal(p.at.length, text.length); assert.ok(p.notes.length); assert.ok(p.end < 0.6 + text.length * 0.24, `${text} ${p.end}`);
+    said.reduce((a, [, t]) => { assert.ok(t >= a); return t; }, 0); for (const q of p.notes) assert.ok(KINDS.includes(q.kind));
+  }
+  assert.equal(plan('你好吗').notes.length, 3); const last = (t) => plan(t).notes.at(-1).step; assert.ok(last('这是什么？') > last('这是什么。'));
+  for (const k of KINDS) for (const hz of TONES) { const y = bleep(k, hz); assert.ok(y.every((v) => Number.isFinite(v) && Math.abs(v) < 1.2), k + hz); assert.ok(Math.abs(y[0]) < 0.02 && Math.abs(y.at(-1)) < 0.02, 'no click'); }
+});

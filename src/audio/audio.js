@@ -2,6 +2,7 @@
 // whatever comes into view plays its own note. Same kind, same step of the scale; same colour, same octave.
 import * as S from './sounds.js';
 import { KINDS } from '../core/kinds.js';
+import { plan, bleep, WHO, TONES, KINDS as BLEEPS } from './babble.js';
 
 const MAJOR = { scale: [0, 2, 4, 7, 9], chords: [[-24, -17, -8, -5, -1, 2], [-27, -20, -12, -5, -1, 2], [-31, -24, -15, -8, -5, -1], [-29, -22, -15, -10, -5, -1]] };
 const MINOR = { scale: [0, 3, 5, 7, 10], chords: [[-24, -17, -9, -5, -2, 2], [-28, -21, -12, -9, -5, -2], [-31, -24, -16, -9, -5, -2], [-29, -22, -14, -10, -7, -2]] };
@@ -201,12 +202,16 @@ export class Sound {
     for (let i = 0; i < SONG.length; i++) t = this.phrase(i, { at: t, tempo: 0.3, gain: 0.30, box: false });
     for (let i = 0; i < SONG.length; i++) { const t0 = t; t = this.phrase(i, { at: t0, tempo: 0.31, gain: 0.26, box: false }); this.phrase(i, { at: t0, tempo: 0.31, gain: 0.16 }); }
   }
-  /** she says something: two or three low notes, up at the end if it is a question */
-  murmur(text) {
-    if (!this.ctx || !this.buf) return;
-    const t = this.ctx.currentTime + 0.04, ask = /[？?]/.test(text), n = Math.min(3, 1 + Math.ceil(text.length / 14)), from = text.length % 3;
-    for (let i = 0; i < n; i++) this.note('felt', this.degree(from + (ask ? i : -i), -12), { gain: 0.15 - i * 0.02, at: t + i * 0.13, wet: 0.35 });
+  /** somebody says something. Gives back when each letter is said, so that it can appear just then */
+  murmur(text, { who = 'granny', id = who, pan = 0, gain = 1 } = {}) {
+    if (this.talkOn === false || !text) return null; const w = WHO[who] || WHO.granny, p = plan(text, w), c = this.ctx; if (!c || !this.buf) return p;
+    if (!this.bleeps) { this.bleeps = {}; for (const hz_ of TONES) for (const k of BLEEPS) { const d = bleep(k, hz_), b = c.createBuffer(1, d.length, 44100); b.copyToChannel(d, 0); this.bleeps[k + hz_] = b; } }
+    this.mum(id); const out = c.createGain(), t0 = c.currentTime + 0.03, live = []; out.gain.value = 0.42 * gain; let to = this.sfx; if (pan && c.createStereoPanner) { to = c.createStereoPanner(); to.pan.value = pan; to.connect(this.sfx); } out.connect(to); const wet = c.createGain(); wet.gain.value = 0.10; out.connect(wet); wet.connect(this.sfxWet);
+    for (const q of p.notes) { const f = hz(this.degree(q.step, 0)), base = TONES.reduce((a, b) => (Math.abs(Math.log2(f / b)) < Math.abs(Math.log2(f / a)) ? b : a)), n = c.createBufferSource(), g = c.createGain(); n.buffer = this.bleeps[q.kind + base]; n.playbackRate.value = f / base; g.gain.value = q.g; n.connect(g); g.connect(out); n.start(t0 + q.at); live.push(n); }
+    (this.talking ||= {})[id] = { out, live }; return p;
   }
+  /** stops talking: one of them, or everybody */
+  mum(who) { const t = this.talking; if (!t) return; for (const k of who ? [who] : Object.keys(t)) { const o = t[k]; if (!o) continue; delete t[k]; o.out.gain.setTargetAtTime(0.0001, this.ctx.currentTime, 0.02); for (const n of o.live) try { n.stop(this.ctx.currentTime + 0.12); } catch { /* it has been */ } } }
   enough() { const t = this.ctx ? this.ctx.currentTime : 0; [0, 2, 4, 5, 7, 9].forEach((d, i) => this.note('bell', this.degree(d, 12), { gain: 0.30, at: t + i * 0.085, wet: 1 })); }
   dusk() { const t = this.ctx ? this.ctx.currentTime : 0; [5, 4, 2, 0].forEach((d, i) => this.note('felt', this.degree(d, -12), { gain: 0.30, at: t + i * 0.28, wet: 0.7 })); }
 

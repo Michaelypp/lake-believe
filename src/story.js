@@ -50,7 +50,7 @@ export class Story extends Walker {
   }
   /** nothing counts for a moment: she is still talking */
   hush(secs) { this.sim.hush = this.sim.time + secs; }
-  leave() { this.toRead = null; this.mouth.hush(); super.leave(); this.g.sound.quiet?.(1); }
+  leave() { this.toRead = null; this.mouth.hush(); this.g.sound.mum?.(); super.leave(); this.g.sound.quiet?.(1); }
 
   /* every frame ------------------------------------------------------------------------ */
   tick(dt, inputDt) {
@@ -239,7 +239,9 @@ export class Story extends Walker {
   }
 
   /* what she says ------------------------------------------------------------------------- */
-  speak(text, secs = 4) { this.voice = text; this.toRead = null; this.hud.speak(text); this.talk = text ? this.g.clock + Math.max(secs, this.mouth.secs(text) + 0.6) : 0; if (!text) this.mouth.hush(); else if (!this.mouth.say(text, { near: 0.8 })) this.g.sound.murmur?.(text, this.i); }
+  speak(text, secs = 4) { this.voice = text; this.toRead = null; if (!text) { this.mouth.hush(); this.talk = 0; this.hud.speak(''); return; }
+    const p = this.mouth.say(text, { near: 0.8 }) ? null : this.g.sound.murmur?.(text); this.talk = this.g.clock + Math.max(secs, this.mouth.secs(text) + 0.6, (p?.end || 0) + 1.2); this.hud.speak(text, save.set.calm ? null : p?.at);
+  }
   /** her own voice, where it has been recorded */
   get mouth() { return (this.g.voice ||= new Voice(this.g.sound)); }
   /** what she asks for is read out once, when she has finished what she was saying */

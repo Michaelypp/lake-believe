@@ -9,6 +9,8 @@ import { clamp, smooth, wrap, lin } from '../gfx/math.js';
 
 const DEG = Math.PI / 180;
 /** mesh, colour, where, which way (degrees, 0 = south); ask: what they wish for (see day1.js). turns: looks round at you */
+/** how they sound, see audio/babble.js */
+const TALK = { streamer: 'lad', snapper: 'lad', tourist: 'lad', gauger: 'man', hooker: 'man', vendor: 'man', painter: 'man', oldman: 'grandpa', oldlady: 'old', kid: 'child', netkid: 'child' };
 export const FOLK = [
   { id: 'streamer', mesh: 'streamer', color: '#f2b632', x: 1.75, z: 45.2, look: -25, ask: 'stream', hops: true },
   { id: 'gauger', mesh: 'gauger', color: '#f27a1f', x: 3.8, z: 7.0, look: -150, turns: true },
@@ -47,7 +49,10 @@ export class Folk {
   }
   get(id) { return this.list.find((f) => f.id === id); }
   where(id) { const f = this.get(id); return this.v.spotOn(f.x, f.y + f.h * 0.7, f.z); }
-  say(f, text) { f.line = text; f.until = this.v.t + 1.7 + text.length * (lang.id === 'zh' ? 0.15 : 0.058); this.v.g.sound.murmur?.(text, { low: f.id !== 'kid' }); }
+  say(f, text) {
+    const v = this.v, S = v.S, d = Math.hypot(f.x - S.x, f.z - S.z), p = v.g.sound.murmur?.(text, { who: TALK[f.id] || 'woman', id: f.id, pan: clamp(Math.sin(Math.atan2(f.x - S.x, S.z - f.z) - S.yaw), -0.8, 0.8), gain: 0.85 / (1 + d * 0.10) });
+    f.line = text; f.at = save.set.calm ? null : p?.at; f.until = v.t + Math.max((p?.end || 0) + 1.1, 1.7 + text.length * (lang.id === 'zh' ? 0.15 : 0.058));
+  }
   /** their wish came true */
   happy(id) { const f = this.get(id), w = words().folk[id], v = this.v; f.done = true; f.happyAt = v.t; f.line = ''; f.queue = [w.done, w.done2].filter(Boolean); f.rest = v.t + 0.9; f.i = 0; if (f.then) v.later(2.4, () => { f.walk = { t: 0, from: [f.x, f.z], secs: 6.5 }; }); if (id === 'snapper') for (const t of [2.2, 3.4, 4.3]) v.later(t, () => { v.g.lens.flash = Math.max(v.g.lens.flash, 0.35); v.g.sound.play('shutter', { gain: 0.25, rate: 1.2 }); }); if (w.she) v.later(9.5, () => { if (!v.voiceEnd) v.speak(w.she, 4.6); }); }
 
@@ -85,7 +90,7 @@ export class Folk {
       if (d < NEAR && !S.up && !v.voiceEnd) { const l = f.done ? w.after : f.ask || !save.village.met[f.id] ? w.near : w.after; f.said = l.length; this.say(f, l[Math.min(f.i, l.length - 1)]); if (!f.done && f.ask && f.i === l.length - 1 && !save.village.met[f.id]) v.later(1.4, () => this.met(f)); out.push(f); }
     }
     if (S.up || v.g.state !== 'village') { v.hud.bubbles([]); return; }
-    v.hud.bubbles(out.map((f) => { const p = v.spotOn(f.x, f.y + f.h * f.k + 0.22, f.z); return p && { id: f.id, text: f.line, x: p.x, y: p.y, k: clamp(1.15 - p.d * 0.05, 0.62, 1) }; }).filter(Boolean));
+    v.hud.bubbles(out.map((f) => { const p = v.spotOn(f.x, f.y + f.h * f.k + 0.22, f.z); return p && { id: f.id, text: f.line, at: f.at, x: p.x, y: p.y, k: clamp(1.15 - p.d * 0.05, 0.62, 1) }; }).filter(Boolean));
   }
   /** now you know what they want */
   met(f) {
