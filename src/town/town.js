@@ -460,7 +460,7 @@ export class Village {
   }
   pauseNow(page = null) {
     const g = this.g, S = this.S; if (!S || g.state !== 'village') return;
-    this.voice.hush(); g.sound.mum(); this.voiceEnd = 0; this.saying = false; this.hud.say(''); this.remember(); g.state = 'paused'; g.look.on = false; g.look.stop(); g.look.unlock(); S.up = false; this.winds = 0; this.hud.finder.style.opacity = '0'; this.hud.bubbles([]); this.hud.posing(false);
+    this.voice.hush(); g.sound.mum(); this.voiceEnd = 0; this.saying = false; this.hud.say(''); this.remember(); g.state = 'paused'; g.look.on = false; g.look.stop(); g.look.unlock(); S.up = false; this.winds = 0; this.hud.finder.style.opacity = '0'; this.hud.bubbles([]); this.hud.posing(false); this.hud.layer(0);
     notebook(this, page);
   }
   resume() { const g = this.g; if (g.state !== 'paused' || !this.S) return; g.hud.clearScreen(); g.state = 'village'; g.look.on = true; g.look.lock(); this.hud.key = null; this.hud.e = null; if (this.fin.on) this.fin.slip(); else if (this.hud.now) this.show(this.ask); }
