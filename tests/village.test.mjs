@@ -92,5 +92,13 @@ test('Grandma has said nearly everything she says', () => {
   assert.equal(keyOf('两个大黄。'), herKey('两个大黄。'));
 });
 test('the hand font has every character that is spoken in the village', () => {
-  const src = readFileSync(new URL('../tools/fonts/build.py', import.meta.url), 'utf8'); assert.match(src, /town\/words\.js/); assert.match(src, /town\/map\.js/);
+  const src = readFileSync(new URL('../tools/fonts/build.py', import.meta.url), 'utf8'); for (const f of ['words', 'sayings', 'map']) assert.match(src, new RegExp(`town/${f}\\.js`));
+});
+test('whoever can come along has something to say, and the town has something to say about it', async () => {
+  const { SAYINGS } = await import('../src/town/sayings.js'), { THREADS, MEMBERS } = await import('../src/town/chat.js'), { zh, en } = SAYINGS, own = ['girl', 'brother', 'flyer', 'tripod', 'umbrella', 'letter', 'creel'];
+  for (const m of S.day.cast) if (m.person && m.hold && m.mesh) assert.ok(zh.then[m.id]?.length && en.then[m.id]?.length === zh.then[m.id].length, `${m.id} says something`);
+  for (const k of ['then', 'you', 'flee']) assert.deepEqual(Object.keys(zh[k]), Object.keys(en[k])); for (const k in zh) assert.equal(typeof zh[k], typeof en[k], k);
+  for (const l of Object.values(zh.then).flat()) assert.ok(l.length <= 18, l); for (const l of Object.values(en.then).flat()) assert.ok(l.length <= 48, l);
+  assert.deepEqual(Object.keys(THREADS.zh), Object.keys(THREADS.en)); for (const id in THREADS.zh) { const a = THREADS.zh[id], b = THREADS.en[id]; assert.deepEqual(a.map((q) => q[0]), b.map((q) => q[0]), id); for (const [w] of a) assert.ok(w === 0 || MEMBERS[w], `${id}: ${w}`); assert.ok(id === 'end' || a[0][0] === 0, id); }
+  for (const m of S.day.cast) if (m.hold && !own.includes(m.id) && !/^kit|^treeladder/.test(m.id) && !m.extra) assert.ok(THREADS.zh[m.id], `nobody has noticed ${m.id}`);
 });

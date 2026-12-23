@@ -282,7 +282,7 @@ export class Village {
     this.later(lines ? 3.3 : 1.1, () => { this.speak(w.held[o.id], 4.4); if (o.id === 'brother') this.later(this.takes(w.held.brother, 4.4) + 0.4, () => this.speak(w.held.brother2, 3.6)); });
   }
   /** a browser only has room for so much. What can be drawn again goes first, then the oldest pictures together */
-  stash() { const d = save.village; if (keep()) return true; for (const id in d.done) if (d.done[id].now && d.done[id].cam) { d.done[id].now = ''; if (keep()) return true; } while (d.poses?.length > 1) { d.poses.shift(); if (keep()) return true; } return false; }
+  stash() { const d = save.village; if (keep()) return true; for (const id in d.done) if (d.done[id].now && d.done[id].cam) { d.done[id].now = ''; if (keep()) return true; } for (const q of (d.chat || []).slice(0, -8)) if (q.pic) { q.pic = ''; if (keep()) return true; } while (d.poses?.length > 1) { d.poses.shift(); if (keep()) return true; } return false; }
   /** that was the one she meant */
   got(a, src) {
     const g = this.g, w = words(), S = this.S;

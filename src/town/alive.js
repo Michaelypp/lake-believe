@@ -27,7 +27,7 @@ export class Alive {
     const v = this.v, S = v.S, W = says(), said = (save.village.said ||= {}), post = S.asks.find((a) => a.id === 'post'); let n = 0; if (v.fin.on) return 0; this.letter = !mute && !!S.know.you && !S.know.mail && !post.shut && list.some((h) => h.id === 'postman');      // then everybody else is quiet
     for (const h of [...list].sort((a, b) => far(a.p.x, a.p.z, S.x, S.z) - far(b.p.x, b.p.z, S.x, S.z))) {
       if (!h.m.person && !ACTS[h.id] || this.letter && h.id === 'goose') continue; const mute_ = mute || this.letter && h.id !== 'postman';
-      const own = S.know.you && W.you[h.id], k = own && (said[`you_${h.id}`] || 0) < own.length ? `you_${h.id}` : h.id, l = k === h.id ? W.then[h.id] : own, text = !mute_ && n < 3 && l ? l[(said[k] || 0) % l.length] : null; if (text) said[k] = (said[k] || 0) + 1;
+      const own = S.know.you && W.you[h.id], k = own && (said[`you_${h.id}`] || 0) < own.length ? `you_${h.id}` : h.id, l = k === h.id ? W.then[h.id] : own, text = !mute_ && n < 3 && l && ((said[k] || 0) < l.length || Math.random() < 0.35) ? l[(said[k] || 0) % l.length] : null; if (text) said[k] = (said[k] || 0) + 1;
       h.life = { at: v.t, k: 1, till: 7.5, x: h.p.x, y: h.p.y, z: h.p.z, yaw: h.p.yaw || 0, text, key: k, say: 0.8, mute: mute_ }; if (text) n++; if (!this.list.includes(h)) this.list.push(h);
     }
     return n;
@@ -62,7 +62,8 @@ export class Alive {
   crowd(f, secs, fn, wait = 0) { f.act = { at: this.v.t + wait, secs, fn }; }
 
   tick(dt) {
-    const v = this.v, S = v.S, t = v.t; if (v.fin.on && !this.list.length) return;
+    const v = this.v, S = v.S, t = v.t;
+    if (v.fin.on) { if (!this.over) { this.over = true; this.list.forEach((h) => { h.life = null; }); this.list = []; this.drops = []; this.away = v.dog.play = null; for (const f of v.folk.list) f.act = f.put = null; } return; }      // from here on it is only the two of you
     for (const h of this.list) {
       const L = h.life; if (!L) continue; const a = t - L.at, b = h.p, d = far(S.x, S.z, L.x, L.z), live = a < L.till, act = L.idle ? null : ACTS[h.id];
       L.tip = L.up = L.roll = L.step = 0; L.mesh = L.do = null; L.turn = 6; L.look = h.m.person && live && d < 15 && a > 0.3 ? Math.atan2(S.x - L.x, S.z - L.z) : b.yaw || 0;
@@ -72,9 +73,9 @@ export class Alive {
       L.yaw += wrap(L.look - L.yaw) * (1 - Math.exp(-dt * L.turn)); L.k = damp(L.k, live ? 1 : 0, 4, dt);
       if (!live && !L.step && a > L.till + 0.5 && Math.abs(wrap(L.yaw - (b.yaw || 0))) < 0.03) { h.life = null; h.next = t + 16 + Math.random() * 16; }
     }
-    this.list = this.list.filter((h) => h.life && (S.held.includes(h) || S.kept.includes(h)));
+    this.list = this.list.filter((h) => h.life && (S.held.includes(h) || S.kept.includes(h))); if (v.dog.play && !this.list.some((h) => h.id === 'dog')) v.dog.play = null; if (this.away && !this.list.some((h) => h.id === 'photoman')) this.away = null;
     // whoever has been given to somebody stays, and every now and then it is that day again
-    if (!v.fin.on && (this.look = (this.look || 0) - dt) < 0) {
+    if ((this.look = (this.look || 0) - dt) < 0) {
       this.look = 0.4;
       for (const h of S.kept) { const d = far(h.p.x, h.p.z, S.x, S.z); if (h.life || d > 20 || v.voiceEnd) continue; const amb = AGAIN.has(h.id) && t > (h.next ??= t + 5 + Math.random() * 8), hello = h.m.person && d < 3.4 && t > (h.saw || 0); if (!amb && !hello) continue; h.saw = t + 12; h.life = { at: t, k: 0, till: amb ? 7 : 3.2, x: h.p.x, y: h.p.y, z: h.p.z, yaw: h.p.yaw || 0, mute: true, idle: !amb, again: true }; this.list.push(h); }
     }

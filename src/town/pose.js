@@ -15,7 +15,7 @@ export class Pose {
   find() {
     const v = this.v, S = v.S; if (S.up || v.fin.on || v.lost.seen || S.climb || S.vy || S.water - S.y > 0.62) return null; let best = null, bs = 9;
     for (const h of [...S.held, ...S.kept]) {
-      if (!h.m.person && !PETS.includes(h.id)) continue; const dx = h.p.x - S.x, dz = h.p.z - S.z, d = Math.hypot(dx, dz), a = Math.abs(wrap(Math.atan2(dx, -dz) - S.yaw)), big = h.id === 'elephant' ? 1.7 : 0; if (d < 1.7 + big || d > 8.5 + big * 2 || a > 0.62 || Math.abs(h.p.y - S.y) > 1.7) continue;
+      if (!h.m.person && !PETS.includes(h.id) || h.life && far(h.life.x, h.life.z, h.p.x, h.p.z) > 0.35) continue; const dx = h.p.x - S.x, dz = h.p.z - S.z, d = Math.hypot(dx, dz), a = Math.abs(wrap(Math.atan2(dx, -dz) - S.yaw)), big = h.id === 'elephant' ? 1.7 : 0; if (d < 1.7 + big || d > 8.5 + big * 2 || a > 0.62 || Math.abs(h.p.y - S.y) > 1.7) continue;
       const turned = 0.5 + 0.5 * Math.cos((h.p.yaw || 0) - Math.atan2(-dx, -dz)), s = a + d * 0.05 + (h.kept ? 0.12 : 0) - (['girl', 'brother'].includes(h.id) ? 0.35 : big ? 0.45 : h.m.person ? 0.28 * turned : 0.25); if (s < bs) { bs = s; best = h; }
     }
     if (!best) return null; const at = this.place(best); return at && { h: best, at };
@@ -38,7 +38,7 @@ export class Pose {
     if (p.t > p.run + 0.25 + 3 * 0.62 + 0.9) { this.on = null; this.look = 0.6; v.dog.posed = null; }
   }
   start() {
-    const v = this.v, S = v.S, q = this.who && this.find(); if (!q || this.on) return false; const { h, at } = q, big = h.id === 'elephant', c = Math.cos(S.yaw), s = Math.sin(S.yaw), from = [S.x + c * at.s * 0.75 - s * 0.2, S.z + s * at.s * 0.75 + c * 0.2];
+    const v = this.v, S = v.S, q = this.who && this.find(); if (!q || this.on) return false; for (const o of v.alive.list) if (o.life && far(o.life.x, o.life.z, o.p.x, o.p.z) < 0.35) o.life.idle = true; const { h, at } = q, big = h.id === 'elephant', c = Math.cos(S.yaw), s = Math.sin(S.yaw), from = [S.x + c * at.s * 0.75 - s * 0.2, S.z + s * at.s * 0.75 + c * 0.2];
     if (v.dog.mine) { const e = [S.x - h.p.x, S.z - h.p.z], l = Math.hypot(...e) || 1, a = [-e[1] / l * -at.s, e[0] / l * -at.s], k = big ? 1.9 : 0.55; v.dog.posed = { x: h.p.x + a[0] * k + e[0] / l * (big ? 2 : 0.62), z: h.p.z + a[1] * k + e[1] / l * (big ? 2 : 0.62), run: true, sit: true, look: 'you' }; if (h.id === 'drawing') [v.dog.posed.x, v.dog.posed.z] = board(h.p, 0.98, 0.95); }
     // everybody has to fit: you, them, whoever stands with them, and the dog in front
     const all_ = [[at.x, at.z, at.y, 1.75, 0.46], ...[...S.held, ...S.kept].filter((o) => (o === h && h.id !== 'drawing') || (o.m.person && far(o.p.x, o.p.z, h.p.x, h.p.z) < 1.5 && Math.abs(o.p.y - h.p.y) < 0.8)).map((o) => [o.p.x, o.p.z, o.p.y, (o.m.h || 1.7) * (o.m.k && o.m.k < 1 ? o.m.k : 1) * 1.03, o.id === 'elephant' ? 1.7 : 0.42])]; if (h.id === 'drawing') for (const a of [0.21, 0.97]) all_.push([...board(h.p, a, 0), h.p.y, 1.0, 0.3]); if (v.dog.posed) all_.push([v.dog.posed.x, v.dog.posed.z, h.p.y, 0.7, 0.26]);

@@ -158,7 +158,7 @@ export class Chat {
   /** one message after the other in the corner of the screen, once nobody is talking to you */
   tick(dt) {
     const v = this.v; if (this.now) {
-      const q = this.now; q.t += dt; if (v.S.up) q.t = Math.min(q.t, q.next - 0.4); if (q.t < q.next) return; q.i++; if (q.i >= q.lines.length) { this.now = null; v.hud.ping(null); this.wait = 2.5; return; }
+      const q = this.now; if (!v.voiceEnd || q.i < 0) q.t += dt; if (v.S.up) q.t = Math.min(q.t, q.next - 0.4); if (q.t < q.next) return; q.i++; if (q.i >= q.lines.length) { this.now = null; v.hud.ping(null); this.wait = 2.5; return; }
       const [who, text] = q.lines[q.i]; q.next = q.t + 1.5 + text.length * (zh() ? 0.13 : 0.05); v.hud.ping({ q: q.q, group: groupName(), her: who === 'granny', who: named(who), ava: this.face(who), text, first: q.i === 0, n: q.i }); v.g.sound.note?.('mallet', 79 + (q.i % 2) * 5, { gain: 0.10, wet: 0.2 }); return;
     }
     if ((this.wait -= dt) > 0 || !this.queue.length || v.voiceEnd || v.S.up || v.reading || v.pose.on || v.alive.list.some((h) => h.life?.line || h.life?.cam)) return;
