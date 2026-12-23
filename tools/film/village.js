@@ -6,11 +6,13 @@ import { LIN } from '/src/stage.js';
 import { at } from '/src/town/paths.js';
 import { ROPE } from '/src/town/map.js';
 import { clamp } from '/src/gfx/math.js';
+import { talk } from '/src/town/chat.js';
+import { el } from '/src/ui/dom.js';
 
 export const BEAT = 1.8;
 const DEG = Math.PI / 180, W = {
-  zh: { gone: '外婆的老家，在水底下。', back: '今年冬天，水退了。', lift: '举起相机，\n从前还在里头。', day: '转一转，\n那一天就往前走。', shot: '拍下来，\n它就到现在来。', bridge: '断了的桥，\n那天还没断。', climb: '那天上得去的地方，\n今天也上得去。', wait: '有人等一张照片，\n等了六十年。', find: '泥里还有东西。', pose: '跟八岁的外婆，\n合一张影。', ship: '六十年了，它还在。', play: '打开浏览器就能玩' },
-  en: { gone: 'Grandma’s village\nis at the bottom of a lake.', back: 'This winter\nthe water went down.', lift: 'Hold up the camera.\nIt’s all still in there.', day: 'Turn the film,\nand the day goes by.', shot: 'Take the picture,\nand it comes along.', bridge: 'The bridge is out.\nIt wasn’t, that day.', climb: 'Where you could climb then,\nyou can climb now.', wait: 'Some have waited sixty years\nfor a photograph.', find: 'There’s more in the mud.', pose: 'A picture with Grandma.\nShe was eight.', ship: 'Sixty years.\nIt’s still there.', play: 'Play it in your browser' },
+  zh: { gone: '外婆的老家，在水底下。', back: '今年冬天，水退了。', lift: '举起相机，\n从前还在里头。', day: '转一转，\n那一天就往前走。', shot: '拍下来，\n它就到现在来。', bridge: '断了的桥，\n那天还没断。', climb: '那天上得去的地方，\n今天也上得去。', wait: '有人等一张照片，\n等了六十年。', find: '泥里还有东西。', pose: '跟八岁的外婆，\n合一张影。', ship: '六十年了，它还在。', alive: '照片里的，\n还能动几秒。', town: '你在拍从前。\n镇上的人在拍你。', window: '六十年前的橱窗里，\n挂着你。', pear: '给外婆一个梨。\n她八岁。', tree: '它等了六十年。', play: '打开浏览器就能玩' },
+  en: { gone: 'Grandma’s village\nis at the bottom of a lake.', back: 'This winter\nthe water went down.', lift: 'Hold up the camera.\nIt’s all still in there.', day: 'Turn the film,\nand the day goes by.', shot: 'Take the picture,\nand it comes along.', bridge: 'The bridge is out.\nIt wasn’t, that day.', climb: 'Where you could climb then,\nyou can climb now.', wait: 'Some have waited sixty years\nfor a photograph.', find: 'There’s more in the mud.', pose: 'A picture with Grandma.\nShe was eight.', ship: 'Sixty years.\nIt’s still there.', alive: 'A photograph has\na few seconds left in it.', town: 'You photograph the past.\nThe town photographs you.', window: 'In a window, sixty years ago,\nthere’s a picture of you.', pear: 'Give Grandma a pear.\nShe’s eight.', tree: 'It has been waiting\nfor sixty years.', play: 'Play it in your browser' },
 };
 const smooth = (x) => (x = clamp(x), x * x * (3 - 2 * x));
 
@@ -22,8 +24,8 @@ export class Director {
     const css = document.createElement('style'); css.textContent = `.film-layer { position: fixed; inset: 0; pointer-events: none; z-index: 60; }
       .film-text { position: absolute; left: 0; right: 0; text-align: center; font-family: Hand, serif; color: #fff; line-height: 1.32; white-space: pre-line; font-size: var(--s); text-shadow: 0 .03em .34em rgba(20, 10, 44, .85), 0 0 .08em rgba(20, 10, 44, .8); animation: film-in .5s ease-out both; }
       .film-text.out { animation: film-out .35s ease-in both; } @keyframes film-in { from { opacity: 0; translate: 0 .25em; } } @keyframes film-out { to { opacity: 0; } } .film-text.url { font-family: Round, sans-serif; font-weight: 900; color: #ffcb2b; }
-      .film-town .vbox, .film-town .vtip, .film-town .voice, .film-town .halt, .film-town .vposeb, .film-town .vnote, .film-town #shutter, .film-town .stick, .film-town .vdown, .film-town .toast, .film-town .corner { display: none !important; } .film-town #screens { visibility: hidden !important; } .film-town #screens * { visibility: hidden !important; } .film-bare .vfinder, .film-bare .vlast, .film-bare .vtalk { display: none !important; }
-      .film-black { position: absolute; inset: 0; background: #17131f; animation: film-black .7s ease-out both; } .film-black.end { animation: film-black .5s ease-in reverse both; } @keyframes film-black { from { opacity: 1; } to { opacity: 0; } }`; document.head.append(css);
+      .film-town .vbox, .film-town .vtip, .film-town .voice, .film-town .halt, .film-town .vposeb, .film-town .vping, .film-town .vcarry, .film-town .vnote, .film-town #shutter, .film-town .stick, .film-town .vdown, .film-town .toast, .film-town .corner { display: none !important; } .film-town #screens { visibility: hidden !important; } .film-town #screens * { visibility: hidden !important; } .film-bare .vfinder, .film-bare .vlast, .film-bare .vtalk { display: none !important; }
+      .film-black { position: absolute; inset: 0; background: #17131f; animation: film-black .7s ease-out both; } .film-black.end { animation: film-black .5s ease-in reverse both; } .film-chat { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(30, 20, 52, .34); backdrop-filter: blur(9px); } .film-chat .vchat { margin: 0; width: min(560px, 90vw); max-width: none; height: min(86vh, 760px); display: flex; flex-direction: column; zoom: var(--z, 1); } .film-chat .vcbody { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden; } .film-chat .vmsg { animation: film-pop .34s cubic-bezier(.2, 1.4, .4, 1) both; transform-origin: 0 100%; } .film-chat .vmsg .shot img { width: 270px; } @keyframes film-pop { from { opacity: 0; scale: .8; translate: 0 14px; } } @keyframes film-black { from { opacity: 1; } to { opacity: 0; } }`; document.head.append(css);
     const draw = game.draw.bind(game); game.draw = () => { if (!window.__skip) draw(); };
     const tick = game.tick.bind(game); game.tick = (dt, i) => { this.drive(dt); tick(dt, i); if (this.after) this.after(); };
   }
@@ -104,12 +106,37 @@ export const SCENES = {
   ship: { beats: 3, async run(D) {
     const v = D.town([[0, -13.4, -107.4, 157, -0.07, 14.0], [5.4, -12.7, -105.6, 160, -0.09, 13.7]], { bare: true, dog: false, tau: 18.9 }); v.S.up = true; let k = 0; v.e = 1; v.S.raise = 1; D.turn(18.75, 19.45, 5.4); v.rect = () => { const u = smooth((D.t - 0.9) / 0.9) ; k = Math.max(0.0001, u); return [0.5 - k / 2, 0.5 - k / 2, k, k]; }; const off = D.text(D.words.ship); await D.wait(4.4); off();
   } },
+  /* the goose has seen somebody it doesn't like */
+  goose: { beats: 3, async run(D) {
+    const v = D.town(D.tall ? [[0, 2.6, -6.4, -34, -0.06], [5.4, 2.3, -6.8, -36, -0.05]] : [[0, 3.5, -7.6, -46, -0.06], [5.4, 3.0, -8.1, -49, -0.05]], { done: ['arch', 'bridge', 'grudge'], dog: false, tau: 10.2, glow: ['wed'] }), S = v.S; const m = S.day.cast.find((c) => c.id === 'goose'), p = m.at(at(10.2)); S.held.push(S.bring(m, { ...p, x: -2.4, z: -8.6, yaw: 2.4 }, at(10.2))); v.alive.wake(S.held); const off = D.text(D.words.alive); await D.wait(4.8); off();
+  } },
+  /* and the elephant has found the water */
+  rain: { beats: 2, async run(D) {
+    const v = D.town([[0, -2.3, 41.6, 142, 0.05], [3.6, -2.15, 41.9, 143, 0.09]], { dog: false, glow: ['arch', 'stream', 'elephant'] }); v.S.regive([['elephant', at(7.14)], ['mahout', at(7.14)]]); v.folk.get('streamer').done = true; for (const h of v.S.kept) h.next = h.id === 'elephant' ? 0 : 99; for (let i = 0; i < 66; i++) { v.g.tick(1 / 30, 1 / 30); } D.path([[0, -2.3, 41.6, 142, 0.05], [3.6, -2.15, 41.9, 143, 0.09]]);
+  } },
+  /* what the town makes of it */
+  group: { beats: 5, async run(D) {
+    const T = D.tall, v = D.town([[0, 0.5, 45.7, 153, 0.0], [9, 0.5, 45.7, 153, 0.0]], { done: [], dog: true, tau: 6.95 }), S = v.S, m = S.day.cast.find((c) => c.id === 'elephant'); S.held.push(S.bring(m, m.at(at(6.95)), at(6.95))); v.alive.wake(S.held, true); v.dog.x = -0.4; v.dog.z = 48.6; v.dog.y = 0.7; for (let i = 0; i < 124; i++) v.g.tick(1 / 30, 1 / 30);
+    const q = v.chat.snap(S.held[0]); if (!q) throw new Error('nobody has seen it'); q.intro = 1; q.by = 'guide'; D.path([[0, 0.5, 45.7, 153, 0.0], [9, 0.5, 45.5, 153, 0.0]]); const body = el('div.vcbody'), box = el('div.film-chat', el('div.vchat', el('div.vchead', el('b', { text: lang.id === 'zh' ? '湖里镇互助群' : 'Lake Town Neighbours' }), el('span', { text: '(128)' })), body)); if (T) box.firstChild.style.setProperty('--z', '0.96');
+    const off = T ? () => {} : () => {}; await D.wait(0.15); D.layer.append(box); let last = null; const lines = talk(q), at_ = [0.55, 1.75, 2.75, 4.0, 5.35, 6.95], post = (who, n) => { const r = v.chat.row(who, n, who !== last); last = who; body.append(r); v.g.sound.note?.('mallet', who === 'granny' ? 74 : 79, { gain: 0.16, wet: 0.2 }); };
+    post(q.by, el('button.shot', el('img', { src: q.pic, alt: '' }))); let t = 0; for (let i = 0; i < lines.length; i++) { await D.wait(at_[i] - t); t = at_[i]; post(lines[i][0], el('p', { text: lines[i][1] })); } off();
+  } },
+  /* a stranger. He wants a picture; and then it is sixty years ago again */
+  window: { beats: 5, async run(D) {
+    const v = D.town([[0, 1.25, 5.35, 128, -0.03], [9, 1.15, 5.25, 128, -0.03]], { done: ['arch', 'bridge', 'two', 'five'], dog: false, tau: 9.0 }), S = v.S, m = S.day.cast.find((c) => c.id === 'photoman'); S.know.you = 1; v.gate(); Object.assign(v.folk.get('gauger'), { gone: true, rest: 1e9 }); const p = m.at(at(9.0)); S.held.push(S.bring(m, { ...p, yaw: -0.9, do: undefined }, at(9.0))); v.alive.wake(S.held); for (let i = 0; i < 52; i++) v.g.tick(1 / 30, 1 / 30); D.path([[0, 1.25, 5.35, 128, -0.03], [4.4, 1.15, 5.25, 128, -0.03]]);
+    await D.wait(4.5); v.hud.unpose(); S.let_go(); v.alive.list = []; S.tau = at(11.1); D.path([[0, -0.5, 25.1, 86, 0.0], [4.5, 0.75, 25.62, 90, 0.015]]); S.y = S.now.floor(-0.5, 25.1, 1.4); v.raise(); const off = D.text(D.words.window, { y: D.top }); await D.wait(4.1); off();
+  } },
+  /* half of it is for her brother */
+  pear: { beats: 4, async run(D) {
+    const v = D.town([[0, 2.2, 5.6, 58, -0.12], [7.2, 2.3, 5.5, 58, -0.12]], { done: ['arch', 'bridge', 'two', 'five'], dog: false, tau: 10.6 }), S = v.S, m = S.day.cast.find((c) => c.id === 'girl'); S.know.you = 1; S.know.have = 'pear'; v.gate(); Object.assign(v.folk.get('gauger'), { gone: true, rest: 1e9 }); const p = m.at(at(10.6)); S.held.push(S.bring(m, { ...p, x: 4.3, z: 4.4, y: S.now.floor(4.3, 4.4, 1.4), yaw: -1.1 }, at(10.6))); v.got = () => {}; v.aside = () => ''; v.alive.wake(S.held); for (let i = 0; i < 40; i++) v.g.tick(1 / 30, 1 / 30); D.path([[0, 2.2, 5.6, 58, -0.10], [7.2, 2.35, 5.45, 58, -0.12]]); const off = D.text(D.words.pear, { y: D.tall ? 0.12 : 0.07 }); await D.wait(3.5); off();
+    delete v.got; delete v.aside; S.let_go(); v.alive.list = []; v.queue = []; S.know.pear = 1; save.village.heard.tree = 1; v.unbar(true); D.path([[0, -31.6, -10.6, -72, 0.02], [3.7, -31.9, -10.75, -70, 0.20]]); S.y = S.now.floor(-31.6, -10.6, 1.4); const end = D.text(D.words.tree); await D.wait(3.4); end();
+  } },
   /* the name, on the lake */
   title: { beats: 3, async run(D) {
     const g = D.g, v = D.v; if (g.town) v.leave(); D.layer.replaceChildren(); D.keys = null; document.body.classList.remove('film-bare'); g.lids = 1; g.aimTitle = () => (D.tall ? -0.03 : -0.028); await g.toTitle(); v.lit(); g.lids = 1; g.lidsTo = 0; g.lidSpeed = 2.4; g.titleIdle = true; const zh = lang.id === 'zh'; await D.wait(1.1); D.text(D.words.play, { y: D.tall ? 0.80 : 0.80, size: zh ? 0.92 : 0.84 }); await D.wait(0.4); D.text('michaelypp.github.io/lake-believe', { y: D.tall ? 0.86 : 0.895, size: 0.56, url: true }); await D.wait(3.3); D.black(true);
   } },
 };
-export const TRAILER = ['gone', 'lift', 'day', 'shot', 'bridge', 'climb', 'dance', 'wait', 'find', 'pose', 'ship', 'title'];
+export const TRAILER = ['gone', 'lift', 'day', 'shot', 'group', 'goose', 'bridge', 'window', 'pear', 'ship', 'title'];
 /** for a telephone held upright, in half the time */
-export const SHORT = ['lift', 'day', 'shot', 'pose', 'ship', 'title'];
+export const SHORT = ['shot', 'group', 'goose', 'window', 'pear', 'title'];
 export function pulse() {}
