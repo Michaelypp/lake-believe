@@ -206,6 +206,7 @@ export class Village {
   see(dt) {
     const S = this.S, H = this.hud, g = this.g;
     H.raise(this.e, this.rect()); H.hour(S.tau, S.still);
+    if (this.fin.on && S.first) { S.first = null; H.ghost(null); }
     H.layer(S.know.twice && !this.fin.on && g.state === 'village' ? (S.first ? 2 : S.up ? 1 : 0) : 0, S.up && !!this.want);
     if (!S.up || S.raise < 0.9) { if (this.saw) { this.saw = null; H.frame([]); H.remark(''); H.who(''); const a = S.asks[this.ask]; if (a && !a.done) { a.lit = a.lit.map(() => false); a.part = a.lit.map(() => 0); H.lights(a.part, false); } } this.empty = 0; this.ready = false; this.eyed = this.want = false; return; }
     if ((this.look_ = (this.look_ || 0) - dt) > 0) return;

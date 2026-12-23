@@ -53,7 +53,7 @@ And the postman has been carrying a letter around that he couldn’t deliver, be
 
 ## Two hours at once
 
-One photograph, one moment: for a long time that was the whole grammar, and after an hour people had learnt it. The second half of the game needed a verb of its own.
+One photograph, one moment: for a long time that was the whole grammar, and playtesters called some of what it can say too obvious. The second half of the game needed a verb of its own.
 
 It is an old fault. Cameras like hers don’t stop you from forgetting to wind the film on, and then two pictures end up on the same piece of it. Press X, and what is in the finder stays there, half transparent, while you turn to another hour or walk to another place. The next picture goes on top, and everybody from both of them comes along.
 
