@@ -267,7 +267,7 @@ export class Screens {
         foot && !copy && !told && !says && w.secs > 90 && LEVELS[w.i + 1] && el('button.btn.light', { style: { background: '#e8e5ec' }, onclick: () => { save.walk.at = Math.max(save.walk.at || 0, w.i + 1); keep(); leaving = true; close(); g.walk.enter(w.i + 1); } }, u.skipPlace)),
       foot && el('dl.howto', [...hints, [null, g.look.touch ? u.walkTouch : u.walkKeys]].map(([name, how]) => [name && el('dt.hand', { text: name }), el('dd', { text: how })])),
       told && el('p.sub', { text: g.look.touch ? tale().tapHint : tale().quickHint }),
-      pair(u.music, 'music', onoff, () => g.applySettings()), pair(u.sound, 'sfx', onoff, () => g.applySettings()), pair(u.voice, 'voice', onoff, () => g.voice?.hush()),
+      pair(u.music, 'music', onoff, () => g.applySettings()), pair(u.sound, 'sfx', onoff, () => g.applySettings()),
       el('div.set', u.sens, el('input', { type: 'range', min: 0.4, max: 2.2, step: 0.1, value: S.sens, 'aria-label': u.sens, oninput: (e) => { S.sens = +e.target.value; keep(); } })),
       el('div.set', tale().inertia, el('input', { type: 'range', min: 0, max: 1, step: 0.05, value: S.inertia, 'aria-label': tale().inertia, oninput: (e) => { S.inertia = +e.target.value; keep(); } })),
       pair(tale().grid, 'grid', onoff, () => g.applySettings()),

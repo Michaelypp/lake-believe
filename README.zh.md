@@ -133,4 +133,4 @@ npm run balance   # 机器人各打 200 周“七天挑战”
 
 Michaelyp 的游戏。
 
-代码和素材使用 [MIT 许可证](LICENSE)。字体 Chiron GoRound TC 和霞鹜文楷使用 SIL 开放字体许可证（[说明](assets/FONTS.md)）。外婆的声音不是哪个真人的：由语音模型 [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M)（Apache 2.0）生成，再用 `tools/voice` 变老。
+代码和素材使用 [MIT 许可证](LICENSE)。字体 Chiron GoRound TC 和霞鹜文楷使用 SIL 开放字体许可证（[说明](assets/FONTS.md)）。
