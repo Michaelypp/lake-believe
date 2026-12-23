@@ -15,7 +15,7 @@ export class TownHud {
     this.slip = el('button.vslip.hand', { onclick: () => this.onTurn?.(1) }); this.query = el('button.vask', { onclick: () => this.onAsk?.() }, '?'); this.way = el('div.vway', el('i'), el('span')); this.box = el('div.vbox', el('div.vpad', this.slip, this.query), this.way);
     this.talk = el('div.vtalk'); this.said = [];
     this.last = el('div.vlast');
-    this.tip = el('div.vtip', { role: 'status' });
+    this.tip = el('div.vtip', { role: 'status' }); this.found_ = el('div.vfound', { role: 'status' });
     this.voice = el('div.voice.phone', el('i', el('img', { alt: '' })), el('p.hand', { role: 'status' }));
     this.pause = el('button.round.halt', { html: UI_ICON.pause, onclick: () => this.onPause?.() });
     this.down = el('button.round.vdown', { html: UI_ICON.close, onclick: () => this.onDown?.() });
@@ -30,10 +30,10 @@ export class TownHud {
   show(town) {
     this.t = town; this.voice.querySelector('img').src = this.g.icon('granny', 'blue');
     this.pause.setAttribute('aria-label', words().book); this.down.setAttribute('aria-label', words().close); this.query.setAttribute('aria-label', words().askHer);
-    this.h.over.append(this.talk, this.finder, this.box, this.last, this.tip, this.voice); this.bubbles([]); this.arrow(null); this.band(null); fill(this.last); this.none(); this.h.root.append(this.pause, this.down, this.ring);
+    this.h.over.append(this.talk, this.finder, this.box, this.last, this.tip, this.found_, this.voice); this.bubbles([]); this.arrow(null); this.band(null); fill(this.last); this.none(); this.h.root.append(this.pause, this.down, this.ring);
     this.stick(null); this.say(''); this.hint(''); this.lit = '';
   }
-  hide() { for (const n of [this.talk, this.finder, this.box, this.last, this.tip, this.voice, this.pause, this.down, this.ring]) n.remove(); }
+  hide() { for (const n of [this.talk, this.finder, this.box, this.last, this.tip, this.found_, this.voice, this.pause, this.down, this.ring]) n.remove(); }
 
   /** e: how far up the camera is, 0 to 1. rect: where the picture stands, in the picture's own measure from the lower left */
   raise(e, rect) {
@@ -90,6 +90,8 @@ export class TownHud {
   }
 
   photo(src, keeps) { fill(this.last, src ? el(`div.vprint${keeps ? '.keeps' : ''}`, el('img', { src, alt: '' })) : null); if (src) restart(this.last, 'come'); }
+  /** you have picked something up */
+  found(name, n, all) { fill(this.found_, el('b.hand', { text: name }), el('span', { text: `${n} / ${all}` })); restart(this.found_, 'come'); }
   hint(text) { if (text === this.hinted) return; this.hinted = text; fill(this.tip, phrases(text)); this.tip.classList.toggle('on', !!text); }
   say(text) { this.voice.classList.toggle('on', !!text); if (text) { fill(this.voice.querySelector('p'), phrases(text)); restart(this.voice, 'come'); } }
   stick(p) { const r = this.ring; r.classList.toggle('on', !!p); if (!p) return; const k = this.h.u || 1; Object.assign(r.style, { left: `${p.sx / k}px`, top: `${p.sy / k}px` }); const dx = (p.x - p.sx) / k, dy = (p.y - p.sy) / k, d = Math.hypot(dx, dy) || 1, m = Math.min(1, 46 / d); r.firstChild.style.transform = `translate(${dx * m}px, ${dy * m}px)`; }

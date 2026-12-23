@@ -45,7 +45,7 @@ const STONE_FS = HEAD + COMMON + SKY + LIGHT + `
 in vec3 vW; in vec3 vN; in vec3 vT; flat in int vM; in vec3 vL;
 out vec4 o;
 uniform vec3 uEye, uPal[32], uPaint; uniform sampler2D uNoise;
-uniform float uNight, uAge, uClip, uPass, uHeld, uFlash, uFade, uLamps, uMark; uniform vec4 uSpot[24];
+uniform float uNight, uAge, uClip, uPass, uHeld, uFlash, uFade, uLamps, uMark; uniform vec4 uSpot[30];
 float n2(vec2 p) { return texture(uNoise, p).r; }
 void main() {
   if (vW.y < 0. && uClip > .5) discard;
@@ -60,7 +60,7 @@ void main() {
   float dist = length(uEye - vW), near = exp(-dist * .05);
   float g = n2(q * .21) - .5, f = n2(q * 1.7) - .5, tint = vT.x, glow = 0., emit = 0., gloss = .35;
   float age = uAge;
-  if (uAge > 0. && uPass < .5) { float k = 0., e = n2(w.xz * .22) * 2.6 - 1.3; for (int i = 0; i < 24; i++) { vec4 p = uSpot[i]; if (p.w <= 0.) continue; float r = p.z * p.w; k = max(k, smoothstep(r + 1.2, r * .55, length(w.xz - p.xy) + e)); } age *= 1. - .90 * k; if (m == 1) { base = mix(base, uPal[0], .60 * k); tint *= 1. - .10 * k; } }      // where somebody has remembered
+  if (uAge > 0. && uPass < .5) { float k = 0., e = n2(w.xz * .22) * 2.6 - 1.3; for (int i = 0; i < 30; i++) { vec4 p = uSpot[i]; if (p.w <= 0.) continue; float r = p.z * p.w; k = max(k, smoothstep(r + 1.2, r * .55, length(w.xz - p.xy) + e)); } age *= 1. - .90 * k; if (m == 1) { base = mix(base, uPal[0], .60 * k); tint *= 1. - .10 * k; } }      // where somebody has remembered
   if (m <= 1 || m == 16) {                                     // plaster: damp at the foot, streaked under the eaves
     tint *= 1. + g * .11 + f * .05;
     float run = n2(vec2(q.x * .9, q.y * .05)) - .5;
@@ -195,7 +195,7 @@ export class TownView {
     this.stone = new Program(gl, STONE_VS, STONE_FS, 'stone');
     this.lake = new Program(gl, WATER_VS, LAKE_FS, 'lake');
     this.flat = new Program(gl, FLAT_VS, FLAT_FS, 'flat');
-    this.ink = new Program(gl, INK_VS, INK_FS, 'ink'); this.nowhere = new Float32Array(24 * 4); this.spots = new Float32Array(24 * 4);
+    this.ink = new Program(gl, INK_VS, INK_FS, 'ink'); this.nowhere = new Float32Array(30 * 4); this.spots = new Float32Array(30 * 4);
     // the toys stand in the same light: their sun has to get past the houses, too
     this.toy = new Program(gl, THING_VS, THING_FS.replace('void main() {', `${LIGHT}\nvoid main() {`).replace('float ls = dot(sun', 'sun *= shadeAt(vW, n);\n  float ls = dot(sun').replace('vec3(max(ls, .34))', 'vec3(max(ls, .12))').replace('exp(-dist * .0055)', 'exp(-dist * .0045)'), 'toy');
     this.stone.use(); gl.uniform3fv(this.stone.u.uPal.loc, new Float32Array(PAL.flat()));
@@ -297,7 +297,7 @@ export class TownView {
   houses(L, scene, common, mirrored, extra) {
     const gl = this.gl, R = this.R, vp = mirrored ? R.VPM : R.VP, lift = scene.lift, p = this.stone;
     this.frustum(vp);
-    if (scene.spots) { this.spots.fill(0); scene.spots.slice(0, 24).forEach((q, i) => this.spots.set(q, i * 4)); }
+    if (scene.spots) { this.spots.fill(0); scene.spots.slice(0, 30).forEach((q, i) => this.spots.set(q, i * 4)); }
     p.use().set(common).set(extra).set({ uSpot: scene.spots ? this.spots : this.nowhere, uNight: scene.night || 0, uVP: vp, uEye: R.eye, uModel: IDENT, uClip: 1, uPass: 0, uFade: 1, uAge: scene.age || 0, uNoise: [2, R.noise], uPaint: [-1, 0, 0], uHeld: 0, uMark: 0, uFlash: 0, uLamps: scene.lamps || 0 });
     gl.frontFace(mirrored ? gl.CW : gl.CCW); gl.enable(gl.CULL_FACE);
     const [ex, , ez] = R.eye;

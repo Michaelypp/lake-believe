@@ -12,6 +12,12 @@ function erhu() { const notes = [[69, 0.55], [71, 0.25], [73, 0.9], [71, 0.3], [
 function trumpet() { const a = make(1.3), b1 = band(850, 1.6), b2 = band(1700, 2.4), n = rand(19); let ph = 0; for (let i = 0; i < a.length; i++) { const t = i / SR, u = t / 1.3, f = 330 + 260 * Math.sin(Math.min(1, u * 2.2) * Math.PI / 2) - 170 * Math.max(0, u - 0.6) + 16 * Math.sin(TAU * 27 * t); ph += f / SR; const x = (2 * (ph % 1) - 1) * 0.7 + (n() - 0.5) * 0.5, e = Math.min(1, t / 0.05) * Math.max(0, 1 - u) ** 0.6; a[i] = (b1(x) + b2(x) * 0.8) * e; } return level(a, 0.7); }
 function honk() { const a = make(0.55), b1 = band(700, 3), b2 = band(1500, 4); let ph = 0; for (let i = 0; i < a.length; i++) { const t = i / SR, q = t < 0.24 ? t / 0.24 : (t - 0.26) / 0.28, e = q > 0 && q < 1 ? Math.sin(Math.PI * q) ** 0.5 : 0; ph += (t < 0.25 ? 300 + 90 * q : 360 - 60 * q) / SR; const x = (ph % 1 < 0.3 ? 1 : -0.4); a[i] = (b1(x) + b2(x) * 0.7) * e; } return level(a, 0.6); }
 
+/** ten small reeds: a boy at the top of a pagoda, and somebody down there who is listening */
+function harp() {
+  const N = [[67, 0.34], [71, 0.34], [74, 0.68], [76, 0.34], [74, 0.34], [71, 0.68], [69, 0.34], [71, 0.34], [67, 1.5]], len = N.reduce((s, q) => s + q[1], 0) + 0.5, a = make(len), b1 = band(1300, 1.1), b2 = band(2700, 1.8); let t0 = 0;
+  for (const [m, l] of N) { const n0 = Math.floor(t0 * SR), n1 = Math.min(a.length, Math.floor((t0 + l + 0.10) * SR)); for (const [d, g] of [[0, 1], [-3, 0.45], [12, 0.18]]) { const f = 440 * 2 ** ((m + d - 69) / 12); for (let i = n0; i < n1; i++) { const t = (i - n0) / SR, e = Math.min(1, t / 0.05) * Math.min(1, Math.max(0, (l + 0.10 - t) / 0.12)), v = 1 - 0.22 * (0.5 + 0.5 * Math.sin(TAU * 5.6 * (i / SR))) * Math.min(1, t / 0.3); let y = 0; for (let k = 1; k < 9; k++) y += Math.sin(TAU * f * k * (1 + (k % 2 ? 0.0009 : -0.0009)) * t) / k ** 0.75; a[i] += y * e * v * g * 0.2; } } t0 += l; }
+  for (let i = 0; i < a.length; i++) a[i] = a[i] * 0.45 + b1(a[i]) * 1.4 + b2(a[i]) * 0.7; return level(a, 0.8, 0.2);
+}
 /** talk without words: throats, each with its own rhythm */
 function crowd() {
   const secs = 11, a = make(secs), r = rand(41);
@@ -44,6 +50,6 @@ function beat() {
   return level(a, 0.6, 0.0001);
 }
 
-export const VOICES = { toll, drum, erhu, trumpet, honk, crowd, birds, crickets, woof, quack, cluck, moo, beat };
+export const VOICES = { toll, drum, erhu, harp, trumpet, honk, crowd, birds, crickets, woof, quack, cluck, moo, beat };
 /** renders them one after the other, so that nothing stutters */
 export async function voices(sound) { for (const k in VOICES) { if (sound.raw?.[k] || sound.buf?.[k]) continue; await new Promise((r) => setTimeout(r, 30)); sound.add(k, VOICES[k]()); } }

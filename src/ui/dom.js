@@ -20,6 +20,6 @@ export function el(spec, props, ...kids) {
 export const $ = (s, r = document) => r.querySelector(s);
 export const fill = (n, ...kids) => { n.replaceChildren(...kids.flat(3).filter((x) => x !== null && x !== undefined && x !== false)); return n; };
 /** Chinese breaks after its commas and full stops first, and inside a phrase only if it has to */
-export const phrases = (text) => (/[\u3400-\u9fff]/.test(text) ? (text.match(/[^，。？！：；、…]*[，。？！：；、…]+|[^，。？！：；、…]+$/g) || [text]).map((t) => el('span.ph', { text: t })) : [text]);
+export const phrases = (text) => (/[\u3400-\u9fff]/.test(text) ? (text.match(/…*[^，。？！：；、…]+[，。？！：；、]*(?:…+$)?/g) || [text]).map((t) => el('span.ph', { text: t })) : [text]);
 export const restart = (n, cls) => { n.classList.remove(cls); void n.offsetWidth; n.classList.add(cls); };
 export const wait = (ms) => new Promise((r) => setTimeout(r, ms));

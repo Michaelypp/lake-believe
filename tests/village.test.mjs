@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { world, reach, shots, solve, hold, START } from '../tools/sim/village.mjs';
 import { ASKS } from '../src/town/day1.js';
 import { FOLK } from '../src/town/folk.js';
+import { LOST } from '../src/town/lost.js';
 import { DAY, HOUR, at } from '../src/town/paths.js';
 import { lang } from '../src/ui/i18n.js';
 import { words } from '../src/town/words.js';
@@ -38,10 +39,14 @@ test('every sentence can come true, also from where Grandma sends you', () => {
     assert.ok(near.length, `${a.id}: somewhere to stand`); assert.ok(solve(S, thin(near, 160), a, a.id === 'fly' ? 0.2 : 0.6, 1).length, `${a.id} from (${a.stand})`);
   }
 });
+const lies = (l, S, places) => { const y = S.now.floor(l.x, l.z, (l.y ?? 0.9) + 0.6); return y > -5 && places.some((p) => Math.hypot(p[0] - l.x, p[2] - l.z) < 1.9 && Math.abs(p[1] - y) < 1.2); };
+test('everything that was lost can be picked up', () => {
+  for (const l of LOST) if (!['frog', 'harp'].includes(l.id)) assert.ok(lies(l, S, all), l.id);
+});
 test('out into the fields, and up to the pagoda', () => {
   for (const id in OUTSIDE) {
     const [bounds, start] = OUTSIDE[id], S2 = world({ bounds }).make(start), a = ASKS.find((q) => q.id === id), l = [...reach(S2, [start[0], start[2], start[1]]).values()], near = l.filter((p) => Math.hypot(p[0] - a.stand[0], p[2] - a.stand[1]) < 3.2);
-    assert.ok(near.length, `${id}: you can walk there from the village`); assert.ok(solve(S2, thin(near, 160), a, 0.6, 1).length, `${id} from (${a.stand})`);
+    assert.ok(near.length, `${id}: you can walk there from the village`); assert.ok(lies(LOST.find((q) => q.id === { straw: 'frog', ship: 'harp' }[id]), S2, l), 'and pick up what lies there'); assert.ok(solve(S2, thin(near, 160), a, 0.6, 1).length, `${id} from (${a.stand})`);
   }
 });
 test('nobody in the village is in two places at once', () => {
@@ -52,7 +57,8 @@ test('both languages say everything', () => {
   const was = lang.id; lang.id = 'zh'; const zh = words(); lang.id = 'en'; const en = words(); lang.id = was;
   assert.deepEqual(shape(zh), shape(en));
   for (const a of ASKS) { assert.ok(a.by ? zh.wish[a.id] && zh.hint[a.id].length === 2 : zh.asks[a.id].length === 4, a.id); if (a.by) assert.ok(FOLK.some((f) => f.id === a.by && f.ask === a.id)); }
-  for (const f of FOLK) if (!f.with) assert.ok(zh.folk[f.id]?.near.length, f.id);
+  for (const f of FOLK) if (!f.with) { assert.ok(zh.folk[f.id]?.near.length, f.id); assert.ok(zh.meet[f.id]?.any, f.id); }
+  for (const l of LOST) assert.equal(zh.lost[l.id]?.length, 2, l.id);
 });
 test('the hand font has every character that is spoken in the village', () => {
   const src = readFileSync(new URL('../tools/fonts/build.py', import.meta.url), 'utf8'); assert.match(src, /town\/words\.js/); assert.match(src, /town\/map\.js/);

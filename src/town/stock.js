@@ -5,6 +5,7 @@ import { P } from './props.js';
 import { BRIDGE, ROPE } from './map.js';
 import { LANE } from './houses.js';
 import { scarecrow } from './country.js';
+import { LOST_MESHES } from './lost.js';
 
 const make = (fn, geo = true) => { const B = new Builder({ geo }); fn(B); return B; };
 /** the middle of the bridge as something to stand on */
@@ -12,6 +13,7 @@ export const spanSolids = () => make((B) => bridge(B, { ...BRIDGE, from: BRIDGE.
 
 const L = Math.hypot(ROPE.b[0] - ROPE.a[0], ROPE.b[1] - ROPE.a[1]);
 export const STOCK = {
+  ...LOST_MESHES,
   arch: (B) => arch(B, 'lost'),
   bridge: (B) => B.in(0, 0, 0, -LANE, () => bridge(B, { ...BRIDGE, from: BRIDGE.gap[0] - 0.1, to: BRIDGE.gap[1] + 0.1 })),
   cart: (B) => P.cart(B),

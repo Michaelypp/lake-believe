@@ -662,7 +662,7 @@ export class Game {
     let dt = (now - this.last) / 1000;
     this.last = now;
     if (dt > 1 || dt <= 0) dt = 0.016;                       // the tab was asleep
-    this.tune(dt);
+    if (!this.reel) this.tune(dt);
     // The lake may need several simulation steps to catch up. Read the
     // controls once per displayed frame, even after a long GPU stall.
     let inputDt = dt;
@@ -675,7 +675,7 @@ export class Game {
 
   tick(dt, inputDt = dt) {
     this.clock = (this.clock || 0) + dt;
-    if (this.dirty) this.layout();
+    if (this.dirty && !this.reel) this.layout();
     // eyelids, flash, shake
     const d = this.lidsTo - this.lids;
     this.lids += clamp(d, -dt * (this.lidSpeed || 3), dt * (this.lidSpeed || 3));
@@ -777,6 +777,7 @@ export class Game {
   draw() {
     const L = this.lake || this.titleLake || this.view || this.walker?.sim;
     this.drew = false;
+    if (this.reel) return;                                   // somebody else has the canvas
     if (this.town) { if (this.R.w > 1 && !this.R.gl.isContextLost() && !(this.lids >= 1 && this.lidsTo >= 1)) { this.town.draw(); this.drew = true; } return; }
     if (!L || this.R.w < 2 || this.R.gl.isContextLost()) return;
     if (this.lids >= 1 && this.lidsTo >= 1 && this.state !== 'dawn') return;

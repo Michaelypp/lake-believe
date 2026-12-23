@@ -51,9 +51,35 @@ export class Dog {
     }
     // sixty years between them, and the same white socks
     const old = S.held.find((h) => h.id === 'dog'); if (old && !m && S.time - (old.born || 0) < 14 && far(old.p.x, old.p.z, S.x, S.z) < 14) return { x: old.p.x + Math.sin(old.p.yaw || 0) * 1.15, z: old.p.z + Math.cos(old.p.yaw || 0) * 1.15, run: true, sit: true, look: [old.p.x, old.p.z] };
+    // some of them he likes, some of them he doesn't
+    const who = S.held.find((h) => (h.id === 'goose' || h.id === 'cat' || h.id === 'fish' || h.id === 'elephant') && S.time - (h.born || 0) < 16 && far(h.p.x, h.p.z, S.x, S.z) < 11);
+    if (who && !m) {
+      const a = Math.atan2(S.x - who.p.x, S.z - who.p.z), new_ = this.met_ !== who; this.met_ = who; this.prey = null;
+      if (who.id === 'goose') { if (new_) { this.bark(1, 0.5); this.v.later(0.5, () => this.v.noise('woof', this.x, this.z, 0.3, 1.7, 0.3)); } return { x: S.x + Math.sin(a) * 1.7, z: S.z + Math.cos(a) * 1.7, run: true, look: [who.p.x, who.p.z] }; }
+      const r = who.id === 'elephant' ? 3.4 : who.id === 'cat' ? 1.5 : 0.9; if (far(this.x, this.z, who.p.x, who.p.z) < r + 1 && this.t - (this.barked || 0) > (who.id === 'fish' ? 99 : 2.6)) this.bark(2, 0.5);
+      return { x: who.p.x + Math.sin(a + 0.5) * r, z: who.p.z + Math.cos(a + 0.5) * r, run: true, sit: true, look: [who.p.x, who.p.z] };
+    }
     if (m) { if (this.led !== m) { this.led = m; this.way = null; this.bark(2, 0.55); } return this.lead(m); } this.led = null; this.way = null;
+    const h = this.hunt(); if (h) return h;
     return this.near(S, d);
   }
+  /** something down there smells of somebody */
+  hunt() {
+    const v = this.v, S = v.S, no = (this.nosed ||= {}); let q = this.prey;
+    if (q && (q.got || far(q.x, q.z, S.x, S.z) > 17 || this.t > this.till)) { no[q.id] = this.t; this.prey = q = null; this.still = 0; this.spot = null; }
+    if (!q && this.t > (this.sniffs ?? 3)) {
+      this.sniffs = this.t + 0.7; let bd = 12.5;
+      for (const l of v.lost.list) { if (l.got || Math.abs(l.y - S.y) > 1.2 || this.t - (no[l.id] ?? -99) < 55) continue; const k = far(l.x, l.z, S.x, S.z); if (k < bd && this.clear(this.x, this.z, l.x, l.z, this.y)) { bd = k; q = l; } }
+      if (q) { this.prey = q; this.till = this.t + 28; this.bark(1, 0.55); }
+    }
+    if (!q) return null;
+    // beside it, so that you can see it too
+    const a = Math.atan2(S.x - q.x, S.z - q.z); let g = null; for (const k of [1.9, -1.9, 2.8, 1.2, -1.2]) { const x = q.x + Math.sin(a + k) * 0.62, z = q.z + Math.cos(a + k) * 0.62; if (this.free(x, z) !== null) { g = { x, z }; break; } } g ||= { x: q.x, z: q.z };
+    if (far(this.x, this.z, g.x, g.z) < 0.5) { const u = (this.t * 0.24) % 1; if (u > 0.72 && this.t - (this.barked || 0) > 3.4) this.bark(2, 0.6); return { ...g, run: true, look: u > 0.68 ? 'you' : [q.x, q.z], nose: u < 0.64 }; }
+    return { ...g, run: true, look: [q.x, q.z] };
+  }
+  /** you have picked it up */
+  found() { this.joy = this.t + 0.5; this.prey = null; this.v.later(0.55, () => this.bark(2, 0.5)); }
   near(S, d) {
     const s = Math.sin(S.yaw), c = Math.cos(S.yaw);
     if (S.pace > 0.8) {
@@ -87,7 +113,7 @@ export class Dog {
     }
     const f = S.now.floor(this.x, this.z, this.y + JUMP - 0.48), up = f - this.y; if (f > -20) { if (Math.abs(up) > 0.22 && !this.leap) this.leap = { t: 0, a: this.y, b: f }; if (this.leap) { const k = this.leap; k.t = Math.min(1, k.t + dt / 0.26); k.b = f; this.y = k.a + (k.b - k.a) * k.t + 0.22 * Math.sin(Math.PI * k.t); if (k.t === 1) { this.leap = null; this.y = f; } } else this.y += up * (1 - Math.exp(-dt * 18)); }
     const l = far(this.x, this.z, x0, z0); this.step += l; this.idle = l > dt * 0.25 ? 0 : this.idle + dt;
-    if (this.step > 0.62) { this.step = 0; this.leg = !this.leg; if (S.water > this.y + 0.01) { v.ripples.push({ x: this.x, z: this.z, age: 0, k: 0.26 }); v.noise('plop', this.x, this.z, 0.05, 1.7 + Math.random() * 0.4, 0.2); } }
+    if (this.step > 0.62) { this.step = 0; this.leg = !this.leg; if (S.water > this.y + 0.01) { v.ripples.push({ x: this.x, z: this.z, age: 0, k: 0.26 }); v.noise('plop', this.x, this.z, 0.05, 1.7 + Math.random() * 0.4, 0.2); } if (v.lost.has('bell')) v.g.sound.note?.('bell', 95 + Math.random() * 3, { gain: 0.055 / (1 + d * 0.12), pan: clamp(Math.sin(Math.atan2(this.x - S.x, S.z - this.z) - S.yaw), -0.8, 0.8), wet: 0.3 }); }
     if (this.idle > 0.12) { const look = g?.look === 'you' || !g?.look ? [S.x, S.z] : g.look; this.yaw += wrap(Math.atan2(look[0] - this.x, look[1] - this.z) - this.yaw) * (1 - Math.exp(-dt * 6)); }
   }
   inSight(x, z) { const S = this.v.S; return (x - S.x) * Math.sin(S.yaw) - (z - S.z) * Math.cos(S.yaw) > 0 && far(x, z, S.x, S.z) < 40; }
@@ -96,9 +122,12 @@ export class Dog {
     const v = this.v, S = v.S, s = Math.sin(S.yaw), c = Math.cos(S.yaw); if (this.inSight(this.x, this.z)) return;
     for (let i = this.trail.length - 1; i > 0; i--) { const [x, z, y, hard] = this.trail[i], q = far(x, z, S.x, S.z); if (q < 3.2) continue; if (q > 9) break; if (hard || Math.abs(y - S.y) > 1.2 || (x - S.x) * s - (z - S.z) * c > 0) continue; const f = this.free(x, z, y); if (f === null) continue; this.x = x; this.z = z; this.y = f; this.stuck = 0; this.far_ = 0; this.leap = null; return; }
   }
-  draw(things, lift) {
-    const v = this.v, M = v.g.R.meshes, t = this.t, run = this.pace > 1.1 && this.idle < 0.1, sits = this.idle > 0.7, mesh = M[run ? (this.leg ? 'puprun' : 'puprun2') : sits || !this.mine ? 'pupsit' : 'pupstand']; if (!mesh) return;
+  draw(things, lift, kit) {
+    if (this.hide) return;
+    const v = this.v, M = v.g.R.meshes, t = this.t, joy = t - (this.joy ?? -9), glad = joy > 0 && joy < 1.5, nose = this.goal?.nose && this.idle > 0.05, run = this.pace > 1.1 && this.idle < 0.1, sits = this.idle > 0.7 && !this.prey && !glad, mesh = M[run ? (this.leg ? 'puprun' : 'puprun2') : sits || !this.mine ? 'pupsit' : 'pupstand']; if (!mesh) return;
     const wag = run ? 0 : Math.sin(t * 15) * 0.035, bark = clamp(1 - (t - (this.nod ?? -9)) / 0.22), tilt = sits && Math.sin(t * 0.6) > 0.55 ? 0.13 * Math.sign(Math.sin(t * 0.31)) : 0;
-    things.push({ mesh, x: this.x, y: this.y - lift + (run ? 0.07 * Math.abs(Math.sin(this.step / 0.62 * Math.PI)) : 0), z: this.z, yaw: this.yaw + wag, scale: 0.80, color: COLOR, squash: 1 + (run ? 0 : 0.012 * Math.sin(t * 5)), tilt: (this.roll = (this.roll || 0) + (tilt - (this.roll || 0)) * 0.12), nod: -0.30 * bark, base: 0.34, wide: 1.1, phase: 1.3, fade: v.close({ x: this.x, y: this.y, z: this.z }, 0.12) });
+    const up = run ? 0.07 * Math.abs(Math.sin(this.step / 0.62 * Math.PI)) : glad ? 0.16 * Math.abs(Math.sin(joy * 8.4)) : 0, bow = nose ? 0.42 + 0.10 * Math.sin(t * 13) * (Math.sin(t * 2.1) > -0.2 ? 1 : 0) : 0;
+    if (v.lost?.has('bell') && kit) { const s = Math.sin(this.yaw + wag), c = Math.cos(this.yaw + wag), f = sits ? 0.150 : 0.255 - bow * 0.02, h = sits ? 0.330 : 0.300 - bow * 0.16; kit.push({ mesh: v.stock.l_bell, x: this.x + s * f, y: this.y + up + h, z: this.z + c * f, yaw: this.yaw + wag, tilt: 0.20 * Math.sin(this.step * 9), scale: 0.44, age: 0 }); }
+    things.push({ mesh, x: this.x, y: this.y - lift + up, z: this.z, yaw: this.yaw + wag, scale: 0.80, color: COLOR, squash: 1 + (run ? 0 : 0.012 * Math.sin(t * 5)), tilt: (this.roll = (this.roll || 0) + (tilt - (this.roll || 0)) * 0.12), nod: bow - 0.30 * bark, base: 0.34, wide: 1.1, phase: 1.3, fade: v.close({ x: this.x, y: this.y, z: this.z }, 0.12) });
   }
 }

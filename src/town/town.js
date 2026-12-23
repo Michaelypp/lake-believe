@@ -10,6 +10,7 @@ import { stockMeshes, spanSolids } from './stock.js';
 import { TownHud } from './hud.js';
 import { Folk, Birds } from './folk.js';
 import { Dog } from './dog.js';
+import { Lost } from './lost.js';
 import { notebook } from './book.js';
 import { Finale } from './finale.js';
 import { words } from './words.js';
@@ -52,7 +53,7 @@ export class Village {
     if (!save.village.told) { this.before(k); return; }
     this.begin();
   }
-  blank() { return { told: false, done: {}, pos: null, tau: null, tips: {}, heard: {}, crossed: false, met: {}, gifts: {}, gate: false, people: {}, hints: {}, fin: null, ends: 0, know: {} }; }
+  blank() { return { told: false, done: {}, pos: null, tau: null, tips: {}, heard: {}, crossed: false, met: {}, gifts: {}, gate: false, people: {}, hints: {}, fin: null, ends: 0, know: {}, lost: {} }; }
 
   /** builds both villages once */
   load() { return (this.loading ||= this.build_().catch((e) => { this.loading = null; this.V = null; throw e; })); }
@@ -115,7 +116,7 @@ export class Village {
     S.flow = d.tips.raise ? 1 : 0;                      // the first look goes to the elephant
     this.t = 0; this.ripples = []; this.ask = -1; this.voiceEnd = 0; this.zone = {}; this.e = 0; this.queue = []; this.lastTau = S.tau; this.late = null; this.dusk = 0; this.marker = null; this.busy = 0; this.fade = {};
     this.glow = Object.fromEntries(S.asks.filter((a) => a.done).map((a) => [a.id, 1]));
-    this.folk = new Folk(this); this.birds = new Birds(this); this.fin = new Finale(this); this.dog = new Dog(this);
+    this.folk = new Folk(this); this.birds = new Birds(this); this.fin = new Finale(this); this.lost = new Lost(this); this.dog = new Dog(this);
     this.gate();
     g.town = this; g.state = 'village';
     g.body('walk'); g.hud.root.classList.add('village');
@@ -205,7 +206,7 @@ export class Village {
     const why = now && !now.done && !now.ready && !this.fin.on && !keeps.some((o) => o.m.useful && !wanted.has(o.id) && !now.parts.some((q) => [].concat(q.of || []).includes(o.id))) ? S.why(now, v) : null; this.whyFor = why && why === this.whyWas ? (this.whyFor || 0) + 0.09 : 0; this.whyWas = why;
     H.remark(this.whyFor > 0.35 ? words().why[why] : half.length && !keeps.some((o) => o.m.useful) && !(now && !now.done && (now.part || []).some((q) => q >= 0.5)) ? words().partial : '');
     // whoever stands in the middle has a name
-    const N = words().names, mid = v.filter((o) => (N[o.id] || o.id === 'flyer') && o.seen > 0.3 && o.size > 0.07 && Math.hypot(Math.max(0, Math.abs(o.X) - (o.x1 - o.x0) * 0.5), Math.max(0, Math.abs(o.Y) - (o.y1 - o.y0) * 0.5)) < 0.10).sort((a, b) => a.d - b.d)[0], id = mid && (mid.id === 'flyer' ? 'brother' : mid.id); this.stare = id === this.stared ? (this.stare || 0) + 0.09 : 0; this.stared = id; H.who(id && this.stare > 0.25 ? N[id] : id && H.named === N[id] ? N[id] : '');
+    const N = this.names(), mid = v.filter((o) => (N[o.id] || o.id === 'flyer') && o.seen > 0.3 && o.size > 0.07 && Math.hypot(Math.max(0, Math.abs(o.X) - (o.x1 - o.x0) * 0.5), Math.max(0, Math.abs(o.Y) - (o.y1 - o.y0) * 0.5)) < 0.10).sort((a, b) => a.d - b.d)[0], id = mid && (mid.id === 'flyer' ? 'brother' : mid.id); this.stare = id === this.stared ? (this.stare || 0) + 0.09 : 0; this.stared = id; H.who(id && this.stare > 0.25 ? N[id] : id && H.named === N[id] ? N[id] : '');
     if (!v.length) { this.empty = (this.empty || 0) + 0.09; if (this.empty > 4 && !save.village.tips.wheel2) this.tip('wheel'); }
     if (S.shots >= 1 && !save.village.tips.wheel2 && !this.told_) { this.told_ = true; this.later(2.4, () => { if (S.up && !save.village.tips.wheel2) this.tip('wheel'); }); }
   }
@@ -213,13 +214,14 @@ export class Village {
   rect() { const S = this.S, e = this.e, k = 0.55 + 0.45 * easeOut(e), w = S.fx * k, h = S.fy * k, y = 0.5 - h / 2 + 0.012 - (1 - easeOut(e)) * 0.42; return [0.5 - w / 2, y, w, h]; }
 
   /* the camera in your hands ------------------------------------------------------------------------- */
-  raise() { const S = this.S, g = this.g, d = save.village; if (S.up || this.busy > this.t || this.fin.frozen) return; S.up = true; g.sound.play('swish', { gain: 0.22, rate: 1.25, wet: 0.5 }); if (!d.tips.raise) { d.tips.raise = 1; S.flow = 1; } if (!d.tips.shoot) this.later(1.6, () => { if (S.up) this.tip('shoot'); }); else if (this.tipped === 'raise') this.tip(null); this.hud.bubbles([]); }
+  raise() { const S = this.S, g = this.g, d = save.village; if (S.up || this.busy > this.t || this.fin.frozen) return; S.up = true; if (this.tipped === 'raise' || this.tipped === 'pick') this.tip(null); g.sound.play('swish', { gain: 0.22, rate: 1.25, wet: 0.5 }); if (!d.tips.raise) { d.tips.raise = 1; S.flow = 1; } if (!d.tips.shoot) this.later(1.6, () => { if (S.up) this.tip('shoot'); }); else if (this.tipped === 'raise') this.tip(null); this.hud.bubbles([]); }
   lower() { const S = this.S; if (!S?.up) return; S.up = false; this.g.sound.play('swish', { gain: 0.14, rate: 0.9, wet: 0.4 }); if (this.tipped === 'shoot' || this.tipped === 'wheel') this.tip(null); }
   press() {
     const g = this.g, S = this.S, d = save.village;
     if (!S || g.state !== 'village' || this.busy > this.t || g.lids > 0.5) return;
     if (this.fin.press()) return;
     if (!S.up && this.atPost()) { this.twist(); return; }
+    if (!S.up) { const l = this.lost.near(); if (l) { this.lost.take(l); return; } }
     if (!S.up) { this.raise(); return; }
     if (S.raise < 0.75) return;
     this.busy = this.t + 0.55;
@@ -238,6 +240,7 @@ export class Village {
     for (const [a, l] of r.given) this.give(a, l, src);
     if (r.keep.length && !d.tips.keep && S.held.length && !r.given.length) { d.tips.keep = 1; this.later(1.4, () => this.tip('keep', 6)); }
     if (!r.hit.length) this.remarkOn(r.keep);
+    this.folk.behold(r.keep, r.given);
     keep();
   }
   /** close to the post, and looking at it */
@@ -273,7 +276,7 @@ export class Village {
     if (a.by) { this.folk.happy(a.by); this.later(7.5, () => this.flip(1)); return; }
     const said = w.asks[a.id][1], secs = 3.4 + said.length * (lang.id === 'zh' ? 0.12 : 0.05);
     this.later(1.2, () => this.speak(said, secs));
-    this.later(secs + 2, () => { if (a.id === 'bridge') { this.speak(w.open, 5); this.later(3.2, () => this.tip('list', 7)); } this.flip(1); if (!this.fin.on && this.enough()) this.later(3, () => this.fin.start()); });
+    this.later(secs + 2, () => { if (a.id === 'bridge') { this.speak(w.open, 5); this.later(3.2, () => this.tip('list', 7)); } else if (n >= 4 && !save.village.tips.book) { save.village.tips.book = 1; this.later(1.5, () => { if (!this.tipped) this.tip('book', 7); }); } this.flip(1); if (!this.fin.on && this.enough()) this.later(3, () => this.fin.start()); });
   }
   /** the photograph goes to whoever asked for it, and what is in it stays there */
   give(a, list, src) {
@@ -327,6 +330,7 @@ export class Village {
     for (const [id, here, secs] of zones) { const z = (this.zone[id] ||= { t: 0, n: 0 }); z.t = here ? z.t + dt : Math.max(0, z.t - dt * 0.5); if (z.t > secs * (1 + z.n * 5) && !this.voiceEnd) { z.n++; z.t = 0; this.speak(w.nudge[id], 5); if ((id === 'rubble' || id === 'gap') && z.n > 1) this.later(4, () => this.tip(id === 'rubble' ? 'wheel' : 'raise', 6)); } }
     if (S.wall && S.wall.top - S.y > 0.5 && S.wall.top - S.y < 1.2 && !d.tips.climb && S.push > 0.02) { d.tips.climb = 1; this.tip('climb', 4); }
     const at_ = this.atPost() && !S.up; if (at_ && this.tipped !== 'knob') this.tip('knob'); else if (!at_ && this.tipped === 'knob') this.tip(null);
+    const l = !S.up && !at_ && !this.lost.seen && this.lost.near(); if (l && this.tipped !== 'pick') this.tip('pick'); else if (!l && this.tipped === 'pick') this.tip(null);
     const a = S.asks[this.ask]; if (a && !a.done && this.t - (this.askedAt || 0) > 75 && !d.tips.stuck && !this.tipped) { d.tips.stuck = 1; this.tip('stuck', 7); }
   }
 
@@ -379,6 +383,8 @@ export class Village {
   }
   /** where a place is on the screen, in hundredths from the upper left. null if it is behind you */
   spotOn(x, y, z) { const S = this.S, c = S.camera(), a = x - c.x, b = y - c.y, d = z - c.z, f = a * c.f[0] + b * c.f[1] + d * c.f[2]; if (f < 0.2) return null; return { x: 50 + 50 * (a * c.r[0] + d * c.r[2]) / (f * S.tx), y: 50 - 50 * (a * c.u[0] + b * c.u[1] + d * c.u[2]) / (f * S.ty), d: f }; }
+  /** what they are called, as far as she remembers */
+  names() { const N = words().names; return this.lost?.has('rattle') ? { ...N, tot: words().tot } : N; }
   /** nobody stands right in front of your nose */
   close(p, r = 0.34) { const S = this.S, d = Math.hypot(p.x - S.x, p.z - S.z), y = Math.abs((p.y || 0) + 0.9 - S.y - 1); return y > 2.4 + r ? 1 : clamp((d - 0.12 - r * 1.15) / 0.30); }
   /** somebody or something as it is drawn: p is where, time decides how it stands */
@@ -419,7 +425,7 @@ export class Village {
     const o = this.openAt === undefined ? 0 : easeOut(clamp((this.t - this.openAt) / 1.1)), k = this.rattle && this.t - this.rattle < 0.4 ? Math.sin((this.t - this.rattle) * 60) * 0.012 : 0;
     kit.push({ mesh: this.stock.leaf, x: GATE.x - GATE.w, y: GATE.y, z: GATE.z, yaw: -o * 1.75 + k }, { mesh: this.stock.leaf, x: GATE.x + GATE.w, y: GATE.y, z: GATE.z, yaw: Math.PI + o * 1.75 + k }, { mesh: this.stock.gauge, x: 3.0, y: 0.75, z: 4.1, yaw: 0.2, age: 0 });
     { const off = this.offAt === undefined ? (S.know.tin ? 1 : 0) : easeOut(clamp((this.t - this.offAt) / 0.7)); kit.push({ mesh: this.stock.knob, x: POST.x + off * 0.02, y: POST.y - off * 0.16, z: POST.z + off * 0.34, yaw: off * 2.4, nod: off * 1.2 }); if (S.know.hide) { if (off > 0.3 && this.t - (this.offAt ?? -99) < 2.6) kit.push({ mesh: this.stock.coins, x: POST.x, y: POST.y + 0.01, z: POST.z, yaw: 0.4, scale: 1.5, held: 0.4 }); if (!S.know.tin) dots.push({ x: POST.x - 0.06, y: POST.y + 0.27 - lift, z: POST.z + 0.05, size: 0.018 + 0.006 * Math.sin(this.t * 4), color: [1, 0.86, 0.45], alpha: 0.6 + 0.35 * Math.sin(this.t * 4) }); } }
-    this.folk.draw(things, lift); this.dog.draw(things, lift); this.birds.draw(things, lift); this.fin.draw(things, kit, dots, lift);
+    this.folk.draw(things, lift); this.dog.draw(things, lift, kit); this.birds.draw(things, lift); this.fin.draw(things, kit, dots, lift); this.lost.draw(kit, dots, lift);
     // lotus on the water, and more of it wherever a photograph has been taken
     for (const [x, z, s] of PADS) kit.push({ mesh: this.stock.pads, x, y: lift, z, yaw: x, scale: s, age: 0.35 });
     for (const a of S.asks) { const k = this.glow[a.id]; if (!k) continue; for (let i = 0; i < 7; i++) { const u = clamp(k * 2.2 - i * 0.17); if (u <= 0) continue; const an = i * 2.4 + a.i, r = a.spot[2] * (0.30 + 0.62 * ((i * 0.618 + a.i * 0.37) % 1)), x = a.spot[0] + Math.sin(an) * r, z = a.spot[1] + Math.cos(an) * r; const y = S.now.floor(x, z, lift + 0.02); if (y > lift - 0.01 || y < -50) continue; kit.push({ mesh: this.stock.bloom, x, y: lift + Math.sin(this.t * 0.9 + i * 2 + a.i) * 0.006, z, yaw: an + Math.sin(this.t * 0.2 + i) * 0.2, scale: easeOut(u) * (0.85 + 0.5 * ((i * 0.37) % 1)), age: 0 }); } }

@@ -3,12 +3,16 @@ import { words } from './words.js';
 import { HOUSES, STAGE, TOWER, TREE, WELL, HOME } from './map.js';
 import { fields, PEAK, pathX, SCARECROW } from './country.js';
 import { FOLK } from './folk.js';
+import { LOST } from './lost.js';
 import { el, fill } from '../ui/dom.js';
 import { save } from '../save.js';
-import { lang } from '../ui/i18n.js';
-import { saveCanvas } from '../album.js';
+import { lang, T } from '../ui/i18n.js';
+import { saveCanvas, save as saveFile } from '../album.js';
+import { shoot, filmType } from '../film.js';
+import { Reel } from './reel.js';
+import { UI_ICON } from '../ui/icons.js';
 
-const TABS = ['said', 'folk', 'all', 'map'];
+const TABS = ['said', 'folk', 'all', 'found', 'map'];
 
 export function notebook(v, page = null) {
   const g = v.g, w = words(), S = v.S, d = save.village; let tab = page || v.page || 'said', sure = false;
@@ -17,11 +21,12 @@ export function notebook(v, page = null) {
     const got = d.done[a.id], shut = a.shut && !got, said = a.by ? w.wish[a.id] : w.asks[a.id][0];
     return el(`figure.vleaf${got ? '' : '.none'}`, el('div.pic', got ? el('img', { src: got.pic, alt: '' }) : null), el('figcaption.hand', { text: shut ? '……' : said }), got && !a.by ? el('p.hand.vafter', { text: w.asks[a.id][1] }) : null, got?.now ? el('button.vpick.two', { 'aria-label': w.compare, onclick: () => compare(v, a) }, el('i')) : null, !got && !shut && !v.fin.on ? el('button.vpick', { onclick: () => { v.resume(); v.show(a.i); } }, el('i')) : null);
   };
-  const face = (id) => { const pic = d.people[id]; return el(`figure.vface${pic ? '' : '.none'}`, pic ? el('img', { src: pic, alt: '' }) : el('div'), el('figcaption', el('b', { text: pic ? w.names[id] : '？' }), pic && w.held[id] ? el('span.hand', { text: w.held[id] }) : null)); };
+  const face = (id) => { const pic = d.people[id]; return el(`figure.vface${pic ? '' : '.none'}`, pic ? el('img', { src: pic, alt: '' }) : el('div'), el('figcaption', el('b', { text: pic ? v.names()[id] : '？' }), pic && w.held[id] ? el('span.hand', { text: w.held[id] }) : null)); };
   const pages = {
     said: () => [el('div.vleaves', own.map(leaf))],
     folk: () => [el('div.vleaves', S.asks.filter((a) => a.by).map(leaf))],
     all: () => { const ids = Object.keys(w.names), got = ids.filter((id) => d.people[id]).length; return [el('p.vnum', { text: w.people(got, ids.length) }), el('div.vfaces', [...ids].sort((a, b) => !!d.people[b] - !!d.people[a]).map(face))]; },
+    found: () => { const l = d.lost || {}, n = LOST.filter((q) => l[q.id]).length; return [el('p.vnum', { text: `${n} / ${LOST.length}` }), el('div.vleaves.vlost', LOST.map((q) => { const p = l[q.id]; return el(`figure.vleaf${p ? '' : '.none'}`, el('div.pic', p && p !== 1 ? el('img', { src: p, alt: '' }) : null), el('figcaption.hand', { text: p ? w.lost[q.id][0] : w.lostYet }), p ? el('p.hand.vafter', { text: w.lost[q.id][1] }) : null); }))]; },
     map: () => { const c = el('canvas.vmap', { role: 'img', 'aria-label': w.tabs.map }); requestAnimationFrame(() => drawMap(c, v)); return [c]; },
   };
   const tabs = TABS.map((k) => el('button.vtab', { onclick: () => turn(k) }, w.tabs[k]));
@@ -40,8 +45,17 @@ function compare(v, a) {
   const move = (e) => { const r = box.getBoundingClientRect(); put((e.clientX - r.left) / r.width); }; let on = false;
   box.addEventListener('pointerdown', (e) => { e.preventDefault(); on = true; box.setPointerCapture(e.pointerId); move(e); }); box.addEventListener('pointermove', (e) => { if (on || e.pointerType === 'mouse') move(e); }); for (const q of ['pointerup', 'pointercancel']) box.addEventListener(q, () => { on = false; });
   const said = a.by ? [w.wish[a.id]] : [w.asks[a.id][0], w.asks[a.id][1]];
-  close = g.screens.sheet(el('div.vtwo', box, el('div', said.map((t, i) => el(`p.hand${i ? '.vafter' : ''}`, { text: t })), el('div.row', el('button.btn.main', { onclick: async () => { const r = await saveCanvas(await card(v, a, k), `huli-${a.id}.jpg`); g.hud.toast(r === 'no' ? w.cantSave : w.saved); } }, w.save), el('button.btn.ghost', { onclick: () => close() }, w.close)))));
+  close = g.screens.sheet(el('div.vtwo', box, el('div', said.map((t, i) => el(`p.hand${i ? '.vafter' : ''}`, { text: t })), el('div.row', el('button.btn.main', { onclick: async () => { const r = await saveCanvas(await card(v, a, k), `huli-${a.id}.jpg`); g.hud.toast(r === 'no' ? w.cantSave : w.saved); } }, w.save), filmType() && d.cam ? el('button.btn.light', { onclick: () => { close(); film(v, a); } }, w.clip) : null, el('button.btn.ghost', { onclick: () => close() }, w.close)))));
   setTimeout(() => { try { const [t, n] = v.again(d, 900); then.src = t.toDataURL('image/jpeg', 0.9); now.src = n.toDataURL('image/jpeg', 0.9); } catch { /* the small ones will do */ } }, 60);
+}
+/** the same as a short film. It is watched once while it is being recorded, and then it can be kept */
+async function film(v, a) {
+  const g = v.g, u = T().ui, w = words(), reel = new Reel(v, a), bar = el('i'), row = el('div.row', el('p', { text: w.making })), stage = el('div.reel', reel.canvas); let job = null, url = '', gone = false; await reel.prepare();
+  const over = () => { if (g.reel === reel) { g.reel = null; g.filming = false; g.dirty = true; } }, hide = () => document.hidden && close();
+  const close = g.screens.sheet(el('div.film', el('button.round', { html: UI_ICON.close, 'aria-label': u.close, onclick: () => close() }), stage, el('div.bar', bar), row), () => { gone = true; document.removeEventListener('visibilitychange', hide); job?.stop(); over(); if (url) setTimeout(() => URL.revokeObjectURL(url), 5000); });
+  document.addEventListener('visibilitychange', hide); g.reel = reel; g.filming = true;
+  job = shoot(reel, g.sound, (k) => { bar.style.width = `${k * 100}%`; }); const out = await job.done; document.removeEventListener('visibilitychange', hide); if (!gone) reel.draw(5.9); over(); if (!out || gone) return; url = URL.createObjectURL(out.blob); v.lastReel = out;
+  fill(row, el('button.btn.main', { onclick: async () => { const r = await saveFile(out.blob, `huli-${a.id}.${out.ext}`); if (r !== 'cancel') g.hud.toast(r === 'no' ? u.cantSaveFilm : w.saved); } }, u.filmSave), el('button.btn', { onclick: () => { const q = stage.querySelector('video') || el('video', { src: url, controls: true, playsinline: true, loop: true }); fill(stage, q); q.currentTime = 0; q.play().catch(() => {}); } }, u.filmAgain));
 }
 /** both halves on one card, with what she said */
 async function card(v, a, k) {

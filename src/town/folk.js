@@ -51,10 +51,23 @@ export class Folk {
   /** their wish came true */
   happy(id) { const f = this.get(id), w = words().folk[id], v = this.v; f.done = true; f.happyAt = v.t; f.line = ''; f.queue = [w.done, w.done2].filter(Boolean); f.rest = v.t + 0.9; f.i = 0; if (f.then) v.later(2.4, () => { f.walk = { t: 0, from: [f.x, f.z], secs: 6.5 }; }); if (id === 'snapper') for (const t of [2.2, 3.4, 4.3]) v.later(t, () => { v.g.lens.flash = Math.max(v.g.lens.flash, 0.35); v.g.sound.play('shutter', { gain: 0.25, rate: 1.2 }); }); if (w.she) v.later(9.5, () => { if (!v.voiceEnd) v.speak(w.she, 4.6); }); }
 
+  /** somebody out of a photograph is suddenly standing among them */
+  behold(keeps, given) {
+    const v = this.v, W = words(), t = v.t, S = v.S; this.told ||= {}; let n = 0; if (v.fin.on) return; const gone = new Set(given.map(([a]) => a.by));
+    for (const o of [...keeps].sort((a, b) => b.size - a.size).slice(0, 4)) {
+      const x = o.p.x, z = o.p.z, near = this.list.filter((f) => !f.gone && !f.walk && !gone.has(f.id) && !gone.has(f.with) && Math.hypot(f.x - x, f.z - z) < 9.5 && Math.hypot(f.x - S.x, f.z - S.z) < 15 && Math.abs((o.p.y || 0) - f.y) < 4).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z));
+      for (const f of near) { if (f.look2 && t < f.look2.till - 5) continue; f.look2 = { x, z, till: t + 7.5 }; if (o.size > 0.2 || /elephant|goose|clown/.test(o.id)) f.startAt = t + 0.35 + Math.random() * 0.25; }
+      const own = near.filter((f) => W.folk[f.id] && !this.told[f.id + o.id]), any = W.meet.any[o.id]; let said = 0;
+      for (const f of own) {
+        if (n > 2 || said > 1) break; const m = W.meet[f.id], line = m?.[o.id] || (said || !any ? m?.any : null) || (any && any[Math.min(said, any.length - 1)]) || m?.any; if (!line) continue;
+        this.told[f.id + o.id] = 1; f.line = ''; f.queue = [line]; f.rest = t + 0.75 + n * 1.5; n++; said++;
+      }
+    }
+  }
   /** those who are going somewhere */
   stroll(f, dt, d) {
-    const p = f.path, S = this.v.S; f.go = (f.go ?? 1) + ((d < 3.0 || f.line || (p.stops && Math.sin(this.v.t * 0.7) < -1 + p.stops * 2) ? 0 : 1) - (f.go ?? 1)) * Math.min(1, dt * 5); f.s = (f.s ?? 7) + p.v * f.go * dt; f.step = f.go > 0.3;
-    const [x, z, yaw] = round(p.at, f.s); f.x = x; f.z = z; if (f.step) f.yaw += wrap(yaw - f.yaw) * (1 - Math.exp(-dt * 5)); else if (d < 5) f.yaw += wrap(Math.atan2(S.x - x, S.z - z) - f.yaw) * (1 - Math.exp(-dt * 4)); const y = S.now.floor(x, z, LANE + 0.5); f.y = y > -5 ? y : LANE;
+    const p = f.path, S = this.v.S; f.go = (f.go ?? 1) + ((d < 3.0 || f.line || f.look2 && this.v.t < f.look2.till || (p.stops && Math.sin(this.v.t * 0.7) < -1 + p.stops * 2) ? 0 : 1) - (f.go ?? 1)) * Math.min(1, dt * 5); f.s = (f.s ?? 7) + p.v * f.go * dt; f.step = f.go > 0.3;
+    const [x, z, yaw] = round(p.at, f.s); f.x = x; f.z = z; if (f.step) f.yaw += wrap(yaw - f.yaw) * (1 - Math.exp(-dt * 5)); else if (d < 5 || f.look2 && this.v.t < f.look2.till) f.yaw += wrap((f.look2 && this.v.t < f.look2.till ? Math.atan2(f.look2.x - x, f.look2.z - z) : Math.atan2(S.x - x, S.z - z)) - f.yaw) * (1 - Math.exp(-dt * 4)); const y = S.now.floor(x, z, LANE + 0.5); f.y = y > -5 ? y : LANE;
   }
   trailing(f, dt) { const g = this.get(f.with), [x, z, yaw] = round(g.path.at, (g.s ?? 7) - f.behind), c = Math.cos(yaw), s = Math.sin(yaw); f.x = x + c * f.off; f.z = z - s * f.off; f.step = g.step; f.yaw += wrap((g.step ? yaw : yaw + 0.5 * f.off) - f.yaw) * (1 - Math.exp(-dt * 4)); const y = this.v.S.now.floor(f.x, f.z, LANE + 0.5); f.y = y > -5 ? y : LANE; }
 
@@ -64,7 +77,7 @@ export class Folk {
       if (away && f.id !== 'gauger') { f.gone = true; continue; } if (v.fin.stage >= 4) { f.gone = true; continue; }
       const dx = S.x - f.x, dz = S.z - f.z, d = Math.hypot(dx, dz), w = W[f.id];
       if (f.path) this.stroll(f, dt, d); else if (f.behind) this.trailing(f, dt); else if (f.walk) { const k = f.walk; k.t = Math.min(1, k.t + dt / k.secs); f.x = k.from[0] + (f.then[0] - k.from[0]) * k.t; f.z = k.from[1] + (f.then[1] - k.from[1]) * k.t; f.yaw = k.t < 1 ? Math.atan2(f.then[0] - k.from[0], f.then[1] - k.from[1]) : f.then[2] * DEG; f.step = k.t < 1; if (k.t >= 1) { f.walk = null; f.look = f.then[2]; f.bow = true; } } else {
-        const to = f.turns && d < 4.2 && !f.done ? Math.atan2(dx, dz) : f.dance !== undefined && this.get('dancer').done ? 1.85 : f.look * DEG; f.yaw += wrap(to - f.yaw) * (1 - Math.exp(-dt * 3));
+        const to = f.look2 && t < f.look2.till && f.dance === undefined ? Math.atan2(f.look2.x - f.x, f.look2.z - f.z) : f.turns && d < 4.2 && !f.done ? Math.atan2(dx, dz) : f.dance !== undefined && this.get('dancer').done ? 1.85 : f.look * DEG; f.yaw += wrap(to - f.yaw) * (1 - Math.exp(-dt * 3));
       }
       if (f.line && t > f.until) { f.line = ''; f.rest = t + 0.5; if (!f.queue.length && f.said) { f.i++; if (f.i >= f.said) { f.i = 0; f.rest = t + (f.done || !f.ask ? 26 : 14); if (!f.done) this.met(f); } } }
       if (!w || f.line || t < f.rest || v.fin.stage >= 1) { if (f.line && d < 16) out.push(f); continue; }
@@ -85,8 +98,8 @@ export class Folk {
   draw(things, lift) {
     const v = this.v, M = v.g.R.meshes, t = v.t;
     for (const f of this.list) {
-      if (f.gone) continue; const D = f.dance !== undefined, quick = D && (f.id === 'dancer' ? f : this.get('dancer')).done, B = D ? t * (quick ? 4.2 : 2.1) + (quick ? 0 : (f.dance * 0.37) % 1) : 0, mesh = M[D ? (Math.floor(B) % 2 ? 'danceb' : 'dancea') : f.mesh]; if (!mesh) continue;
-      const u = t - f.happyAt, hop = f.hops && u > 0.6 && u < 5 ? Math.abs(Math.sin((u - 0.6) * 8)) * 0.16 * smooth(5, 3.5, u) : 0, lead = f.with && this.get(f.with), up = lead?.done, talk = f.line ? Math.sin(t * 11) * 0.014 : 0;
+      if (f.gone || this.apart && Math.hypot(f.x - v.S.x, f.z - v.S.z) < this.apart) continue; const D = f.dance !== undefined, quick = D && (f.id === 'dancer' ? f : this.get('dancer')).done, B = D ? t * (quick ? 4.2 : 2.1) + (quick ? 0 : (f.dance * 0.37) % 1) : 0, mesh = M[D ? (Math.floor(B) % 2 ? 'danceb' : 'dancea') : f.mesh]; if (!mesh) continue;
+      const u = t - f.happyAt, hop = f.hops && u > 0.6 && u < 5 ? Math.abs(Math.sin((u - 0.6) * 8)) * 0.16 * smooth(5, 3.5, u) : t - f.startAt > 0 && t - f.startAt < 0.8 ? Math.abs(Math.sin((t - f.startAt) * 7.85)) * 0.13 : 0, lead = f.with && this.get(f.with), up = lead?.done, talk = f.line ? Math.sin(t * 11) * 0.014 : 0;
       things.push({ mesh, x: f.x, y: f.y - lift + hop + (f.step ? 0.05 * Math.abs(Math.sin(t * 6 + f.x)) : 0) + (D ? 0.10 * Math.abs(Math.sin(Math.PI * B)) : 0), z: f.z, yaw: f.yaw + (D ? 0.22 * Math.sin(Math.PI * B) : 0), scale: f.k, color: f.col, squash: 1 + Math.sin(t * 1.6 + f.x) * 0.010 + talk, tilt: f.step ? 0.05 * Math.sin(t * 6 + f.x) : D ? 0.06 * Math.sin(Math.PI * B) : 0, nod: up ? -0.26 : f.bow ? 0.20 : 0, base: 0.5, wide: 1.2, phase: f.x, fade: v.close(f) });
     }
   }
