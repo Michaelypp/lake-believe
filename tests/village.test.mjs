@@ -1,7 +1,7 @@
 // The village under the lake: can every photograph in it be taken, by feet that start on the hill?
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { world, reach, shots, solve, hold, START } from '../tools/sim/village.mjs';
 import { ASKS } from '../src/town/day1.js';
 import { FOLK } from '../src/town/folk.js';
@@ -9,6 +9,9 @@ import { LOST } from '../src/town/lost.js';
 import { DAY, HOUR, at } from '../src/town/paths.js';
 import { lang } from '../src/ui/i18n.js';
 import { words } from '../src/town/words.js';
+import { SPOKEN } from '../src/town/spoken.js';
+import { keyOf } from '../src/town/voice.js';
+import { herLines, keyOf as herKey } from '../tools/voice/lines.mjs';
 
 const W = world(), S = W.make(), range = (a, b, n = 6) => Array.from({ length: n }, (_, i) => at(a) + (at(b) - at(a)) * (i + 0.5) / n);
 const has = (l, x, z, y = null, r = 1.3) => l.some((p) => Math.hypot(p[0] - x, p[2] - z) < r && (y === null || Math.abs(p[1] - y) < 0.8));
@@ -71,6 +74,13 @@ test('both languages say everything', () => {
   for (const f of FOLK) if (!f.with) { assert.ok(zh.folk[f.id]?.near.length, f.id); assert.ok(zh.meet[f.id]?.any, f.id); }
   for (const l of LOST) assert.equal(zh.lost[l.id]?.length, 2, l.id);
   for (const id in zh.with) if (!['both', 'drawing'].includes(id)) assert.ok(zh.names[id], `${id} is somebody`);
+});
+test('Grandma has said nearly everything she says', () => {
+  for (const id of Object.keys(SPOKEN)) {
+    const l = herLines(id), have = l.filter((t) => SPOKEN[id]?.[keyOf(t)]); assert.ok(have.length / l.length > 0.9, `${id}: ${l.length - have.length} lines are new and still without a voice, see tools/voice/grandma.py`);
+    for (const k in SPOKEN[id]) { assert.ok(existsSync(new URL(`../assets/voice/${id}/${k}.mp3`, import.meta.url)), `${id}/${k}`); assert.ok(SPOKEN[id][k] > 0.3 && SPOKEN[id][k] < 22, `${id}/${k} takes ${SPOKEN[id][k]} s`); }
+  }
+  assert.equal(keyOf('两个大黄。'), herKey('两个大黄。'));
 });
 test('the hand font has every character that is spoken in the village', () => {
   const src = readFileSync(new URL('../tools/fonts/build.py', import.meta.url), 'utf8'); assert.match(src, /town\/words\.js/); assert.match(src, /town\/map\.js/);

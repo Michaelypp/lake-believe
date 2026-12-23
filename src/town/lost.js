@@ -55,7 +55,7 @@ export class Lost {
     g.sound.play('plop', { gain: 0.22, rate: 0.9, wet: 0.3 }); v.later(0.12, () => g.sound.play('shimmer', { gain: 0.22, rate: 1.1, wet: 0.7 })); const c = [0, 4, 7, 11, 14]; for (let i = 0; i < 3; i++) v.later(0.14 + i * 0.09, () => g.sound.note?.('bell', 72 + c[(n0 + i) % 5], { gain: 0.12, wet: 0.7 }));
     if (l.id === 'harp') v.later(1.1, () => g.sound.play('harp', { gain: 0.30, wet: 0.6 }));
     v.later(0.85, () => { this.picture(l); });
-    v.hud.found(w.lost[l.id][0], this.n, this.list.length); const said = w.lost[l.id][1], secs = 3.0 + said.length * (document.documentElement.lang.startsWith('zh') ? 0.13 : 0.052); v.later(1.0, () => v.speak(said, secs));
+    v.hud.found(w.lost[l.id][0], this.n, this.list.length); const said = w.lost[l.id][1], secs = v.takes(said, 3.0 + said.length * (document.documentElement.lang.startsWith('zh') ? 0.13 : 0.052)); v.later(1.0, () => v.speak(said, secs));
     if (v.dog?.mine) v.dog.found(l);
     if (this.n === this.list.length) v.later(secs + 2.2, () => v.speak(w.lostAll, 6)); else if (n0 === 0) v.later(secs + 1.4, () => v.tip('lost', 6));
   }

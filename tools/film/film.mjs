@@ -24,7 +24,7 @@ async function open() {
   const p = await b.newPage();
   await p.setViewport({ width: Math.round(w / k), height: Math.round(h / k), deviceScaleFactor: k });
   await p.evaluateOnNewDocument(clock);
-  await p.evaluateOnNewDocument((l) => localStorage.setItem('lake-believe.v1', JSON.stringify({ tutored: true, lookTold: true, best: 0, seenKinds: new Proxy({}, {}), set: { music: true, sfx: true, sens: 1, lang: l, calm: false, gyro: false } })), lang);
+  await p.evaluateOnNewDocument((l) => localStorage.setItem('lake-believe.v1', JSON.stringify({ tutored: true, lookTold: true, best: 0, seenKinds: new Proxy({}, {}), set: { music: true, sfx: true, voice: false, sens: 1, lang: l, calm: false, gyro: false } })), lang);
   p.on('pageerror', (e) => console.error('page error:', e.message));
   await p.goto(url, { waitUntil: 'load' });
   await p.waitForFunction('window.game && game.state === "title" && game.R.whole && game.sound.ready', { timeout: 120000 });

@@ -25,6 +25,12 @@ The version before this one had good single ideas and a wrong shape. Players wer
 | The judging takes forever | Lights fill gradually, and a picture that is nearly right says what is wrong with it. |
 | Too obvious | Grandma describes what it felt like, not what it looks like. The answer is never the noun in the sentence. |
 
+## Her voice
+
+Grandma says every one of her lines out loud, 196 in each language. She is on the phone for most of the game and sounds like it: the band between 330 and 3300 Hz, a little overdriven. On the hill at the start, and again at the end when she has walked home by herself, she stands next to you, and the telephone is gone. Nobody has to notice that. It should only feel as if she had come closer.
+
+A new clue is read out once, a moment after its note appears, unless she is already talking. Everything that follows a line waits for as long as the line takes, and pressing `?` interrupts her, because somebody who asks twice doesn't want to hear the first answer to the end. If a line has no recording, because it has just been rewritten, she hums the few notes she hummed before, and the test says which ones are missing only when it is more than a tenth of them.
+
 ## Two times in one frame
 
 The past could have been a level you switch to. It is a window instead, held up in front of the present and exactly aligned with it, because the comparison is the point: this wall, that wall. It costs one more render of the scene inside the finder. It pays for itself in play, since you can walk with the camera up and use the past as a map of the present.

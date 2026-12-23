@@ -42,6 +42,22 @@ test('an unavailable mouse lock still allows dragging and left clicks, including
   }
 });
 
+test('somebody who comes by a link gets the mouse with the first click or key, not never', () => {
+  const was = Object.getOwnPropertyDescriptor(globalThis, 'navigator'), active = { isActive: false };
+  Object.defineProperty(globalThis, 'navigator', { value: { userActivation: active }, configurable: true });
+  try {
+    for (const how of ['click', 'key']) {
+      const l = aim(); let asked = 0, shots = 0; l.locked = false; l.shoot = () => shots++; active.isActive = false;
+      l.el.requestPointerLock = () => { asked++; if (!active.isActive) throw new Error('nobody has touched the page yet'); l.el.taken = true; };
+      l.lock(); assert.equal(asked, 0, 'no need to ask, the answer is no'); assert.equal(l.noLock, undefined); assert.equal(l.waiting, true, 'and the player is told to click');
+      active.isActive = true; if (how === 'click') l.down({ pointerType: 'mouse', pointerId: 1, button: 0, clientX: 500, clientY: 200 }); else key(l, 'w', true);
+      assert.equal(asked, 1); assert.equal(l.el.taken, true); assert.equal(shots, 0, 'that click is not a photograph');
+    }
+    // refused once, given later: it must not stay with dragging after the next Esc
+    const l = aim(); l.locked = false; l.noLock = true; l.el.requestPointerLock = () => {}; document.pointerLockElement = l.el; document.dispatchEvent(new Event('pointerlockchange')); assert.equal(l.locked, true); assert.equal(l.noLock, false);
+  } finally { if (was) Object.defineProperty(globalThis, 'navigator', was); else delete globalThis.navigator; }
+});
+
 test('a touchscreen swipe with a captured mouse neither shoots nor doubles the turn', () => {
   const l = aim(), finger = { pointerType: 'touch', pointerId: 2, button: 0, clientX: 700, clientY: 160 };
   l.shoot = () => assert.fail('unexpected shutter');

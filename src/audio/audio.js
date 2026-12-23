@@ -105,8 +105,8 @@ export class Sound {
   applyMix() {
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
-    this.music.gain.setTargetAtTime(this.musicOn ? Math.max(0.0001, 0.75 * (this.hushed ?? 1)) : 0.0001, t, this.hushed === 0 ? 1.4 : 0.3);
-    this.musicWet.gain.setTargetAtTime(this.musicOn ? Math.max(0.0001, 0.5 * (this.hushed ?? 1)) : 0.0001, t, this.hushed === 0 ? 1.4 : 0.3);
+    this.music.gain.setTargetAtTime(this.musicOn ? Math.max(0.0001, 0.75 * (this.hushed ?? 1) * (this.talk ?? 1)) : 0.0001, t, this.hushed === 0 ? 1.4 : 0.3);
+    this.musicWet.gain.setTargetAtTime(this.musicOn ? Math.max(0.0001, 0.5 * (this.hushed ?? 1) * (this.talk ?? 1)) : 0.0001, t, this.hushed === 0 ? 1.4 : 0.3);
     this.sfx.gain.setTargetAtTime(this.sfxOn ? 1 : 0.0001, t, 0.05);
     this.sfxWet.gain.setTargetAtTime(this.sfxOn ? 0.35 : 0.0001, t, 0.05);
   }

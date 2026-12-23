@@ -21,13 +21,15 @@ export class Reel {
     this.from = d.tau > DAY * 0.45 ? d.tau - 78 : d.tau + 78; this.gifts = new Set((save.village.gifts[a.id] || []).map(([id]) => id));
     this.held = (d.held || []).map(([id, tau]) => { const m = S.day.cast.find((c) => c.id === id), p = m?.at(tau); return p && !p.hide && { id, m, p: m.floats ? { ...p, y: S.water } : p, tau, born: 0, solids: [] }; }).filter(Boolean); if (d.you) v.greet(this.held, d.cam[0], d.cam[2]);
     const s = v.g.sound, cue = (at, f) => this.cues.push({ at, f }); this.cues = [];
-    cue(0.35, () => { s.play('swish', { gain: 0.16, rate: 1.1 }); s.murmur(this.said); }); cue(0.5, () => s.phrase(a.i % 8, { gain: 0.24 }));
+    // she tells it herself, if there is time for all of it; the second line is the one that matters
+    const V = v.voice, one = V.secs(this.said), two = V.secs(this.after), both = one > 0 && 0.45 + one + 0.3 + two < T.stop - 0.4, from = both ? Math.max(T.say, 0.75 + one) : T.say, tell = (text) => V.say(text, { near: 0.85 }) || s.murmur(text);
+    cue(0.35, () => { s.play('swish', { gain: 0.16, rate: 1.1 }); if (both) tell(this.said); else s.murmur(this.said); }); cue(0.5, () => s.phrase(a.i % 8, { gain: 0.24 }));
     cue(T.up, () => s.play('swish', { gain: 0.3, rate: 1.2 })); for (let i = 0; i < 15; i++) cue(T.spin + 0.05 + (T.still - T.spin) * (0.5 - 0.5 * Math.cos(Math.PI * i / 15)), () => s.play('tick', { gain: 0.13, rate: 0.8 + i * 0.03 }));
     cue(T.spin, () => s.bed('crowd', 0.22)); cue(T.still, () => s.play('tick', { gain: 0.35, rate: 1.4 })); cue(T.shot, () => { s.play('shutter', { gain: 0.8, wet: 0.2 }); s.bed('crowd', 0); }); cue(T.shot + 0.28, () => { s.play('shimmer', { gain: 0.2, wet: 0.7 }); s.phrase((a.i + 1) % 8, { gain: 0.26 }); });
-    if (this.after) cue(T.say, () => s.murmur(this.after)); cue(T.bloom - 0.05, () => { s.play('whoosh', { gain: 0.34 }); s.bed('crowd', 0.4); s.bed('birds', 0.10); }); cue(T.bloom + 0.2, () => s.phrase((a.i + 2) % 8, { gain: 0.28 })); cue(T.close, () => { s.bed('crowd', 0); s.bed('birds', 0); s.play('swish', { gain: 0.24, rate: 0.8 }); }); cue(T.end + 0.25, () => s.enough());
+    if (this.after) cue(from, () => tell(this.after)); cue(T.bloom - 0.05, () => { s.play('whoosh', { gain: 0.34 }); s.bed('crowd', 0.4); s.bed('birds', 0.10); }); cue(T.bloom + 0.2, () => s.phrase((a.i + 2) % 8, { gain: 0.28 })); cue(T.close, () => { s.bed('crowd', 0); s.bed('birds', 0); s.play('swish', { gain: 0.24, rate: 0.8 }); }); cue(T.end + 0.25, () => s.enough());
     this.cues.sort((p, q) => p.at - q.at);
   }
-  async prepare() { try { await Promise.all([document.fonts.load(`400 60px ${HAND}`, this.said + this.after + words().fin.by), document.fonts.load(`900 30px ${FACE}`, '0123456789')]); } catch { /* other letters will do */ } this.granny = new Image(); this.granny.src = this.v.g.icon('granny', 'blue'); await this.granny.decode().catch(() => {}); }
+  async prepare() { this.v.voice.load(this.said, this.after); try { await Promise.all([document.fonts.load(`400 60px ${HAND}`, this.said + this.after + words().fin.by), document.fonts.load(`900 30px ${FACE}`, '0123456789')]); } catch { /* other letters will do */ } this.granny = new Image(); this.granny.src = this.v.g.icon('granny', 'blue'); await this.granny.decode().catch(() => {}); }
 
   /** the game draws it: today, and as much of that day as the camera shows */
   scene(t) {

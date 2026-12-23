@@ -55,11 +55,11 @@ export class Look {
     on(window, 'pointercancel', (e) => this.up(e));
     on(document, 'pointerlockchange', () => {
       this.locked = document.pointerLockElement === el;
-      this.had ||= this.locked;
+      if (this.locked) { this.had = true; this.noLock = false; }      // whatever was refused before
       this.resetPointer();
       this.onLock?.(this.locked);
     });
-    on(document, 'pointerlockerror', () => { if (!this.had) { this.noLock = true; this.onRefused?.(); } });
+    on(document, 'pointerlockerror', () => { if (!this.had) { this.noLock = true; this.refusedAt ??= performance.now(); this.onRefused?.(); } });
     on(window, 'keydown', (e) => this.key(e, true));
     on(window, 'keyup', (e) => this.key(e, false));
     // A tap on the viewfinder controls should leave Space free for the shutter.
@@ -77,9 +77,12 @@ export class Look {
   lock() {
     this.wantLock = true;
     if (this.locked || !this.canLock) return;
+    // The mouse is only given right after a click or a key. Somebody who came by a link hasn't pressed anything yet:
+    // don't ask now, because the answer would be no, but with the first thing they press
+    if (!this.had && globalThis.navigator?.userActivation?.isActive === false) return;
     // a page that never got the mouse isn't allowed to have it: drag instead. One that had it before was only
     // asked too soon after Esc, so it asks again in a moment
-    const refused = () => { if (!this.had) { this.noLock = true; this.onRefused?.(); return; } clearTimeout(this.again); this.again = setTimeout(() => { if (this.wantLock && !this.locked) this.lock(); }, 1350); };
+    const refused = () => { if (!this.had) { this.noLock = true; this.refusedAt = performance.now(); this.onRefused?.(); return; } clearTimeout(this.again); this.again = setTimeout(() => { if (this.wantLock && !this.locked) this.lock(); }, 1350); };
     // The mouse as it is, without the pointer: Windows puts a captured pointer back into the middle again and again,
     // and every one of those jumps can come through as a movement. Raw movement has none of that. Not every browser has it.
     const ask = (raw) => { const p = raw ? this.el.requestPointerLock({ unadjustedMovement: true }) : this.el.requestPointerLock(); p?.catch?.((e) => { if (raw && e?.name === 'NotSupportedError') { this.adjusted = true; ask(false); } else refused(); }); };
@@ -142,6 +145,8 @@ export class Look {
     if (e.pointerType === 'touch') this.touch = true;
     if (this.locked && e.pointerType !== 'touch') { if (e.button === 0) this.shoot(); return; }
     if (e.pointerType === 'mouse' && this.wantLock && this.canLock) { this.lock(); return; }
+    // refused once isn't refused for good: ask again now and then, and drag in the meantime
+    if (e.pointerType === 'mouse' && this.wantLock && this.noLock && !this.touch && performance.now() - (this.refusedAt ?? 0) > 3000 && (this.asked = (this.asked || 0) + 1) < 5) { this.noLock = false; this.lock(); }
     if (this.walk && !this.stick && e.pointerType === 'touch' && e.clientX < innerWidth * 0.42 && e.clientY > innerHeight * 0.45) {
       this.stick = { id: e.pointerId, sx: e.clientX, sy: e.clientY, x: e.clientX, y: e.clientY };
       this.onStick?.(this.stick);
@@ -199,6 +204,7 @@ export class Look {
     const target = e.target, shutter = k === ' ' || k === 'enter';
     if (e.defaultPrevented || e.isComposing || e.ctrlKey || e.metaKey || e.altKey || target?.isContentEditable) return;
     if (target?.matches?.('input, textarea, select') && !(target.type === 'range' && k === 'p')) return;
+    if (this.on && this.waiting && !e.repeat && k !== 'escape') this.lock();
     if (shutter && target?.closest?.('button:not(#shutter), a[href], summary')) return;
     if (!e.repeat && this.onKey?.(k, e)) { e.preventDefault(); return; }
     if (!this.on) return;

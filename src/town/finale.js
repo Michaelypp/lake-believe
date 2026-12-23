@@ -58,7 +58,7 @@ export class Finale {
   /** they are all here */
   sit() {
     const v = this.v, w = words().fin, S = v.S; this.stage = 3; this.t = 0; this.busy = true; this.lamp = 1; v.hud.none(); v.marker = null;
-    let t = 2.6; const say = (text, look, pause = 1.2) => { const secs = 2.0 + text.length * (lang.id === 'zh' ? 0.17 : 0.062); v.later(t, () => { v.speak(text, secs); this.look = look; }); t += secs + pause; };
+    let t = 2.6; const say = (text, look, pause = 1.2) => { const secs = v.takes(text, 2.0 + text.length * (lang.id === 'zh' ? 0.17 : 0.062)); v.voice.load(text); v.later(t, () => { v.speak(text, secs); this.look = look; }); t += secs + pause; };
     const [, W, , E] = SEATS, to = (p) => Math.atan2(p[0] - HERS[0], p[1] - HERS[1]);
     say(w.talk[0], Math.PI, 1.8); say(w.talk[1], to(E), 1.6); say(w.talk[2], to(W), 1.8); for (const q of w.talk.slice(3, 6)) say(q, to(W), 1.3); say(w.talk[6], to(W), 3.4);
     v.later(t, () => { v.speak(w.water, 2.4); this.tide = 0.96; v.g.sound.play('splash', { gain: 0.22, rate: 0.55, wet: 0.8 }); }); t += 3.6;
@@ -97,10 +97,10 @@ export class Finale {
     } else { h.v = 0; const to = this.stage >= 8 ? 90 * DEG : this.stage === 7 ? (this.paid ? 90 * DEG : Math.atan2(S.x - h.x, S.z - h.z)) : this.stage === 5 && !this.said5 ? Math.atan2(S.x - h.x, S.z - h.z) : this.look ?? (this.stage === 2 && this.t < 5 ? Math.PI : Math.PI); h.yaw += wrap(to - h.yaw) * (1 - Math.exp(-dt * 2.4)); }
     if (this.stage === 1) {
       const q = v.folk.get('gauger'), near = Math.hypot(S.x - q.x, S.z - q.z) < 7; if (near && !this.told && !v.voiceEnd && this.t > 5) { this.told = true; v.folk.say(q, w.gone2); q.until += 2; v.later(5, () => { v.marker = { x: -34, z: -8.8, hours: null }; }); }
-      if (d < 7.2 && S.z < -8.4) { this.stage = 2; this.t = 0; v.marker = null; S.up = false; v.later(0.5, () => v.speak(w.yard, 3.4)); v.later(4.4, () => this.slip()); v.later(30, () => { if (this.stage === 2) this.hint(); }); }
+      if (d < 7.2 && S.z < -8.4) { this.stage = 2; this.t = 0; v.marker = null; S.up = false; v.later(0.5, () => v.speak(w.yard, 3.4)); v.later(1.0 + v.takes(w.yard, 3.4), () => this.slip()); v.later(30, () => { if (this.stage === 2) this.hint(); }); }
     }
-    if (this.stage === 5 && !this.said5 && d < 9) { this.look = Math.atan2(TABLE[0] - h.x, TABLE[1] - h.z); this.said5 = true; this.slip(); v.later(0.4, () => v.speak(w.bridge, 5)); v.later(6.2, () => { v.speak(w.press, 4); this.busy = false; }); }
-    if (this.stage === 7 && !this.said7 && d < 7) { this.said7 = true; v.later(0.3, () => v.speak(w.wait, 2)); v.later(2.8, () => { this.look = 90 * DEG; v.speak(w.pay, 4.6); v.g.sound.note?.('bell', 84, { gain: 0.16, wet: 0.7 }); v.g.sound.play('tick', { gain: 0.3, rate: 1.8 }); this.coin = v.t; this.paid = true; }); v.later(6.8, () => { if (this.stage === 7) v.hud.hint(w.give[v.g.look.touch ? 1 : 0]); }); }
+    if (this.stage === 5 && !this.said5 && d < 9) { this.look = Math.atan2(TABLE[0] - h.x, TABLE[1] - h.z); this.said5 = true; this.slip(); const s5 = v.takes(w.bridge, 5); v.later(0.4, () => v.speak(w.bridge, 5)); v.later(1.2 + s5, () => { v.speak(w.press, 4); this.busy = false; }); }
+    if (this.stage === 7 && !this.said7 && d < 7) { this.said7 = true; v.later(0.3, () => v.speak(w.wait, 2)); const s7 = v.takes(w.wait, 2) + 0.8, p7 = v.takes(w.pay, 4.6); v.later(s7, () => { this.look = 90 * DEG; v.speak(w.pay, 4.6); v.g.sound.note?.('bell', 84, { gain: 0.16, wet: 0.7 }); v.g.sound.play('tick', { gain: 0.3, rate: 1.8 }); this.coin = v.t; this.paid = true; }); v.later(s7 + p7, () => { if (this.stage === 7) v.hud.hint(w.give[v.g.look.touch ? 1 : 0]); }); }
   }
   floor(h) { const f = this.v.S.now.floor(h.x, h.z, (h.y0 ?? LANE) + 0.4); return f > -5 ? f : LANE; }
 

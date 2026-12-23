@@ -131,4 +131,4 @@ npm run balance   # bots play 200 weeks of the seven days
 
 A game by Michaelyp.
 
-Code and assets are under the [MIT licence](LICENSE). The fonts, Chiron GoRound TC and LXGW WenKai, are under the SIL Open Font License ([details](assets/FONTS.md)).
+Code and assets are under the [MIT licence](LICENSE). The fonts, Chiron GoRound TC and LXGW WenKai, are under the SIL Open Font License ([details](assets/FONTS.md)). Grandma’s voice belongs to nobody: it comes out of the speech model [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) (Apache 2.0) and is made older in `tools/voice`.
