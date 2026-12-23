@@ -39,6 +39,13 @@ export function sketch(g, ask) {
 
 /** the same for the album, where it only comes up after a while */
 function riddle(q, I, sun) {
+  if (q.is === 'shown' && q.kind === 'radio') return I('radio', 'blue', 50, 13, 68);
+  if (q.is === 'close' && q.kind === 'clock') return I('clock', 'red', 50, 1, 80);
+  if (q.is === 'share' && q.of.includes('radio')) return [I('radio', 'blue', 19, 20, 36), I('cat', 'yellow', 50, 20, 27), I('clock', 'red', 80, 18, 30)];
+  if (q.is === 'shown' && q.kind === 'boat') return I('boat', 'yellow', 50, 20, 90);
+  if (q.is === 'mirror' && q.kind === 'moon') return [I('moon', 'yellow', 50, 6, 68, { flip: true }), el('i.waves')];
+  if (q.is === 'on' && q.a === 'moon' && q.b === 'boat') return [I('moon', 'yellow', 50, 48, 35), I('boat', 'yellow', 50, 0, 86, { z: 2 })];
+  if (q.is === 'profile') return [I('girl', 'red', 23, 9, 37), el('i.edge'), I('kid', 'yellow', 77, 9, 41)];
   if (q.is === 'wish' || q.kind === 'cake') return I('cake', 'white', 50, 12, 65);
   if (q.is === 'share') return [I('cake', 'white', 30, 10, 47), I('cat', 'yellow', 70, 16, 37)];
   if (q.is === 'pack') return I(['cat', 'radio', 'clock'][q.i], ['yellow', 'blue', 'red'][q.i], 50, 14, 58);

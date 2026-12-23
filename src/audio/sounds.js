@@ -180,6 +180,38 @@ export function ring(sr) {
   for (let i = 0; i < a.length; i++) a[i] = lp(a[i]);
   return finish(a, 0.35, 0.05, sr);
 }
+const ease = (x) => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
+
+/** A little question from the cat. The mouth opens from a nasal hum, then rounds off. */
+export function meow(sr) {
+  const a = make(sr, 0.64), nz = noiseGen(81);
+  const ee = band(sr, 2530, 3), ah = band(sr, 1370, 2.7), oo = band(sr, 710, 2);
+  let ph = 0;
+  for (let i = 0; i < a.length; i++) {
+    const t = i / sr, open = ease((t - 0.04) / 0.11), round = ease((t - 0.23) / 0.26);
+    const f = 395 + 265 * ease(t / 0.16) - 328 * ease((t - 0.17) / 0.44) + 9 * Math.sin(TAU * 6.3 * t);
+    ph += TAU * f / sr;
+    const tone = Math.sin(ph), voice = tone + 0.52 * Math.sin(2 * ph) + 0.31 * Math.sin(3 * ph) + 0.2 * Math.sin(4 * ph) + 0.06 * nz();
+    const vowel = ee(voice) * (1 - open) + ah(voice) * open * (1 - round) + oo(voice) * round;
+    a[i] = ease(t / 0.065) * ease((0.64 - t) / 0.32) * (0.52 * tone + vowel);
+  }
+  return finish(a, 0.42, 0.03, sr);
+}
+
+/** Two pipes on the night ferry. Air reaches the higher pipe a little later. */
+export function ferry(sr) {
+  const a = make(sr, 1.16), nz = noiseGen(82), air = band(sr, 600, 1.2);
+  let ph = 0;
+  for (let i = 0; i < a.length; i++) {
+    const t = i / sr, steam = ease(t / 0.14) * ease((1.16 - t) / 0.54);
+    ph += TAU * (106 + 4 * steam + 0.38 * Math.sin(TAU * 2.4 * t)) / sr;
+    const horn = Math.sin(ph) + 0.45 * Math.sin(2 * ph) + 0.23 * Math.sin(3 * ph);
+    const fifth = Math.sin(1.508 * ph) + 0.32 * Math.sin(3.016 * ph);
+    a[i] = steam * (0.45 * air(nz()) + ease(t / 0.19) * horn + 0.65 * ease((t - 0.06) / 0.2) * fifth);
+  }
+  return finish(a, 0.39, 0.05, sr);
+}
+
 /** a whale, far down */
 export function whale(sr) {
   const a = make(sr, 3.2);

@@ -1,6 +1,7 @@
 // The album, asked for in somebody's own words. She has something to say about every picture.
 import { Walker } from './walker.js';
-import { STORY, PHOTOS, pageFor, endingFor, MEMORIES } from './core/story.js';
+import { STORY, PAGES, PHOTOS, pageFor, endingFor, MEMORIES, rollView } from './core/story.js';
+import { wrap } from './core/walk.js';
 import { MESH_INFO } from './gfx/meshes.js';
 import { skyAt } from './gfx/sky.js';
 import { clamp, damp, lerp, smooth } from './gfx/math.js';
@@ -10,7 +11,7 @@ import { tale, pageText, words } from './ui/tale.js';
 import { save, keep } from './save.js';
 import { fillBlanks } from './core/keepsakes.js';
 
-const FIRST = STORY.map((_, i) => STORY.slice(0, i).reduce((n, l) => n + l.asks.length, 0));      // the number of a page's first photograph
+const FIRST = PAGES.map((_, i) => PAGES.slice(0, i).reduce((n, l) => n + l.asks.length, 0));
 const SLOW = 15, CLEAR = 40;
 
 export class Story extends Walker {
@@ -34,7 +35,7 @@ export class Story extends Walker {
     super.build();
     const g = this.g, L = this.level;
     this.sitting = false; this.sat = 0; this.misses = 0; this.talk = 0; this.count = 0;
-    this.revealed = false;
+    this.revealed = false; this.hintUntil = 0;
     if (L.rain) { Object.assign(g.fx, { rain: 1, wash: 0.22, gray: 0.55 }); g.sound.setMood('rain'); g.sound.bed('rain', 0.12); }
     if (L.war) { g.sound.setMood('sun'); g.sound.bed('gale', 0.07); }
     if (L.id === 'names') g.sound.setMood('thu');
@@ -79,6 +80,10 @@ export class Story extends Walker {
       else if (a?.i === 2 && this.since > 6) label = t.alignCat;
     }
     if (id === 'birthday' && a?.i === 1) label = t.candles(S.candles);
+    if (this.level.rollPage && this.revealed && a && !this.next) {
+      if (this.ids && this.hintUntil > this.g.clock && this.hintUntil === this.g.sayUntil) this.say('', 0);
+      label = this.ids ? (this.g.look.touch ? t.tapIt : this.g.look.pad ? t.padIt : t.takeIt) : this.directions(a, t);
+    }
     if (id === 'moving') {
       const bag = S.packed || [], n = bag.filter(([k]) => MEMORIES.includes(k)).length;
       label = t.packed(bag.length) + (n ? '   ·   ' + t.secrets(n) : '');
@@ -167,6 +172,23 @@ export class Story extends Walker {
     if (t.kind === 'door' && Math.hypot(t.x - S.x, t.z - S.z) < 1.3 && !(this.g.sayUntil > this.g.clock)) this.say(tale().pages.shore.asks[1][2], 4);
   }
 
+  directions(a, t) {
+    const S = this.sim, id = this.level.id, help = t.bearings;
+    if (S.zoom > 1.05) return help.wide;
+    if (id === 'broadcast' && a.i === 2 && !S.guest) return help.away;
+    const [x, z, yaw, pitch] = rollView(id, a.i, S.aspect);
+    const distance = Math.hypot(x - S.x, z - S.z);
+    if (distance > 0.32) {
+      const turn = wrap(Math.atan2(x - S.x, S.z - z) - S.yaw);
+      const arrow = '↑↗→↘↓↙←↖'[(Math.round(turn * 4 / Math.PI) + 8) % 8];
+      return arrow + ' ' + help.walk + ' ' + (Math.ceil(distance * 2) / 2) + ' m';
+    }
+    const turn = wrap(yaw - S.yaw);
+    if (Math.abs(turn) > 0.06) return turn < 0 ? help.left : help.right;
+    if (Math.abs(pitch - S.pitch) > 0.04) return pitch < S.pitch ? help.down : help.up;
+    return help.adjust;
+  }
+
   hint() {
     const S = this.sim;
     if (!S || this.sitting || this.g.state !== 'walk') return;
@@ -176,8 +198,11 @@ export class Story extends Walker {
     this.revealed = this.warm = true;
     this.idle = 0;
     this.hud.develop(1);
-    if (this.level.id === 'chair') this.say('', 0);
-    else this.say(pageText(this.level).asks[a.i][2], 6.5);
+    if (this.level.id === 'chair' || (this.level.rollPage && this.ids)) this.say('', 0);
+    else {
+      this.say(pageText(this.level).asks[a.i][2], 6.5);
+      this.hintUntil = this.g.sayUntil;
+    }
   }
 
   helpOut(dt) {
@@ -197,7 +222,12 @@ export class Story extends Walker {
       if (f.kind === 'sitter') { this.gone = true; g.sound.quiet?.(0); g.sound.play('drip', { gain: 0.14, wet: 0.9 }); }
       return;
     }
-    if (e.type === 'join') { st.ripple(t.x, t.z, 1); g.sound.play('plop', { gain: 0.25, wet: 0.8 }); return; }
+    if (e.type === 'join') {
+      st.ripple(t.x, t.z, 1);
+      if (t.kind === 'cat') g.sound.play('meow', { gain: 0.19, wet: 0.25 });
+      else g.sound.play('plop', { gain: 0.25, wet: 0.8 });
+      return;
+    }
     if (e.type === 'wish') { g.sound.play('swish', { gain: 0.25, wet: 0.7 }); return; }
     if (e.type === 'grow') { g.sound.play('swish', { gain: 0.12, rate: 1.5, wet: 0.6 }); return; }
     if (e.type === 'again') { this.speak(tale().think, 3); return; }
@@ -251,9 +281,9 @@ export class Story extends Walker {
   got(a, photo) {
     const g = this.g, S = this.sim, L = this.level, P = pageText(L), who = S.asks[a.i].who || [];
     let after = P.asks[a.i][1], w = null;
-    if (L.id === 'water' && a.i === 0) { w = { a: S.kept[0][0], b: S.kept[1][0], c: S.kept[2][0] }; save.story.kept = S.kept; if (S.kept.some((k) => k[0] === 'cat')) this.lines[1] = P.cat; }
+    if (L.id === 'water' && a.i === 0) { w = { a: S.kept[0][0], b: S.kept[1][0], c: S.kept[2][0] }; if (S.kept.some((k) => k[0] === 'cat')) this.lines[1] = P.cat; }
     if (L.id === 'names' && a.i === 0) w = { a: who[0].kind, b: who[1].kind };
-    if (L.id === 'names' && a.i === 2) { save.story.answer = who.answer; after = P.answers[who.answer]; }
+    if (L.id === 'names' && a.i === 2) after = P.answers[who.answer];
     if (L.id === 'moving') {
       w = { a: who[0].kind };
       after = P.memories[who[0].kind] || after;
@@ -262,7 +292,8 @@ export class Story extends Walker {
     photo.words = this.lines[a.i]; photo.after = words(after, this.names(w));
     this.photos[a.i] = photo;
     this.hud.done(a.i, photo);
-    if (!(L.id === 'shore' && a.i === 1)) g.sound.phrase?.(FIRST[this.i] + a.i);
+    if (L.id === 'ferry' && a.i === 2) g.sound.play('ferry', { gain: 0.22, wet: 0.65 });
+    else if (!(L.id === 'shore' && a.i === 1)) g.sound.phrase?.(FIRST[this.i] + a.i);
     this.speak(photo.after, 3.2 + photo.after.length * (lang.id === 'zh' ? 0.13 : 0.055));
     this.moveOn(L.id === 'herturn' && a.i === 1 ? 5 : 2.6);
   }
@@ -294,16 +325,22 @@ export class Story extends Walker {
     g.state = 'left'; g.look.on = false; g.look.stop();
     g.sound.play('whoosh', { gain: last ? 0.2 : 0.4 }); if (!last) g.sound.play('shimmer', { gain: 0.22, wet: 0.7 });
     g.lens.flash = 0.9;
+    // Commit choices alongside their pictures. Leaving a retake early or
+    // skipping a picture must leave the previous page's story intact.
+    if (L.id === 'water' && S.kept) save.story.kept = S.kept;
+    if (L.id === 'names' && S.asks[2].who?.answer) save.story.answer = S.asks[2].who.answer;
     if (L.id === 'moving' && S.packed?.length) save.story.packed = S.packed;
     if (L.id === 'shore' && !S.asks[1].skipped) {
       save.story.both = !!S.both;
       save.story.ending = endingFor({ stayed: S.stayed, both: S.both, packed: save.story.packed });
       save.story.endings[save.story.ending] = true;
     }
-    save.story.told = true;
+    if (!L.rollPage) {
+      save.story.told = true;
+      save.story.at = Math.max(save.story.at, Math.min(STORY.length - 1, this.i + 1));
+    }
     const page = { pics: this.photos.map((p) => p && this.small(p)), lines: this.lines.slice(), after: this.photos.map((p) => p?.after || '') };
     save.story.done[L.id] = fillBlanks(page, save.story.done[L.id]);
-    save.story.at = Math.max(save.story.at, Math.min(STORY.length - 1, this.i + 1));
     if (last) save.story.through = true;
     const saved = keep();
     await g.shut(last ? 1400 : 480);

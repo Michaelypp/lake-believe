@@ -38,6 +38,7 @@ export class Sound {
       felt0: () => S.felt(sr, 130.81), felt1: () => S.felt(sr, 261.63), felt2: () => S.felt(sr, 523.25, 2.6),
       shutter: () => S.shutter(sr), wind: () => S.wind(sr), splash: () => S.splash(sr, 1), plop: () => S.splash(sr, 0.18), drip: () => S.drip(sr), whoosh: () => S.whoosh(sr), swish: () => S.whoosh(sr, false), thunder: () => S.thunder(sr), thump: () => S.thump(sr), shimmer: () => S.shimmer(sr),
       tick: () => S.tick(sr), tock: () => S.tick(sr, false), wood: () => S.wood(sr), no: () => S.no(sr), ring: () => S.ring(sr), whale: () => S.whale(sr), crack: () => S.crack(sr),
+      meow: () => S.meow(sr), ferry: () => S.ferry(sr),
       water: () => S.bed(sr, 'water'), rain: () => S.bed(sr, 'rain'), gale: () => S.bed(sr, 'wind'),
     };
     for (const k in jobs) { out[k] = jobs[k](); await idle(); }

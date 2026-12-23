@@ -24,7 +24,7 @@ import { Story } from './story.js';
 import { decorate } from './atmosphere.js';
 import { Saying } from './saying.js';
 import { unpackSaying, sayingsIn } from './core/sayings.js';
-import { STORY } from './core/story.js';
+import { STORY, ROLL } from './core/story.js';
 import { LEVELS } from './core/levels.js';
 import { fovFor } from './core/walk.js';
 import { decode as decodeSame, dailyPicture } from './core/same.js';
@@ -97,6 +97,8 @@ export class Game {
     if (place && LEVELS[place[1] - 1]) return go(() => this.walk.enter(place[1] - 1));
     const page = /^#page-(\d+)$/.exec(h);
     if (page && STORY[page[1] - 1]) return go(() => this.story.page(page[1] - 1));
+    const roll = /^#roll-([1-9]\d*)$/.exec(h);
+    if (roll && ROLL[roll[1] - 1]) return go(() => this.story.page(STORY.length + Number(roll[1]) - 1));
     if (same) return go(() => this.walk.same(same, { code: h.slice(1) }));
     const riddle = unpackSaying(h), say = /^#say(?:-([a-z]+))?$/.exec(h);
     if (riddle) return go(() => this.saying.guess(riddle));

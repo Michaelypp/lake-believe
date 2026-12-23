@@ -1,5 +1,5 @@
 // The album as pictures to keep: one page, or the whole book. Black card, white ink, photo corners.
-import { STORY } from './core/story.js';
+import { STORY, ROLL, PAGES } from './core/story.js';
 import { T, lang } from './ui/i18n.js';
 import { tale, lastLetter } from './ui/tale.js';
 import { save } from './save.js';
@@ -42,16 +42,16 @@ function print(x, im, text, cx, y, w, h, { rot = 0, size = 26, gap = 20 } = {}) 
 }
 const caption = (d, k) => (d?.pics[k] ? d.lines[k] || '……' : tale().blank);
 async function letters(extra = '') {
-  const t = tale(), D = save.story.done, all = STORY.map((l) => t.pages[l.id].name + (D[l.id]?.lines || []).join('')).join('') + t.album + t.blank + Object.values(t.endings).flat().join('') + t.end + t.pageN(123456789);
+  const t = tale(), D = save.story.done, all = PAGES.map((l) => t.pages[l.id].name + (D[l.id]?.lines || []).join('')).join('') + t.album + t.rollTitle + t.blank + Object.values(t.endings).flat().join('') + t.end + t.pageN(123456789);
   try { await Promise.all([document.fonts.load('500 30px Hand', all + extra), document.fonts.load('900 40px Round', T().title + all)]); } catch { /* system fonts then */ }
 }
 function canvas(W, H) { const c = document.createElement('canvas'); c.width = W; c.height = H; return [c, c.getContext('2d')]; }
 
 /** one page: 1080 x 1440 */
 export async function drawPage(i, foot) {
-  const W = 1080, H = 1440, [c, x] = canvas(W, H), t = tale(), L = STORY[i], d = save.story.done[L.id], n = L.asks.length, ims = await Promise.all((d?.pics || []).map(load));
+  const W = 1080, H = 1440, [c, x] = canvas(W, H), t = tale(), L = PAGES[i], d = save.story.done[L.id], n = L.asks.length, ims = await Promise.all((d?.pics || []).map(load));
   await letters(); card(x, W, H);
-  x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.fillStyle = '#ffcb2b'; x.font = `900 30px ${ROUND}`; x.fillText(t.pageN(i + 1), W / 2, 88);
+  x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.fillStyle = '#ffcb2b'; x.font = `900 30px ${ROUND}`; x.fillText(i < STORY.length ? t.pageN(i + 1) : t.rollN(i + 1 - STORY.length), W / 2, 88);
   x.fillStyle = INK; x.font = `500 66px ${HAND}`; x.fillText(t.pages[L.id].name, W / 2, 166);
   const big = n > 2 || L.id === 'herturn' ? n - 1 : 0, y = 958;
   print(x, ims[big], caption(d, big), W / 2, 218, 720, 580, { rot: -0.008, size: 38, gap: 26 });
@@ -106,25 +106,28 @@ export async function drawLetter(foot) {
 }
 
 /** the whole album, one long picture */
-export async function drawBook(foot) {
+export async function drawBook(foot, bonus = false) {
   const W = 1080, row = lang.id === 'zh' ? 446 : 486, top = 330, t = tale(), D = save.story.done;
-  const letter = lastLetter(save.story);
+  const pages = bonus ? ROLL : STORY;
+  const complete = bonus && ROLL.every((l) => l.asks.every((_, i) => D[l.id]?.pics[i]));
+  const letter = bonus ? (complete ? [t.rollNote, t.postscript.sign] : null) : lastLetter(save.story);
   await letters(letter?.join(''));
   const [c, x] = canvas(W, 1);
   const paper = stationery(x, letter), extra = paper.height;
-  const H = top + row * STORY.length + 250 + extra;
+  const H = top + row * pages.length + 250 + extra;
   c.height = H;
   card(x, W, H);
   paintTitle(x, T().title.split(' '), W / 2, 158, 104, { face: ROUND });
-  x.textAlign = 'center'; x.fillStyle = INK; x.font = `500 52px ${HAND}`; x.fillText(t.album, W / 2, 248);
-  for (const [i, L] of STORY.entries()) {
+  x.textAlign = 'center'; x.fillStyle = INK; x.font = `500 52px ${HAND}`; x.fillText(bonus ? t.rollTitle : t.album, W / 2, 248);
+  for (const [i, L] of pages.entries()) {
     const d = D[L.id], y = top + i * row, ims = await Promise.all((d?.pics || []).map(load)), n = L.asks.length;
     x.textAlign = 'left'; x.textBaseline = 'alphabetic'; x.fillStyle = '#ffcb2b'; x.font = `900 27px ${ROUND}`; x.fillText(String(i + 1), 48, y);
     x.fillStyle = INK; x.font = `500 34px ${HAND}`; x.fillText(t.pages[L.id].name, i >= 9 ? 96 : 78, y + 1);
     for (let k = 0; k < n; k++) print(x, ims[k], caption(d, k), n > 2 ? 200 + k * 340 : 370 + k * 340, y + 30, 296, 239, { rot: [0.006, -0.008, 0.007][k], size: 24, gap: 14 });
   }
-  const y = top + row * STORY.length;
-  x.textAlign = 'center'; x.fillStyle = INK; x.font = `500 34px ${HAND}`; x.fillText(t.endings[save.story.ending]?.[0] || t.ready, W / 2, y + 40);
+  const y = top + row * pages.length;
+  x.textAlign = 'center'; x.fillStyle = INK; x.font = `500 34px ${HAND}`;
+  if (!bonus) x.fillText(t.endings[save.story.ending]?.[0] || t.ready, W / 2, y + 40);
   paper.draw(y + 82);
   x.textAlign = 'center'; x.fillStyle = DIM; x.font = `600 24px ${ROUND}`; x.fillText(foot, W / 2, y + 150 + extra);
   return c;

@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Walk, TALL, SEAT, HEAD, HOOK, AGES } from '../src/core/walk.js';
-import { STORY, PHOTOS, LETTER, pageFor, pageIndex, endingFor } from '../src/core/story.js';
+import { STORY, PAGES, PHOTOS, LETTER, pageFor, pageIndex, endingFor } from '../src/core/story.js';
 import { ASKS } from '../src/core/asks.js';
 import { Rng } from '../src/core/rng.js';
 import { MESH_INFO } from '../src/gfx/meshes.js';
@@ -115,7 +115,7 @@ test('every page has its words in both languages, and a model for everything on 
     const t = tale(), other = TALE[id === 'zh' ? 'en' : 'zh'];
     assert.deepEqual(Object.keys(t).sort(), Object.keys(other).sort());
     assert.deepEqual(Object.keys(t.any).sort(), Object.keys(other.any).sort());
-    for (const L of STORY) {
+    for (const L of PAGES) {
       const P = t.pages[L.id];
       assert.ok(P?.name && P.cover, `${id} ${L.id}`);
       assert.equal(P.asks.length, L.asks.length, `${id} ${L.id}`);

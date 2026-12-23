@@ -97,7 +97,7 @@ export const ASKS = {
         if (!h || b.in < 0.6) continue;
         const inside = (kind) => toys(v).find((o) => is(o, { kind, color: q.color }) && o.d > b.d + 0.6 && o.open > 0.6 && o.x0 > h.x0 - o.w * 0.12 && o.x1 < h.x1 + o.w * 0.12 && o.e < h.e + o.h * 0.1 && o.b > h.b - o.h * 0.3 && o.h > (h.e - h.b) / 2 * (q.fill || 0.36));
         const a = inside(q.a);
-        if (!a) continue;
+        if (!a || (q.clear && !whole(a))) continue;
         if (!q.also) return [a, b];
         const other = inside(q.also);
         if (other && whole(a) && whole(other)) return [a, other, b];
@@ -263,6 +263,17 @@ export const ASKS = {
     test(q, v) {
       const who = q.of.map((kind) => v.find((o) => o.kind === kind && whole(o, 0.82) && free(o, v) > 0.65));
       return who.every(Boolean) ? who : null;
+    },
+  },
+  // Seen edge-on, the window joining two childhoods is just a pencil line.
+  profile: {
+    test(q, v, S) {
+      const pair = ASKS.share.test(q, v), frame = v.find((o) => o.kind === 'frame');
+      if (!pair || !frame || frame.in < 0.8) return null;
+      const h = S.hole(v.cam, frame.t);
+      if (!h || h.x1 - h.x0 > (h.e - h.b) * S.ty / S.tx * 0.23) return null;
+      const [left, right] = pair.sort((a, b) => a.X - b.X);
+      return left.x1 < h.x0 && right.x0 > h.x1 ? [left, frame, right] : null;
     },
   },
   pack: {

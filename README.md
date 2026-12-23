@@ -18,6 +18,20 @@ What you pack and what you do on the shore lead to four endings. The album remem
 
 After the first page, open the album from **All places**. Swipe or use the left and right arrows to browse. Tap a photo to turn it over. Skip a request on a retake and your old print stays in place. After the story, open the letter inside the back cover. What you photographed in the fog and how you left the lake shape what Grandma writes. Save the letter with the last photo in your album, or download the entire book. The dotted entries offer clues to other endings.
 
+Choose **Show gaps** to find unfinished pages. You can return to the album after each retake. Leaving a page halfway through keeps your earlier choices intact.
+
+### One Last Roll
+
+Open the album after the ending to find three extra chapters. You can also try them directly below. The nine prints have their own counter and leave your ending intact.
+
+- [Sound check](https://michaelypp.github.io/lake-believe/#roll-1) — Every evening at six, Grandma read out the ferry times on the radio. Someone else wanted the microphone.
+- [The last ferry](https://michaelypp.github.io/lake-believe/#roll-2) — Night falls. The little yellow boat is waiting for a passenger under the water.
+- [The school window](https://michaelypp.github.io/lake-believe/#roll-3) — Stand on either side of the same window, fifty-eight years apart.
+
+Press H or gamepad X, or tap the question mark. Follow the arrow on foot, then turn the camera yourself. Get all nine prints to read the note on the envelope. Save the roll as a single picture or take it with you in an album backup.
+
+### Progress and controls
+
 **Moving to a new device?** Open Settings on the title screen and select **Export backup**. On the other device, choose **Open backup**, select the JSON file, check the page count and choose **Merge albums**. This fills gaps and keeps existing pictures and choices. A backup contains Grandma’s album only. Other modes and settings stay on the original device.
 
 **All places** also has twelve short lists. Each one asks for three photographs. Take them, and a door opens behind you.
@@ -70,6 +84,7 @@ The reasoning behind the design is in [docs/DESIGN.md](docs/DESIGN.md).
 ```sh
 npm start         # serves the folder on localhost:8123
 npm test          # controls, story, places, words and models
+node tools/sim/pages.mjs window  # check the school window on wide, square and phone screens
 node tools/sim/onfoot.mjs 11-14 --story --runs 5  # walk from Birthday through My turn
 npm run places    # the test player walks through every place 20 times
 npm run balance   # bots play 200 weeks of the seven days

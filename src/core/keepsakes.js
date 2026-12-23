@@ -1,5 +1,5 @@
 // A portable copy of Grandma's album. It never carries local settings or other game modes.
-import { STORY, LETTER, pageIndex } from './story.js';
+import { STORY, PAGES, LETTER, pageIndex } from './story.js';
 import { COLORS } from './kinds.js';
 
 const FORMAT = 'what-the-lake-remembers/album/1';
@@ -7,10 +7,20 @@ const endings = ['goodbye', 'together', 'remember', 'tomorrow'];
 const things = new Set(STORY[pageIndex('water')].pool.map((p) => Array.isArray(p) ? p[0] : p));
 export const maxAlbumBytes = 8 * 1024 * 1024;
 
-export function albumStats(story) {
-  const pages = Object.values(story.done);
+export function albumStats(story, levels = PAGES) {
+  const pages = levels.map(({ id }) => story.done[id]).filter(Boolean);
   return { pages: pages.length, prints: pages.reduce((n, d) => n + d.pics.filter(Boolean).length, 0),
     endings: endings.filter((key) => story.endings[key]).length };
+}
+
+// The current page may be new. Don't count it or locked pages as missed prints.
+export function albumGaps(story) {
+  return STORY.flatMap(({ id, asks }, page) => {
+    const d = story.done[id];
+    if (!d && !story.through && page >= story.at) return [];
+    const count = asks.filter((_, i) => !d?.pics[i]).length;
+    return count ? [{ page, count }] : [];
+  });
 }
 
 export const backup = (story) => JSON.stringify({ format: FORMAT, story });
@@ -36,7 +46,7 @@ export function readAlbum(text) {
   check(a.ending === null || endings.includes(a.ending));
   const done = {}, found = {};
   for (const key of endings) if (a.endings?.[key] === true || a.ending === key) found[key] = true;
-  for (const { id, asks } of STORY) {
+  for (const { id, asks } of PAGES) {
     if (!Object.hasOwn(a.done, id)) continue;
     const d = a.done[id];
     check(d && Array.isArray(d.pics) && d.pics.length === asks.length && Array.isArray(d.lines) && d.lines.length === asks.length);
@@ -48,7 +58,7 @@ export function readAlbum(text) {
     done[id] = { pics: d.pics, lines: d.lines.map(note), after: asks.map((_, i) => note(d.after?.[i] ?? '')) };
   }
   check(Object.keys(done).length);
-  return { done, at: a.at, through: a.through, both: a.both, told: true, answer: a.answer, ending: a.ending,
+  return { done, at: a.at, through: a.through, both: a.both, told: a.told, answer: a.answer, ending: a.ending,
     kept: a.kept == null ? null : objects(a.kept), packed: objects(a.packed || []), endings: found };
 }
 
@@ -67,7 +77,7 @@ export function fillBlanks(page, spare) {
 export function mergeAlbum(local, incoming) {
   const done = { ...local.done };
   for (const [id, page] of Object.entries(incoming.done)) done[id] = fillBlanks(done[id], page);
-  return { ...local, told: true, through: local.through || incoming.through, at: Math.max(local.at, incoming.at), done,
+  return { ...local, told: local.told || incoming.told, through: local.through || incoming.through, at: Math.max(local.at, incoming.at), done,
     endings: { ...incoming.endings, ...local.endings }, ending: local.ending || incoming.ending,
     both: local.ending ? local.both : incoming.both, kept: local.kept || incoming.kept, answer: local.answer || incoming.answer,
     packed: local.packed.length ? local.packed : incoming.packed };

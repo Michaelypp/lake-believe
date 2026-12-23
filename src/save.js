@@ -8,7 +8,9 @@ try {
   const d = JSON.parse(localStorage.getItem(KEY) || 'null');
   if (d) for (const k in save) if (d[k] !== undefined) save[k] = typeof save[k] === 'object' && save[k] ? Object.assign(save[k], d[k]) : d[k];
 } catch { /* private window */ }
-if (save.story.through && !save.story.ending && save.story.done.shore) {
+// Older albums ended on the shore. A finished camera handoff, even with blank
+// prints, means the player could deliberately have skipped the shore decision.
+if (save.story.through && !save.story.ending && save.story.done.shore && !save.story.done.herturn) {
   save.story.ending = save.story.both ? 'together' : 'goodbye';
   save.story.endings[save.story.ending] = true;
 }

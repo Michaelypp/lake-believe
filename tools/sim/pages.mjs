@@ -1,7 +1,7 @@
 // Can every photograph in the story be taken, on a wide screen and on an upright phone?
 //   node tools/sim/pages.mjs [page id] [--json file]
 import fs from 'fs';
-import { STORY, pageFor } from '../../src/core/story.js';
+import { PAGES, pageFor } from '../../src/core/story.js';
 import { ASKS } from '../../src/core/asks.js';
 import { Walk } from '../../src/core/walk.js';
 import { Rng } from '../../src/core/rng.js';
@@ -31,6 +31,7 @@ export function solvePage(i, k, [aspect, fov], { tries = 60000, seed = 1, answer
   }
   if (L.id === 'chair') L.after[0](S);
   if (q.is === 'portrait') S.step(1 / 60, { yaw: Math.PI });
+  if (L.id === 'broadcast' && k === 2) S.step(1 / 60, { yaw: Math.PI });
   if (L.fogs) S.sight = L.fogs[k];
   const set = S.spots.length;
   for (; n < tries; n++) {
@@ -69,7 +70,7 @@ export function solvePage(i, k, [aspect, fov], { tries = 60000, seed = 1, answer
 if (process.argv[1].endsWith('pages.mjs')) {
   const only = process.argv[2] && !process.argv[2].startsWith('--') ? process.argv[2] : null, out = {};
   let bad = 0;
-  for (const [i, L] of STORY.entries()) {
+  for (const [i, L] of PAGES.entries()) {
     if (only && L.id !== only) continue;
     for (const [k, a] of L.asks.entries()) for (const answer of a.is === 'answer' ? Object.keys(a.of) : [null]) {
       const row = [];

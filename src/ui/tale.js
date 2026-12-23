@@ -10,6 +10,7 @@ const zh = {
   takeIt: '黄框亮了，按空格或点击拍照', tapIt: '黄框亮了，点红色快门', padIt: '黄框亮了，按 A 拍照',
   findChair: '让红椅子完整地出现在画面里', findCat: '转过头，再回来看一眼', walkDoor: '朝门走过去，就能翻页', alignCat: '往后退，让远处的猫坐上椅子',
   waitPrint: '等照片显影……',
+  bearings: { wide: '先拉回到 1×', away: '先转身，听听身后', walk: '移动', left: '向左转', right: '向右转', down: '低头看', up: '抬头看', adjust: '挪一小步，等黄框亮起' },
   previousPrint: '上一张', nextPrint: '下一张', retake: '重拍', gallery: '翻看已拍照片', savedPrints: (n, total) => '已拍 ' + n + ' / ' + total + ' 张',
   store: '相册备份', export: '导出备份', import: '读取备份', merge: '合并到相册', cancel: '取消',
   portable: '换设备时可以带走外婆的相册。备份里有照片、留言、故事进度和收集的结局。',
@@ -52,7 +53,38 @@ const zh = {
   song: ['摇啊摇，摇到外婆桥……', '外婆叫我好宝宝。'],
   held: '照片也留不住他们。', think: '不对，我再想想。', nothing: ['拍的什么呀，都是水。', '空的。'], seen: ['这张看过了。', '看过了，看过了。'], what: ['这个叫什么来着？', '这是什么？', '摇啊摇，摇到外婆桥……后面是什么来着？', '……我见过的。'],
   names: { fullmoon: '满月', hen: '母鸡', sewing: '缝纫机', radio: '收音机', thermos: '热水瓶', helmet: '帽子', kid: '你', granny: '外婆', sitter: '外婆', girl: '小姑娘', boy: '哥哥', soldier: '哥哥', angler: '哥哥', grandpa: '外公', table: '桌子', boat: '船', house: '房子', tree: '树', stairs: '楼梯', plinth: '石头', wick: '蜡烛', hat: '帽子' },
+  rollTitle: '没洗的那卷', rollIntro: '相机背盖里还藏着一卷。上面是外婆的字。', rollN: (n) => '番外　' + n + ' / 3',
+  rollNext: '下一段底片', rollEnd: '把底片夹进相册', rollOpen: '翻看番外', rollBack: '回到相册', rollSave: '保存番外',
+  rollNote: '纸袋背面还有一行小字。要是咱俩一样大就好了。放了学，我带你去坐船。',
+  blanks: (n) => '还缺 ' + n + ' 张', fillPage: (n, name) => '补拍第 ' + n + ' 页　' + name, findBlanks: '只看缺照片的页', showAll: '显示全部',
   pages: {
+    broadcast: {
+      name: '试音', cover: '六点整，外婆的声音就会从蓝盒子里传出来。',
+      asks: [
+        ['喂，喂。听见我了吗？', '你把耳朵贴在收音机上，悄悄回了声，听见啦。', '把蓝色收音机完整地拍下来。'],
+        ['快到点了，让我看清楚。', '六点的船要开了。那时候，报船讯是我的活儿。', '向右找红钟，走近或放大，让它占到半个画面。'],
+        ['谁挤在钟和收音机中间，跟我抢话筒？', '我一说末班船，它就喵一声。全岛的人都等着听。', '转身再回头，往后退，把收音机、猫和钟一起拍下来。'],
+      ],
+      says: { blue: '蓝盒子，有个拧得动的小圆钮。', near: '我可看不清这么小的字。', right: '收音机旁边那座红钟。', turn: '它怕生，先别看它。', wide: '往后一点，别把谁落下。' },
+    },
+    ferry: {
+      name: '末班船', cover: '报完船讯，外婆才有空上船。',
+      asks: [
+        ['今天开的是小黄船。', '船老大说，等一等，还有个客人。', '找到黄色的小船，把整条船拍下来。'],
+        ['它在水底下招手呢。', '弯弯的，比船还像船。', '走到月亮跟前，低头只拍水中的倒影。'],
+        ['给月亮留个座。', '我和月亮一人坐一头。这下船就平了。', '回到船前，往左后方退，让远处的月亮落进船舱。'],
+      ],
+      says: { boat: '小黄船，还没离岸。', high: '上边那个不坐船。', water: '低头看看水里。', apart: '再挪一步，别让它掉水里。', back: '隔着船去看月亮。' },
+    },
+    window: {
+      name: '小窗', cover: '船靠了岸。那扇窗里，外婆居然跟我一样高。',
+      asks: [
+        ['穿红衣服的，是我。', '辫子是自己梳的。你看，两边不一样长。', '让红衣女孩站在红框里面，拍下整扇窗。'],
+        ['从我这边看，换你站在窗里。', '你的黄雨衣，我一眼就认得。', '穿过红框，回头把黄雨衣的小孩拍在框里。'],
+        ['咱俩上的是同一所小学。', '差了五十八届。就这一回，咱们一起放学。', '往窗户侧面走远一点。让红框变成一道细线，两个孩子一边一个。'],
+      ],
+      says: { girl: '我在窗户那边。', other: '绕到我这头来。', kid: '穿黄雨衣的那个。', edge: '窗框再窄一点，像书脊一样。', both: '从侧面看，就能看见咱俩了。' },
+    },
     chair: {
       name: '椅子', cover: '她说，先从小时候拍起。',
       asks: [
@@ -199,6 +231,7 @@ const en = {
   takeIt: 'Yellow frame! Click or press Space.', tapIt: 'Yellow frame! Tap the red shutter.', padIt: 'Yellow frame! Press A.',
   findChair: 'Fit the whole red chair in the frame.', findCat: 'Look away, then turn back.', walkDoor: 'Walk through the door to turn the page.', alignCat: 'Step back until the cat lines up with the seat.',
   waitPrint: 'Developing…',
+  bearings: { wide: 'Zoom out to 1×', away: 'Turn away and listen.', walk: 'Move', left: 'Turn left', right: 'Turn right', down: 'Look down', up: 'Look up', adjust: 'Try one small step.' },
   previousPrint: 'Previous photo', nextPrint: 'Next photo', retake: 'Retake', gallery: 'Browse photos', savedPrints: (n, total) => n + ' / ' + total + ' photos',
   store: 'Album backup', export: 'Export backup', import: 'Open backup', merge: 'Merge albums', cancel: 'Cancel',
   portable: 'Take Grandma’s album to another device. The file includes your prints, her notes, story progress and endings.',
@@ -241,7 +274,38 @@ const en = {
   song: ['Row, row, row your boat, gently down the stream…', 'Life is but a dream.'],
   held: 'The photograph doesn’t hold them.', think: 'No, wait. Let me think.', nothing: ['What’s this? It’s all water.', 'There’s nothing on it.'], seen: ['You showed me that one.', 'I’ve seen that one.'], what: ['What do you call this again?', 'What is that?', 'Row, row, row your boat… how does it go on?', '…I’ve seen that before.'],
   names: { fullmoon: 'full moon', hen: 'hen', sewing: 'sewing machine', radio: 'radio', thermos: 'thermos flask', helmet: 'helmet', kid: 'you', granny: 'Grandma', sitter: 'Grandma', girl: 'girl', boy: 'brother', soldier: 'brother', angler: 'brother', grandpa: 'grandfather', table: 'table', boat: 'boat', house: 'house', tree: 'tree', stairs: 'stairs', plinth: 'stone', wick: 'candle', hat: 'helmet' },
+  rollTitle: 'One Last Roll', rollIntro: 'There was still a roll in the camera. I knew the handwriting.', rollN: (n) => 'Extra　' + n + ' / 3',
+  rollNext: 'Develop the next strip', rollEnd: 'Tuck the film into the album', rollOpen: 'Browse photos', rollBack: 'Back to the album', rollSave: 'Save this roll',
+  rollNote: 'On the back of the envelope she’d written, “I wish we were the same age. I’d take you on the ferry after school.”',
+  blanks: (n) => n === 1 ? '1 missing photo' : n + ' missing photos', fillPage: (n, name) => 'Revisit page ' + n + ' · ' + name, findBlanks: 'Show gaps', showAll: 'Show all',
   pages: {
+    broadcast: {
+      name: 'Sound check', cover: 'At six sharp, Grandma’s voice came out of a little blue box.',
+      asks: [
+        ['Testing, testing. Can you hear me?', 'You put your ear to the radio and whispered, “I can.”', 'Get the whole blue radio in the picture.'],
+        ['Nearly time. Let me see the dial.', 'Six o’clock. Time for the ferry. I used to read out the sailings.', 'Find the red clock on the right. Move closer or zoom in until it fills half the picture.'],
+        ['Who squeezed in between the clock and the radio?', 'Every time I said “last ferry”, she’d meow. The whole island listened for it.', 'Look away and back. Step back until the radio, the cat and the clock all fit.'],
+      ],
+      says: { blue: 'The little blue box with the knob.', near: 'I can hardly read those numbers.', right: 'The red clock by the radio.', turn: 'She’s shy. Look away for a bit.', wide: 'Back up a little. Someone’s missing.' },
+    },
+    ferry: {
+      name: 'The last ferry', cover: 'Grandma always caught the boat she’d just announced.',
+      asks: [
+        ['It’s the little yellow boat tonight.', 'Hold on, said the skipper. One more passenger.', 'Fit the whole yellow boat in the picture.'],
+        ['There, waving from under the water.', 'That lovely curve. More of a boat than the boat itself.', 'Walk up to the moon and tilt down until only its reflection is in the picture.'],
+        ['Save a seat for the moon.', 'The moon at one end and me at the other. That kept us level.', 'Face the boat and step back and to the left until the moon sits in it.'],
+      ],
+      says: { boat: 'The yellow boat. Still at the dock.', high: 'The one up there isn’t coming.', water: 'Look down into the lake.', apart: 'A little further. Mind the water!', back: 'Keep the boat between you and the moon.' },
+    },
+    window: {
+      name: 'The school window', cover: 'When we docked, I saw Grandma in the window. She was just my height.',
+      asks: [
+        ['That’s me in red.', 'I did those plaits myself. See how one’s longer?', 'Fit the girl in red inside the frame. Get the whole window in the shot.'],
+        ['From my side I can see you.', 'I’d know that yellow raincoat anywhere.', 'Walk through the frame and turn back. Frame the child in yellow.'],
+        ['We went to the same school, you and I.', 'Fifty-eight years apart. Just this once, we walked home together.', 'Walk well out to the side. Make the frame a thin line with a child on either side.'],
+      ],
+      says: { girl: 'I’m on the other side of the glass.', other: 'Come round to my side.', kid: 'The one in the yellow raincoat.', edge: 'As thin as the spine of a book.', both: 'Try the side. You’ll see us both.' },
+    },
     chair: {
       name: 'The chair', cover: 'Start with when I was small, she said.',
       asks: [

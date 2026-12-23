@@ -6,10 +6,29 @@ const honey = [1, 0.74, 0.22], frost = [0.8, 0.9, 1];
 // Keep it separate from the stage's live particle list and from the puzzle.
 export function decorate(scene, S, calm, meshes) {
   const { id, mark } = S.level;
-  if (!['birthday', 'moving', 'shore', 'herturn'].includes(id)) return;
+  if (!S.level.rollPage && !['birthday', 'moving', 'shore', 'herturn'].includes(id)) return;
   const dots = scene.dots.slice(), t = calm ? 0 : S.time;
   scene.dots = dots;
   const light = (x, y, z, size, alpha, color = honey) => dots.push({ x, y, z, size, alpha, color });
+  if (S.level.rollPage) {
+    if (id === 'ferry') {
+      // The lights of the opposite shore trail off into the mist.
+      for (let i = 0; i < 33; i++) {
+        const a = i * 2.4, r = 21 + 3 * Math.sin(i);
+        light(Math.sin(a) * r, 0.4 + 0.25 * Math.sin(i * 7), Math.cos(a) * r,
+          0.13, 0.7 + 0.19 * Math.sin(t + i), i % 4 ? honey : frost);
+      }
+    } else if (!calm) {
+      // Fireflies on the way home and cottonwood seeds in the schoolyard.
+      const morning = id === 'window';
+      for (let i = 0; i < 52; i++) {
+        const a = i * 2.4, y = (i * 1.53 + t * (morning ? -0.22 : 0.14) % 5 + 5) % 5;
+        light(Math.sin(a) * 10 + Math.cos(t * 0.5 + i), y, Math.cos(a * 1.4) * 10,
+          morning ? 0.028 : 0.039, Math.min(y, 5 - y, 1) * (0.56 + 0.32 * Math.sin(t * 1.8 + i)), morning ? frost : honey);
+      }
+    }
+    return;
+  }
   if (id === 'herturn' && S.asks[0].done && !S.asks[1].done) {
     for (let i = 0; i < 48; i++) {
       const a = Math.PI * i / 24;

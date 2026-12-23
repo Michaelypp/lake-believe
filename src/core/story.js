@@ -284,12 +284,72 @@ export const STORY = [
     says: { 0: [['near', (v) => see(v, 'granny')], ['over', () => true]], 1: [] },
   },
 ];
-export const pageIndex = (id) => STORY.findIndex((l) => l.id === id);
+// A loose roll of negatives, separate from the numbered pages and their ending.
+export const ROLL = [
+  {
+    id: 'broadcast', sky: ['fri', 0.74, 0.92, 38], start: [-1.85, 3.2, 0], radius: 13, gentle: true, tint: CAT,
+    props: [['house', -6.6, -8, { color: 'red', turn: 22 }], ['tree', 6.5, -7, { color: 'yellow' }], ['chair', 5.4, 4, { color: 'red', turn: -48 }]],
+    spots: [[-1.85, -1, { first: ['radio', 'blue'], turn: 12, still: true }], [1.85, -1, { first: ['clock', 'red'], turn: -12, still: true }]],
+    pool: ['cat'], asks: [{ is: 'shown', kind: 'radio', size: 0.2 }, { is: 'close', kind: 'clock', size: 0.46 }, { is: 'share', of: ['radio', 'cat', 'clock'] }],
+    tide(S) {
+      if (!S.asks[1].done || S.asks[2].done || S.guest) return;
+      const seat = { x: 0, z: -0.7 };
+      if (!S.away(seat) || Math.hypot(S.x - seat.x, S.z - seat.z) < 1.4) return;
+      S.guest = S.addSpot({ ...seat, first: ['cat', 'yellow'], still: true, turn: -12 }).t;
+      S.events.push({ type: 'join', t: S.guest });
+    },
+    says: {
+      0: [['blue', () => true]],
+      1: [['near', (v) => see(v, 'clock')], ['right', () => true]],
+      2: [['turn', (_, S) => !S.guest], ['wide', () => true]],
+    },
+  },
+  {
+    id: 'ferry', sky: ['thu', 1.08, 1.17, 180], start: [2.5, 5.5, -24], radius: 15, night: true, glass: 0.75, gentle: true, tint: CAT,
+    props: [['boat', 0, 0, { color: 'yellow', s: 1.14 }], ['streetlamp', -5.2, -2.2, { color: 'blue' }], ['house', -10.2, -6, { color: 'red', turn: 38 }], ['tree', -8.4, -8.4, { color: 'blue' }]],
+    spots: [[1.9, -3.05, { first: ['moon', 'yellow'], still: true, turn: -12 }]], pool: ['moon'],
+    lift: { moon: 0 }, scale: { moon: 0.72 },
+    asks: [{ is: 'shown', kind: 'boat', size: 0.2 }, { is: 'mirror', kind: 'moon' }, { is: 'on', a: 'moon', b: 'boat', ease: 1.32, show: 0.13 }],
+    says: {
+      0: [['boat', () => true]],
+      1: [['high', (v) => see(v, 'moon')], ['water', () => true]],
+      2: [['apart', (v) => see(v, 'moon') && see(v, 'boat')], ['back', () => true]],
+    },
+  },
+  {
+    id: 'window', sky: ['mon', 0.09, 0.36, -38], start: [0, 2.95, 0], radius: 16, gentle: true, tint: CAT,
+    props: [['frame', 0, 0, { color: 'red' }], ['house', 7, -9, { color: 'yellow', turn: -25 }], ['tree', -6.2, 9, { color: 'red' }]],
+    spots: [[0, -3.8, { first: ['girl', 'red'], turn: 0, still: true }], [0, 3.8, { first: ['kid', 'yellow'], turn: 180, still: true }]],
+    pool: ['cat'],
+    asks: [{ is: 'framed', a: 'girl', b: 'frame', ink: 'red', fill: 0.22, clear: true }, { is: 'framed', a: 'kid', b: 'frame', ink: 'yellow', fill: 0.22, clear: true }, { is: 'profile', of: ['girl', 'kid'] }],
+    says: {
+      0: [['girl', () => true]],
+      1: [['other', (v) => see(v, 'girl')], ['kid', () => true]],
+      2: [['edge', (v) => see(v, 'kid') && see(v, 'girl')], ['both', () => true]],
+    },
+  },
+];
+export const PAGES = [...STORY, ...ROLL];
+export const pageIndex = (id) => PAGES.findIndex((l) => l.id === id);
 export const PHOTOS = STORY.reduce((n, l) => n + l.asks.length, 0);
+
+// Optional hints point to one workable view. They never feed back into the camera or scoring.
+export function rollView(id, i, aspect) {
+  const tall = aspect < 1.2;
+  if (id === 'broadcast') return [
+    [-1.85, 3.2, 0, -0.18], [1.85, tall ? 0.6 : 1.88, 0, -0.26], [0, tall ? 7.2 : 4.2, 0, -0.1],
+  ][i];
+  if (id === 'ferry') return [
+    [2.5, 5.5, -0.42, -0.13], [1.9, tall ? 0.55 : 1.05, 0, aspect < 0.75 ? -1.04 : aspect < 1.25 ? -0.86 : -0.74], [-4.6, 7.4, 0.553, -0.09],
+  ][i];
+  if (id === 'window') return [
+    [0, 2.95, 0, -0.02], [0, -2.95, Math.PI, -0.02], [tall ? -13 : -8, 0, Math.PI / 2, -0.06],
+  ][i];
+}
 
 /** a page, with what the family carried out of the village standing about on the last ones */
 export function pageFor(i, { kept = null, answer = null, packed = null } = {}) {
-  const L = STORY[i], out = { ...L, story: true, steps: true, page: i, scale: { cat: 0.8, ...L.scale } };
+  const L = PAGES[i], out = { ...L, story: true, steps: true, page: i, rollPage: i >= STORY.length, scale: { cat: 0.8, ...L.scale } };
   if (L.id === 'letter') {
     out.answer = Object.hasOwn(LETTER, answer) ? answer : 'home';
     const [kind, color, s] = LETTER[out.answer];
