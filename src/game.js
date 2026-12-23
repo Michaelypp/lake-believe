@@ -230,7 +230,9 @@ export class Game {
     this.look.on = true; this.look.pitch = 0;
     this.hud.canvas.style.cursor = 'grab';
     this.screens.title(); this.layout(); this.pitch0 = this.titlePitch;
+    if (this.village.here && !save.set.calm) this.village.lit();
     this.open(800);
+    clearTimeout(this.fetch); this.fetch = setTimeout(() => { if (this.state === 'title') this.whole().then(() => this.village.behind()); }, 1800);
   }
   /** the album, once it is full */
   async openBook() {
@@ -779,7 +781,7 @@ export class Game {
     if (!L || this.R.w < 2 || this.R.gl.isContextLost()) return;
     if (this.lids >= 1 && this.lidsTo >= 1 && this.state !== 'dawn') return;
     if (this.state === 'dawn' || this.state === 'dark' || this.state === 'end' || this.state === 'card') return;
-    this.R.render(this.scene(), this.camera());
+    if (!(this.state === 'title' && this.village.titlePaint(this.scene(), this.camera()))) this.R.render(this.scene(), this.camera());
     this.drew = true;
   }
 

@@ -34,7 +34,7 @@ const spot = (p) => (typeof p === 'string' ? N[p] || MARKS[p] : p);
 const corner = (p) => { if (typeof p === 'string') return p; let best = null; for (const k in N) if (best === null || far(N[k], p) < far(N[best], p)) best = k; return best; };
 
 /** a timetable: [[hour, place, { look, via, … }], …]. Twice the same place means waiting there. ground(x, z, y): how high the floor is */
-export function timetable(keys, floor, { hop = 0.07, side = 0 } = {}) {
+export function timetable(keys, floor, { hop = 0.07, side = 0, slow = 0.26 } = {}) {
   const ground = (x, z, y) => { const g = floor(x, z, y); return g > -100 ? g : floor(x, z, 6); };      // the road down from the hill starts higher up
   const legs = [], K = keys.map(([h, p, o = {}]) => ({ t: at(h), p, xz: spot(p), o }));
   for (let i = 0; i < K.length; i++) {
@@ -59,14 +59,20 @@ export function timetable(keys, floor, { hop = 0.07, side = 0 } = {}) {
     b.y = b.o.y ?? step[step.length - 1][1];
     legs.push({ t0: a.t, t1: b.t, step, S, len: S[S.length - 1], o: b.o, from: a.o });
   }
-  const f = (t) => {
+  const raw = (t) => {
     let l = legs[0]; for (const q of legs) if (q.t0 <= t) l = q; else break;
-    if (l.o.gone && l.stay) return { hide: true };
+    if (l.o.gone && (l.stay || l.from?.gone)) return { hide: true };      // between two places where nobody sees them, too
     if (l.stay) { const [x, y, z] = l.stay, q = l.o.look, yaw = q === undefined ? 0 : typeof q === 'number' ? q * Math.PI / 180 : Math.atan2(spot(q)[0] - x, spot(q)[1] - z); return { x, y, z, yaw, do: l.o.do, mesh: l.o.mesh, still: true }; }
     const u = clamp((t - l.t0) / Math.max(0.01, l.t1 - l.t0)), s = u * l.len; let i = 1; while (i < l.S.length - 1 && l.S[i] < s) i++;
     const a = l.step[i - 1], b = l.step[i], k = clamp((s - l.S[i - 1]) / Math.max(1e-6, l.S[i] - l.S[i - 1])), v = l.len / Math.max(0.01, l.t1 - l.t0);
     return { x: a[0] + (b[0] - a[0]) * k, y: a[1] + (b[1] - a[1]) * k + (l.o.glide ? 0 : hop * Math.abs(Math.sin(s * 2.6))), z: a[2] + (b[2] - a[2]) * k, yaw: Math.atan2(b[0] - a[0], b[2] - a[2]), roll: l.o.glide ? 0 : 0.06 * Math.sin(s * 2.6), walk: v, do: l.o.on };
   };
+  // nobody turns round in no time: the direction is the mean of a short while before and after
+  const f = (t) => {
+    const p = raw(t); if (p.hide) return p; const a = raw(t - slow), b = raw(t + slow); if (a.hide || b.hide || Math.abs(turn(b.yaw - a.yaw)) + Math.abs(turn(p.yaw - a.yaw)) < 0.03) return p;
+    let sum = 0, y = a.yaw; for (let i = 0; i < 9; i++) { const q = raw(t + slow * (i / 4 - 1)); if (!q.hide) y += turn(q.yaw - y); sum += y; } p.yaw = sum / 9; return p;
+  };
   f.legs = legs;
   return f;
 }
+const turn = (a) => { const q = a - Math.PI * 2 * Math.floor((a + Math.PI) / (Math.PI * 2)); return q <= -Math.PI + 1e-6 ? Math.PI : q; };

@@ -34,7 +34,7 @@ export class Screens {
     const v = save.village, vw = townWords(), town = Object.keys(v?.done || {}).length || v?.pos, main = el('button.btn.main', { onclick: () => g.village.open() }, town ? vw.again : vw.enter);
     const st = save.story, tl = tale(), album = st.through ? el('button.btn', { onclick: () => g.openBook() }, tl.look) : el('button.btn', { onclick: () => g.story.open() }, st.told ? tl.goOn(st.at + 1, tl.pages[STORY[st.at].id].name) : vw.album);
     const picture = [u.picture, holiday(today()) ? el('span.fest', { text: t.holidays[holiday(today())][0] }) : save.same[today()] && el('span.fest', { text: `${save.same[today()].p}%` })];
-    const s = el('div.screen.title', { 'aria-label': t.title },
+    const s = el(`div.screen.title${g.village?.shown ? '.evening' : ''}`, { 'aria-label': t.title },
       el('h1', { text: t.title }),
       el('div.corner-r',
         window.host?.button?.() ?? null,

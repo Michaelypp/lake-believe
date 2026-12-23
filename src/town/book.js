@@ -5,6 +5,7 @@ import { FOLK } from './folk.js';
 import { el, fill } from '../ui/dom.js';
 import { save } from '../save.js';
 import { lang } from '../ui/i18n.js';
+import { saveCanvas } from '../album.js';
 
 const TABS = ['said', 'folk', 'all', 'map'];
 
@@ -13,7 +14,7 @@ export function notebook(v, page = null) {
   const body = el('div.vpage'), own = S.asks.filter((a) => !a.by), n = own.filter((a) => a.done).length;
   const leaf = (a) => {
     const got = d.done[a.id], shut = a.shut && !got, said = a.by ? w.wish[a.id] : w.asks[a.id][0];
-    return el(`figure.vleaf${got ? '' : '.none'}`, el('div.pic', got ? el('img', { src: got.pic, alt: '' }) : null), el('figcaption.hand', { text: shut ? '……' : said }), got && !a.by ? el('p.hand.vafter', { text: w.asks[a.id][1] }) : null, !got && !shut && !v.fin.on ? el('button.vpick', { onclick: () => { v.resume(); v.show(a.i); } }, el('i')) : null);
+    return el(`figure.vleaf${got ? '' : '.none'}`, el('div.pic', got ? el('img', { src: got.pic, alt: '' }) : null), el('figcaption.hand', { text: shut ? '……' : said }), got && !a.by ? el('p.hand.vafter', { text: w.asks[a.id][1] }) : null, got?.now ? el('button.vpick.two', { 'aria-label': w.compare, onclick: () => compare(v, a) }, el('i')) : null, !got && !shut && !v.fin.on ? el('button.vpick', { onclick: () => { v.resume(); v.show(a.i); } }, el('i')) : null);
   };
   const face = (id) => { const pic = d.people[id]; return el(`figure.vface${pic ? '' : '.none'}`, pic ? el('img', { src: pic, alt: '' }) : el('div'), el('figcaption', el('b', { text: pic ? w.names[id] : '？' }), pic && w.held[id] ? el('span.hand', { text: w.held[id] }) : null)); };
   const pages = {
@@ -28,6 +29,27 @@ export function notebook(v, page = null) {
   g.hud.screen(el('div.screen.placeend.book.vbook', el('div.wrap', el('div.vhead', el('h2.hand', { text: w.roll }), el('span.vnum', { text: w.done(n, own.length) })), el('div.vtabs', tabs), body,
     el('div.row.vrow', el('button.btn.main', { onclick: () => v.resume() }, w.resume), el('button.btn.light', { onclick: () => g.screens.settings() }, w.settings), again, el('button.btn.ghost', { onclick: () => { v.leave(); g.toTitle(); } }, w.quit)))));
   turn(tab);
+}
+
+/** the same place twice, with sixty years between them. Pull the line */
+function compare(v, a) {
+  const g = v.g, w = words(), d = save.village.done[a.id], box = el('div.vcmp'), then = el('img', { src: d.pic, alt: '' }), now = el('img', { src: d.now, alt: '' }), line = el('i'), clip = el('div', then); let k = 0.5, close = () => {};
+  const put = (x) => { k = Math.max(0, Math.min(1, x)); clip.style.clipPath = `inset(0 ${(1 - k) * 100}% 0 0)`; line.style.left = `${k * 100}%`; };
+  fill(box, now, clip, line, el('b.a', { text: w.then }), el('b.b', { text: w.now })); put(0.5);
+  const move = (e) => { const r = box.getBoundingClientRect(); put((e.clientX - r.left) / r.width); }; let on = false;
+  box.addEventListener('pointerdown', (e) => { e.preventDefault(); on = true; box.setPointerCapture(e.pointerId); move(e); }); box.addEventListener('pointermove', (e) => { if (on || e.pointerType === 'mouse') move(e); }); for (const q of ['pointerup', 'pointercancel']) box.addEventListener(q, () => { on = false; });
+  const said = a.by ? [w.wish[a.id]] : [w.asks[a.id][0], w.asks[a.id][1]];
+  close = g.screens.sheet(el('div.vtwo', box, el('div', said.map((t, i) => el(`p.hand${i ? '.vafter' : ''}`, { text: t })), el('div.row', el('button.btn.main', { onclick: async () => { const r = await saveCanvas(await card(v, a, k), `huli-${a.id}.jpg`); g.hud.toast(r === 'no' ? w.cantSave : w.saved); } }, w.save), el('button.btn.ghost', { onclick: () => close() }, w.close)))));
+  setTimeout(() => { try { const [t, n] = v.again(d, 900); then.src = t.toDataURL('image/jpeg', 0.9); now.src = n.toDataURL('image/jpeg', 0.9); } catch { /* the small ones will do */ } }, 60);
+}
+/** both halves on one card, with what she said */
+async function card(v, a, k) {
+  const w = words(), d = save.village.done[a.id], [then, now] = v.again(d, 1000), W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'), P = 40, S = 1000; await document.fonts?.ready;
+  x.fillStyle = '#f8f7f4'; x.fillRect(0, 0, W, H); x.drawImage(now, P, P, S, S); const cut = Math.round(S * (k < 0.08 || k > 0.92 ? 0.5 : k)); x.drawImage(then, 0, 0, cut * then.width / S, then.height, P, P, cut, S); x.fillStyle = '#fff'; x.fillRect(P + cut - 3, P, 6, S);
+  x.font = '800 26px Round, "PingFang SC", sans-serif'; x.textBaseline = 'top'; for (const [t, X, al] of [[w.then, P + 20, 'left'], [w.now, P + S - 20, 'right']]) { x.textAlign = al; x.shadowColor = 'rgba(10,5,20,.8)'; x.shadowBlur = 10; x.fillStyle = '#fff'; x.fillText(t, X, P + 18); x.shadowBlur = 0; }
+  x.fillStyle = '#17131f'; x.textAlign = 'left'; const text = a.by ? w.wish[a.id] : w.asks[a.id][0]; let size = 44, rows; const wrapAt = (q) => { x.font = `${q}px Hand, "Kaiti SC", KaiTi, serif`; const out = []; let r = ''; for (const t of (lang.id === 'zh' ? [...text] : text.split(/(?<= )/))) { if (x.measureText(r + t).width > S && r) { if ('，。？！…”'.includes(t)) { r += t; continue; } out.push(r); r = t; } else r += t; } out.push(r); return out; }; for (; size > 26; size -= 3) { rows = wrapAt(size); if (rows.length * size * 1.4 < 190) break; }
+  rows.forEach((r, i) => x.fillText(r.trim(), P, P + S + 34 + i * size * 1.4)); x.fillStyle = '#8d8497'; x.font = '800 24px Round, "PingFang SC", sans-serif'; x.textBaseline = 'alphabetic'; x.fillText(w.fin.by, P, H - 34); x.textAlign = 'right'; x.fillText('michaelypp.github.io/lake-believe', W - P, H - 34);
+  return c;
 }
 
 /** drawn from memory, sixty years later, with a ball-point pen */

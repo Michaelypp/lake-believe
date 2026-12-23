@@ -11,7 +11,7 @@ export class TownHud {
     this.time = el('span.vtime'); this.marks = el('div.vmarks'); this.note = el('div.vnote');
     this.needle = el('i.vneedle'); this.ticks = Array.from({ length: 17 }, (_, i) => el(`i${i % 3 === 0 ? '.big' : ''}`, { style: { left: `${i / 16 * 100}%` } }, i % 3 === 0 ? el('b', { text: String(i + 6) }) : null));
     this.sun = el('i.vsun'); this.lit_ = el('i.vband'); this.strip = el('div.vstrip', { 'aria-hidden': 'true' }, el('div.vrule', this.lit_, this.ticks, this.sun, this.needle));
-    this.finder = el('div.vfinder', el('i.vgrid'), this.marks, this.note, el('div.vtop', this.time), this.strip);
+    this.who_ = el('div.vwho.hand'); this.finder = el('div.vfinder', el('i.vgrid'), this.marks, this.who_, this.note, el('div.vtop', this.time), this.strip);
     this.slip = el('button.vslip.hand', { onclick: () => this.onTurn?.(1) }); this.query = el('button.vask', { onclick: () => this.onAsk?.() }, '?'); this.way = el('div.vway', el('i'), el('span')); this.box = el('div.vbox', el('div.vpad', this.slip, this.query), this.way);
     this.talk = el('div.vtalk'); this.said = [];
     this.last = el('div.vlast');
@@ -52,6 +52,8 @@ export class TownHud {
     while (this.pool.length < list.length) { const n = el('i.vmark'); this.pool.push(n); this.marks.append(n); }
     this.pool.forEach((n, i) => { const o = list[i]; n.classList.toggle('on', !!o); if (!o) return; const x0 = Math.max(-0.97, o.x0), x1 = Math.min(0.97, o.x1), y0 = Math.max(-0.97, o.y0), y1 = Math.min(0.97, o.y1); Object.assign(n.style, { left: `${(x0 * 0.5 + 0.5) * 100}%`, width: `${(x1 - x0) * 50}%`, bottom: `${(y0 * 0.5 + 0.5) * 100}%`, height: `${(y1 - y0) * 50}%` }); n.classList.toggle('part', !!o.wanted); n.classList.toggle('half', !!o.half); });
   }
+  /** who that is, in the middle of the picture */
+  who(text) { if (text === this.named) return; this.named = text; if (text) this.who_.textContent = text; this.who_.classList.toggle('on', !!text); }
   remark(text) { if (text === this.remarked) return; this.remarked = text; this.note.textContent = text; this.note.classList.toggle('on', !!text); }
 
   /** one of her sentences, and how much of it is in the picture */

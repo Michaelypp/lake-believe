@@ -45,7 +45,7 @@ const STONE_FS = HEAD + COMMON + SKY + LIGHT + `
 in vec3 vW; in vec3 vN; in vec3 vT; flat in int vM; in vec3 vL;
 out vec4 o;
 uniform vec3 uEye, uPal[32], uPaint; uniform sampler2D uNoise;
-uniform float uNight, uAge, uClip, uPass, uHeld, uFlash, uFade, uLamps, uMark; uniform vec4 uSpot[18];
+uniform float uNight, uAge, uClip, uPass, uHeld, uFlash, uFade, uLamps, uMark; uniform vec4 uSpot[24];
 float n2(vec2 p) { return texture(uNoise, p).r; }
 void main() {
   if (vW.y < 0. && uClip > .5) discard;
@@ -59,12 +59,14 @@ void main() {
   vec2 q = a.y > .6 ? w.xz : a.x > a.z ? w.zy : w.xy;         // the plane this piece lies in
   float dist = length(uEye - vW), near = exp(-dist * .05);
   float g = n2(q * .21) - .5, f = n2(q * 1.7) - .5, tint = vT.x, glow = 0., emit = 0., gloss = .35;
+  float age = uAge;
+  if (uAge > 0. && uPass < .5) { float k = 0., e = n2(w.xz * .22) * 2.6 - 1.3; for (int i = 0; i < 24; i++) { vec4 p = uSpot[i]; if (p.w <= 0.) continue; float r = p.z * p.w; k = max(k, smoothstep(r + 1.2, r * .55, length(w.xz - p.xy) + e)); } age *= 1. - .92 * k; if (m == 1) base = mix(base, uPal[0], .75 * k); }      // where somebody has remembered
   if (m <= 1 || m == 16) {                                     // plaster: damp at the foot, streaked under the eaves
     tint *= 1. + g * .11 + f * .05;
     float run = n2(vec2(q.x * .9, q.y * .05)) - .5;
     tint *= 1. + run * .07;
     if (m == 1 && a.y < .6) {                                    // where the plaster has come off there are bricks
-      float fl = n2(q * .13 + 3.1) * .62 + n2(q * .47 + .7) * .38 + .05 * smoothstep(2.4, .4, w.y), k = smoothstep(.575, .590, fl), rim = smoothstep(.545, .578, fl) * (1. - k);
+      float fl = n2(q * .13 + 3.1) * .62 + n2(q * .47 + .7) * .38 + .05 * smoothstep(2.4, .4, w.y), k = smoothstep(.575, .590, fl) * smoothstep(.25, .75, age), rim = smoothstep(.545, .578, fl) * (1. - k);
       float r = floor(q.y / .105), u = q.x / .30 + mod(r, 2.) * .5, c = floor(u); vec2 e = vec2(fract(u) * .30, fract(q.y / .105) * .105); float j = min(min(e.x, .30 - e.x), min(e.y, .105 - e.y));
       vec3 br = uPal[7] * mix(1., (.78 + .36 * hash(vec2(c, r))) * mix(.62, 1., smoothstep(.0, .016, j)), clamp(near * 1.5, 0., 1.)) * .92;
       base = mix(base * (1. + .10 * rim), br, k * (1. - .5 * step(18., w.y))); tint *= 1. - .10 * rim; run = 0.;
@@ -91,8 +93,6 @@ void main() {
   else if (m == 14 || m == 21) gloss = 2.4;
   else if (m == 20) gloss = 0.;
   base *= tint;
-  float age = uAge;
-  if (uAge > 0. && uPass < .5) { float k = 0., e = n2(w.xz * .22) * 2.6 - 1.3; for (int i = 0; i < 18; i++) { vec4 p = uSpot[i]; if (p.w <= 0.) continue; float r = p.z * p.w; k = max(k, smoothstep(r + 1.2, r * .55, length(w.xz - p.xy) + e)); } age *= 1. - .92 * k; base *= 1. + .10 * k; }      // where somebody has remembered
   if (age > 0. && m != 20) {                                   // sixty years at the bottom of a lake
     float l = dot(base, vec3(.3, .6, .1)), y = w.y;
     base = mix(base, l * vec3(.95, 1.01, 1.), .46 * age);
@@ -193,7 +193,7 @@ export class TownView {
     this.stone = new Program(gl, STONE_VS, STONE_FS, 'stone');
     this.lake = new Program(gl, WATER_VS, LAKE_FS, 'lake');
     this.flat = new Program(gl, FLAT_VS, FLAT_FS, 'flat');
-    this.ink = new Program(gl, INK_VS, INK_FS, 'ink'); this.nowhere = new Float32Array(18 * 4); this.spots = new Float32Array(18 * 4);
+    this.ink = new Program(gl, INK_VS, INK_FS, 'ink'); this.nowhere = new Float32Array(24 * 4); this.spots = new Float32Array(24 * 4);
     // the toys stand in the same light: their sun has to get past the houses, too
     this.toy = new Program(gl, THING_VS, THING_FS.replace('void main() {', `${LIGHT}\nvoid main() {`).replace('float ls = dot(sun', 'sun *= shadeAt(vW, n);\n  float ls = dot(sun').replace('vec3(max(ls, .34))', 'vec3(max(ls, .12))').replace('exp(-dist * .0055)', 'exp(-dist * .0045)'), 'toy');
     this.stone.use(); gl.uniform3fv(this.stone.u.uPal.loc, new Float32Array(PAL.flat()));
@@ -295,7 +295,7 @@ export class TownView {
   houses(L, scene, common, mirrored, extra) {
     const gl = this.gl, R = this.R, vp = mirrored ? R.VPM : R.VP, lift = scene.lift, p = this.stone;
     this.frustum(vp);
-    if (scene.spots) { this.spots.fill(0); scene.spots.slice(0, 18).forEach((q, i) => this.spots.set(q, i * 4)); }
+    if (scene.spots) { this.spots.fill(0); scene.spots.slice(0, 24).forEach((q, i) => this.spots.set(q, i * 4)); }
     p.use().set(common).set(extra).set({ uSpot: scene.spots ? this.spots : this.nowhere, uNight: scene.night || 0, uVP: vp, uEye: R.eye, uModel: IDENT, uClip: 1, uPass: 0, uFade: 1, uAge: scene.age || 0, uNoise: [2, R.noise], uPaint: [-1, 0, 0], uHeld: 0, uMark: 0, uFlash: 0, uLamps: scene.lamps || 0 });
     gl.frontFace(mirrored ? gl.CW : gl.CCW); gl.enable(gl.CULL_FACE);
     const [ex, , ez] = R.eye;
@@ -324,7 +324,7 @@ export class TownView {
     R.ripples.fill(0); R.bases.fill(0); (scene.ripples || []).slice(-12).forEach((r, i) => R.ripples.set([r.x, r.z, r.age, r.k], i * 4));
     gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.disable(gl.SCISSOR_TEST); R.thing = this.toy;
     refl.bind(); R.targetH = refl.h; gl.clear(gl.DEPTH_BUFFER_BIT);
-    R.drawSky(common, -1); this.houses({ ...L, chunks: L.chunks.slice(1) }, scene, common, true, extra); R.drawThings(scene, { ...common, ...extra }, true); R.drawDots({ ...scene, dots: [...(scene.dots || []), ...(scene.deep || [])] }, true);
+    R.drawSky(common, -1); this.houses({ ...L, chunks: L.chunks.slice(1) }, scene, common, true, extra); R.drawThings({ ...scene, things: scene.things.filter((q) => q.only !== 'world') }, { ...common, ...extra }, true); R.drawDots({ ...scene, dots: [...(scene.dots || []), ...(scene.deep || [])] }, true);
     main.bind(); R.targetH = main.h; gl.clear(gl.DEPTH_BUFFER_BIT);
     R.drawSky(common, 1); this.houses(none, { ...scene, kit: (scene.kit || []).filter((q) => q.only !== 'mirror') }, common, false, extra); R.drawThings({ ...scene, things: scene.things.filter((q) => q.only !== 'mirror') }, { ...common, ...extra }, false);
     this.deepBed ||= (() => { const t = texture(gl, 1, 1, {}); gl.bindTexture(gl.TEXTURE_2D, t); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([40, 56, 66, 0])); return t; })();

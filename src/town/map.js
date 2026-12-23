@@ -1,5 +1,5 @@
 // The village of Huli, 湖里: where everything stands, then and now. x runs east, z runs south; the canal lies along z = 0.
-import { Builder, M, rnd, ragged } from './kit.js';
+import { Builder, Mesh, M, rnd, ragged } from './kit.js';
 import { house, arch, bridge, camphor, tree, hills, sign, lantern, SOIL, LANE, FLOOR } from './houses.js';
 import { P } from './props.js';
 
@@ -169,7 +169,7 @@ function schoolyard(B, now) {
 
 /** the life in the streets that stays where it is all day */
 function dress(B, now) {
-  const put = (x, z, turn, fn, y = LANE) => B.in(x, z, turn, y, fn);
+  const put = (x, z, turn, fn, y = LANE) => (B.pick ? B.pick(x, z, turn, fn, y) : B.in(x, z, turn, y, fn));
   if (now) {
     for (const [x, z, s] of [[-5.5, 8.9, 1], [4.4, 8.7, 2], [-13.6, 9.0, 3], [25, 9.2, 4], [-9, -9, 5], [13.4, -9.2, 6], [-24, -9.2, 7], [28, -9.4, 8], [-41, 5.2, 9], [44, 5.4, 10], [-12.8, 33, 11], [11.8, 38, 12], [-26, 38, 13], [27, 33, 14], [-10.5, -33, 15], [10, -31.6, 16], [30, -38, 17], [-30, -32, 18], [14, 52, 19], [-12, 53, 20]]) put(x, z, s * 40, () => P.reeds(B, 7 + s % 5, s), SOIL);
     put(-4.6, 48.4, 30, () => P.lion(B, true)); put(3.0, 47.2, -70, () => { B.in(0, 0, 0, -0.25, () => P.lion(B, true)); }); put(-28.75, -7.9, 0, () => { B.box(-0.55, 0.55, -0.1, 0.82, -0.46, 0.46, M.stone, { solid: true, low: 0.65, tint: 0.9 }); });
@@ -195,6 +195,13 @@ function dress(B, now) {
   put(10.6, -26.5, 0, () => P.tent(B, 2.2, 3.8));
   // odds and ends behind the houses
   put(-26.4, 26, 0, () => { P.washing(B, 5, 2.2, 5); }, SOIL); put(26, 24.6, 30, () => P.washing(B, 5, 2.2, 7), SOIL); for (const [x, z, s] of [[-27, 34, 1], [27, 34, 2], [-27, -20, 3], [28.8, -20, 4]]) put(x, z, s * 30, () => { P.crate(B, 0.7); B.in(0.9, 0, 0, 0, () => P.jar(B)); B.in(0.4, 0.8, 20, 0, () => P.basket(B, 0.3, 0.3, s)); }, SOIL);
+}
+/** the life in the streets, piece by piece, for when some of it comes back: [{ x, z, y, turn, mesh, floats }] */
+export function pieces() {
+  const B = new Builder(), out = [];
+  B.pick = (x, z, turn, fn, y) => { if (Math.hypot(x - TREE[0], z - TREE[1]) < 0.1 || Math.hypot(x - WELL[0], z - WELL[1]) < 0.1) return; B.mesh = new Mesh(512); B.solids = []; fn(B); if (B.mesh.ni) out.push({ x, z, y, turn, mesh: B.mesh, floats: y === WATER.then }); };
+  dress(B, false);
+  return out;
 }
 /** boards nailed around the big tree, a long way up */
 function perch(B, now) { const y = ROPE.y0 - LANE; for (let i = 0; i < 9; i++) { const a = i / 9 * 360; if (now && (i === 4 || i === 5)) continue; B.in(0, 0, a, 0, () => B.box(-0.62, 0.62, y - 0.14, y, 0.55, 1.75, M.plank, { tint: (now ? 0.8 : 1) * (0.9 + 0.2 * rnd(i, 3)), low: 0.55 })); } B.solid(-1.6, 1.6, y - 0.14, y, -1.6, 1.6); for (let i = 0; i < 5; i++) { const a = i * 1.26 + 0.4; B.tube([[Math.sin(a) * 1.5, y - 0.12, Math.cos(a) * 1.5], [Math.sin(a) * 0.55, y - 1.1, Math.cos(a) * 0.55]], 0.06, M.wood); } }

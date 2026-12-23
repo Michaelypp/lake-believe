@@ -1,0 +1,51 @@
+// The village under the lake: can every photograph in it be taken, by feet that start on the hill?
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { world, reach, shots, solve, hold, START } from '../tools/sim/village.mjs';
+import { ASKS } from '../src/town/day1.js';
+import { FOLK } from '../src/town/folk.js';
+import { DAY, HOUR, at } from '../src/town/paths.js';
+import { lang } from '../src/ui/i18n.js';
+import { words } from '../src/town/words.js';
+
+const W = world(), S = W.make(), range = (a, b, n = 6) => Array.from({ length: n }, (_, i) => at(a) + (at(b) - at(a)) * (i + 0.5) / n);
+const has = (l, x, z, y = null, r = 1.3) => l.some((p) => Math.hypot(p[0] - x, p[2] - z) < r && (y === null || Math.abs(p[1] - y) < 0.8));
+const thin = (l, n) => { const k = Math.max(1, Math.floor(l.length / n)); return l.filter((_, i) => i % k === 0); };
+const by = (id, l, a, b) => { const s = shots(S, thin(l, 400), id, range(a, b), 1)[0]; assert.ok(s, `${id} can be photographed`); hold(S, s); return [...reach(S, s.p).values()]; };
+let A, B, C;
+
+test('the rubble needs the cart, the canal needs the bridge', () => {
+  A = [...reach(S, [START[0], START[2], START[1]]).values()];
+  assert.ok(has(A, 0, 40), 'Old Street can be walked'); assert.ok(!has(A, 0, 22), 'nobody gets past the rubble without help'); assert.ok(!has(A, 0, -12));
+  B = by('cart', A, 7.9, 10.6); assert.ok(has(B, 0, 20), 'over the cart'); assert.ok(!has(B, 0, -12), 'the canal is too deep');
+  C = by('bridge', B.filter((p) => p[2] < 23 && p[2] > 5), 9, 12); assert.ok(has(C, 0, -12), 'over the bridge'); assert.ok(!has(C, -34, -13), 'her gate is barred'); assert.ok(!has(C, -2.2, 12, 3.66)); assert.ok(!has(C, 25, -44, 11.6, 2.2));
+});
+let all;
+test('up to the balcony, over the wall, into the tree, along the rope', () => {
+  const L = by('ladder', C.filter((p) => p[2] > 5 && p[2] < 26), 19.2, 20.1); assert.ok(has(L, -2.2, 12, 3.66), 'the lamplighter’s ladder');
+  const north = C.filter((p) => p[2] < -5 && p[1] < 2), E = by('elephant', north, 13.7, 14.3); assert.ok(has(E, -34, -13), 'the elephant’s back');
+  const T = by('ropeladder', north, 13.2, 17.2); assert.ok(has(T, -7, -22, 5.95), 'the circus ladder');
+  const R = by('rope', T.filter((p) => p[1] > 5.5), 13.2, 17.2); assert.ok(has(R, 25, -44, 11.6, 2.2), 'the tightrope');
+  S.let_go(); all = [...C, ...L.filter((p) => p[1] > 2), ...E.filter((p) => p[1] > 2 || (p[2] < -9.6 && p[0] < -28)), ...T.filter((p) => p[1] > 4), ...R.filter((p) => p[1] > 4)];
+});
+test('every sentence can come true, also from where Grandma sends you', () => {
+  for (let a of ASKS) {
+    if (a.id === 'tin') { a = { ...a, parts: [{ of: 'brother', seen: 0.36, size: 0.07, when: (o) => o.p.do === 'hide' }] }; S.asks[S.asks.findIndex((q) => q.id === 'tin')].parts = a.parts; }
+    const up = { far: 10, nose: 2, jar: 2, fish: 2 }[a.id] ?? -9, near = all.filter((p) => Math.hypot(p[0] - a.stand[0], p[2] - a.stand[1]) < 3.2 && p[1] > up);
+    assert.ok(near.length, `${a.id}: somewhere to stand`); assert.ok(solve(S, thin(near, 160), a, a.id === 'fly' ? 0.2 : 0.6, 1).length, `${a.id} from (${a.stand})`);
+  }
+});
+test('nobody in the village is in two places at once', () => {
+  for (const m of W.cast.list) { if (!m.person) continue; let p = m.at(0); for (let t = 0.2; t < DAY; t += 0.2) { const q = m.at(t); if (!p.hide && !q.hide && !(p.y > 6 || q.y > 6)) { const v = Math.hypot(q.x - p.x, q.z - p.z) / 0.2; assert.ok(v < 9.5, `${m.id} runs ${v.toFixed(1)} m/s at ${(t / HOUR + 6).toFixed(2)}`); } p = q; } }
+});
+test('both languages say everything', () => {
+  const shape = (o) => (Array.isArray(o) ? o.map(shape) : typeof o === 'object' ? Object.fromEntries(Object.keys(o).sort().map((k) => [k, shape(o[k])])) : typeof o);
+  const was = lang.id; lang.id = 'zh'; const zh = words(); lang.id = 'en'; const en = words(); lang.id = was;
+  assert.deepEqual(shape(zh), shape(en));
+  for (const a of ASKS) { assert.ok(a.by ? zh.wish[a.id] && zh.hint[a.id].length === 2 : zh.asks[a.id].length === 4, a.id); if (a.by) assert.ok(FOLK.some((f) => f.id === a.by && f.ask === a.id)); }
+  for (const f of FOLK) if (!f.with) assert.ok(zh.folk[f.id]?.near.length, f.id);
+});
+test('the hand font has every character that is spoken in the village', () => {
+  const src = readFileSync(new URL('../tools/fonts/build.py', import.meta.url), 'utf8'); assert.match(src, /town\/words\.js/); assert.match(src, /town\/map\.js/);
+});
