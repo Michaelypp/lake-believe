@@ -78,9 +78,10 @@ export class TownHud {
   arrow(a, steps) { const w = this.way; w.classList.toggle('on', a !== null); if (a === null) return; const here = a === 'here'; w.classList.toggle('here', here); if (!here) w.firstChild.style.transform = `rotate(${a}rad)`; const t = here ? '' : words().steps(steps); if (t !== this.stepped) { this.stepped = t; w.lastChild.textContent = t; } }
   /** what the people around you are saying, over their heads */
   bubbles(list) {
-    const used = [];
-    while (this.said.length < list.length) { const n = el('div.vbub', el('span.hand')); this.said.push(n); this.talk.append(n); }
-    this.said.forEach((n, i) => { const o = list[i]; n.classList.toggle('on', !!o); n.classList.toggle('then', !!o?.then); if (!o) { n.dataset.t = ''; return; } if (n.dataset.t !== o.text) { n.dataset.t = o.text; fill(n.firstChild, phrases(o.text)); letters(n.firstChild, o.text, o.at); restart(n, 'come'); n.w = 0; } const [x, y] = this.apart(n, o, used, this.room(n, o)); n.style.left = `${x}px`; n.style.top = `${y}px`; n.style.setProperty('--k', o.k.toFixed(2)); });
+    const used = [], mine = new Map();       // each of them keeps their own bubble, whoever else starts talking
+    for (const o of list) { const n = this.said.find((q) => q.dataset.t && q.of === o.id && !mine.has(q)); if (n) mine.set(n, o); }
+    for (const o of list) { if ([...mine.values()].includes(o)) continue; let n = this.said.find((q) => !mine.has(q)); if (!n) { n = el('div.vbub', el('span.hand')); this.said.push(n); this.talk.append(n); } n.of = o.id; n.dataset.t = ''; mine.set(n, o); }
+    this.said.forEach((n) => { const o = mine.get(n); n.classList.toggle('on', !!o); n.classList.toggle('then', !!o?.then); if (!o) { n.dataset.t = ''; return; } if (n.dataset.t !== o.text) { n.dataset.t = o.text; fill(n.firstChild, phrases(o.text)); letters(n.firstChild, o.text, o.at); restart(n, 'come'); n.w = 0; } const [x, y] = this.apart(n, o, used, this.room(n, o)); n.style.left = `${x}px`; n.style.top = `${y}px`; n.style.setProperty('--k', o.k.toFixed(2)); });
   }
   /** one above the other, when two of them talk at once */
   apart(n, o, used, [x, y]) {

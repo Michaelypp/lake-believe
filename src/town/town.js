@@ -250,7 +250,7 @@ export class Village {
     if (g.sound.sfxOn && g.look.touch) navigator.vibrate?.(this.ready ? [14, 60, 22] : 14);
     const src = this.print(), at_ = [S.x, S.y, S.z, S.yaw, S.pitch], r = S.shoot(), waved = (this.notice || 0) > 0.55 && S.held.some((h) => h.id === 'girl'); if (waved) this.greet(S.held, S.x, S.z); src.you = waved; for (const h of S.held) if (h.id === 'goose' && this.sour(h.p)) h.p = this.sour(h.p);
     if (r.hit.length) { const c = this.V.picture({ eye: [S.x, S.y + EYE, S.z], yaw: at_[3], pitch: at_[4], roll: 0, hfov: 2 * Math.atan(S.tx * S.fx), bob: 0 }, this.now(), null, null, 380, 380); src.now = c.toDataURL('image/jpeg', 0.76); src.cam = [...at_, 2 * Math.atan(S.tx * S.fx)]; src.held = [...S.held, ...r.given.flatMap(([, l]) => l)].map((h) => (h.moved ? [h.id, h.tau, h.moved] : [h.id, h.tau])); if (S.swap) src.swap = S.swap; }
-    if (r.first) { src.first = { cam: r.first.cam, tau: r.first.tau }; this.hud.ghost(null); if (this.tipped === 'second') this.tip(null); }
+    if (r.first) { src.first = { cam: r.first.cam, tau: r.first.tau }; this.later(0.55, () => { if (this.S && !this.S.first) this.hud.ghost(null); }); if (this.tipped === 'second') this.tip(null); }
     this.saw = null; this.pic = src;
     g.lens.flash = 0.9; this.bornAt = this.t;
     if (!r.first) this.meet(r.v, src);

@@ -127,9 +127,9 @@ export const SCENES = {
     await D.wait(4.5); v.hud.unpose(); S.let_go(); v.alive.list = []; S.tau = at(11.1); D.path([[0, -0.5, 25.1, 86, 0.0], [4.5, 0.75, 25.62, 90, 0.015]]); S.y = S.now.floor(-0.5, 25.1, 1.4); v.raise(); const off = D.text(D.words.window, { y: D.top }); await D.wait(4.1); off();
   } },
   /* she had gone when he got there. The film isn't wound on, and they meet after all */
-  late: { beats: 5, async run(D) {
+  late: { beats: 6, async run(D) {
     const T = D.tall, a = T ? [3.9, -16.9, 93, -0.15] : [4.2, -17.2, 90, -0.150], v = D.town([[0, ...a], [9, ...a]], { done: ['arch', 'bridge', 'two', 'wait'], met: ['oldlady'], dog: false, tau: 19.2 }), S = v.S, f = v.folk.get('oldlady'); S.know.twice = 1; v.gate(); f.done = true; [f.x, f.z, f.look] = f.then; f.yaw = f.look * Math.PI / 180; for (const q of v.folk.list) if (q !== f) q.rest = 1e9;
-    v.S.up = true; v.S.raise = 1; v.e = 1; D.turn(19.2, 19.5, 1.3); let off = D.text(D.words.late, { y: D.top }); await D.wait(1.6); v.busy = 0; v.twice(); await D.wait(0.5); D.turn(19.5, 21.0, 1.9); await D.wait(0.7); off(); await D.wait(0.36); off = D.text(D.words.twice, { y: D.top }); await D.wait(1.3); v.busy = 0; v.press(); D.path([[0, ...a], [4.6, a[0] - 0.15, a[1] + 0.25, a[2] - 1, -0.085]]); await D.wait(1.1); off();
+    v.S.up = true; v.S.raise = 1; v.e = 1; D.turn(19.2, 19.5, 1.5); let off = D.text(D.words.late, { y: D.top }); await D.wait(1.9); v.busy = 0; v.twice(); await D.wait(0.5); D.turn(19.5, 21.0, 1.7); await D.wait(0.5); off(); await D.wait(0.36); off = D.text(D.words.twice, { y: D.top }); await D.wait(1.5); v.busy = 0; v.press(); D.hours = null; D.path([[0, ...a], [6.1, a[0] - 0.15, a[1] + 0.25, a[2] - 1, -0.085]]); await D.wait(1.1); off();
   } },
   /* the last time she didn't hide */
   seek: { beats: 4, async run(D) {
