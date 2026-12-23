@@ -2,7 +2,7 @@
 
 **Grandma’s village is at the bottom of a lake. This winter the water went down.**
 
-[**Play it in your browser**](https://michaelypp.github.io/lake-believe/#village). Desktop or phone, nothing to install. [Trailer](https://michaelypp.github.io/portfolio/media/lake-remembers-trailer.mp4) (58 s). [中文说明](README.zh.md)
+[**Play it in your browser**](https://michaelypp.github.io/lake-believe/#village). Desktop or phone, nothing to install. [Trailer](https://michaelypp.github.io/portfolio/media/lake-remembers-trailer.mp4) (68 s). [中文说明](README.zh.md)
 
 ![Turning the film: a whole day goes by inside the finder, on a square that is a grey lake today](docs/media/day-en.webp)
 
