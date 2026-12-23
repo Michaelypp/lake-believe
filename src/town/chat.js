@@ -125,6 +125,12 @@ const EN = {
   wellmoon: [[0, 'There’s a moon in the well'], ['gauger', 'That’s a reflection'], [0, 'It’s daytime']],
   end: [['gauger', 'Four o’clock, the gates are open. Is everybody out?'], ['admin', 'Everybody’s out'], ['guide', 'One short. The one in yellow'], ['granny', 'Here with me.']],
 };
+/** what somebody says to your face, once, about something that has been in the group */
+const FACE = {
+  zh: { groom: ['goose', '那只鹅……走了没有？'], bride: ['goose', '他跑得比鹅还快。'], gauger: ['bridge', '桥的事，你给我写个说明。'], vendor: ['dog', '那两条狗，到底哪条是我喂的？'], hooker: ['fish', '……我的鱼呢？'], snapper: ['photoman', '他那台相机，卖不卖？'], streamer: ['elephant', '家人们问，大象明天还来不来。'], kid: ['elephant', '大象呢？'], guide: ['bridge', '这座桥，我得加进导游词里。'], dancer: ['clown', '他下回什么时候来？'], oldlady: ['zhen', '……她裙子上，是不是有块补丁？'], oldman: ['sunma', '我跑了，你看见没有？跑得还挺快。'], painter: ['scarecrow', '帮我谢谢地里那位。'], tourist: ['girl', '你就是群里那个穿黄衣服的？'], scarfa: ['auntB', '她说得对，我这丝巾也不透气。'], sitter: ['intro', '你外婆在群里，回得可快了。'], friend: ['intro', '哎，群里说的就是你吧。'] },
+  en: { groom: ['goose', 'That goose … has it gone?'], bride: ['goose', 'He was faster than the goose.'], gauger: ['bridge', 'About the bridge. I’ll need that in writing.'], vendor: ['dog', 'Those two dogs. Which one did I feed?'], hooker: ['fish', '… Where’s my fish?'], snapper: ['photoman', 'That camera of his. Is it for sale?'], streamer: ['elephant', 'They’re all asking if the elephant’s on tomorrow.'], kid: ['elephant', 'Where’s the elephant?'], guide: ['bridge', 'I’ll have to put that bridge in my notes.'], dancer: ['clown', 'When’s he coming back?'], oldlady: ['zhen', '… Was there a patch on her dress?'], oldman: ['sunma', 'I ran. Did you see? Quite fast, too.'], painter: ['scarecrow', 'Say thank you to that man in the field.'], tourist: ['girl', 'Are you the one in yellow? From the group?'], scarfa: ['auntB', 'She’s right. My scarf doesn’t breathe either.'], sitter: ['intro', 'Your grandmother answers very quickly in there.'], friend: ['intro', 'Oh, that’s you in the group, isn’t it?'] },
+};
+export const FACES = FACE;
 const zh = () => lang.id === 'zh', T = () => (zh() ? ZH : EN), named_ = (id) => WHO[id]?.[zh() ? 0 : 1] || '';
 export const named = named_;
 export const THREADS = { zh: ZH, en: EN }, MEMBERS = WHO;
@@ -136,6 +142,8 @@ export class Chat {
   get log() { return (save.village.chat ||= []); }
   has(id) { return this.log.some((q) => q.id === id) || this.queue.some((q) => q.id === id) || this.next === id; }
 
+  /** has anybody here read about it? Then they say so, once */
+  mention(id) { const q = FACE[zh() ? 'zh' : 'en'][id], told = (save.village.faced ||= {}); if (!q || told[id] || !(q[0] === 'intro' ? this.log.length > 2 : this.log.some((o) => o.id === q[0])) || this.now) return null; told[id] = 1; return q[1]; }
   /** something from sixty years ago is standing about. Somebody is bound to notice */
   saw(list) {
     const v = this.v, rank = (h) => { const i = FIRST.indexOf(h.id); return i < 0 ? 99 : i; }, l = list.filter((h) => ZH[h.id] && !this.has(h.id)).sort((a, b) => rank(a) - rank(b)), h = l[0]; if (!h || v.fin.on || this.next) return;
@@ -157,8 +165,12 @@ export class Chat {
     if (!best) return null; const { e, up } = best, cam = up > 2 || !who, a1 = Math.atan2(x - e[0], e[2] - z), a2 = Math.atan2(S.x - e[0], e[2] - S.z), d = ((a2 - a1 + 9.4248) % 6.2832) - 3.1416, yaw = a1 + d / 2, dist = far(e[0], e[2], M[0], M[2]), top = Math.max(y + high * (h.id === 'elephant' ? 1.15 : 1), S.y + 1.8), low = Math.min(y, S.y), mid = Math.atan2((top + low) / 2 - e[1], dist), tall = Math.atan2(top - e[1], dist) - Math.atan2(low - e[1], dist);
     const wide = clamp(Math.max(Math.abs(d) + 0.30 + (h.m.w || 0.4) * 2.2 / dist, tall * 1.22), 0.42, 1.5), n = 480, c = v.V.picture({ eye: e, yaw, pitch: mid, roll: cam ? 0 : 0.035 * Math.sin(this.log.length * 2.3 + 1), hfov: wide, bob: 0 }, v.now({ me: h.id === 'photoman' ? 'me' : 'mecam', facing: [x, 0, z], from: { x: e[0], y: e[1] - 1.4, z: e[2] } }), null, null, n, n, { vignette: 0.10, grain: 0.02 }), k = document.createElement('canvas'); k.width = k.height = n; const g = k.getContext('2d'); g.drawImage(c, 0, 0);
     const by = cam ? 'cam' : key(who), min = 607 + this.log.length * 9 + (this.log.length * 7) % 5; if (cam) { g.globalCompositeOperation = 'saturation'; g.fillStyle = 'rgba(128,128,128,.62)'; g.fillRect(0, 0, n, n); g.globalCompositeOperation = 'source-over'; g.fillStyle = 'rgba(0,0,0,.10)'; for (let i = 0; i < n; i += 3) g.fillRect(0, i, n, 1); g.font = '700 17px monospace'; g.fillStyle = '#fff'; g.fillText(`CAM 03   ${clockText(min)}:${10 + (min * 7) % 49}`, 14, 28); }
+    // whoever it was is seen doing it
+    if (!cam && far(who.x, who.z, S.x, S.z) < 24) { const l = far(who.x, who.z, M[0], M[2]) || 1; this.pop = { x: who.x + (M[0] - who.x) / l * 0.5, y: who.y + who.h * 0.74, z: who.z + (M[2] - who.z) / l * 0.5, at: v.t }; v.noise('shutter', who.x, who.z, 0.22, 1.35, 0.3); if (!who.act && !who.path && !who.behind) v.alive.crowd(who, 1.5, (p) => { p.yaw = Math.atan2(M[0] - who.x, M[2] - who.z); }); }
     return { id: h.id, by, pic: k.toDataURL('image/jpeg', 0.74), at: min, ...(this.log.length || this.queue.length ? {} : { intro: 1 }) };
   }
+  /** a small flash, over there */
+  draw(dots, lift) { const q = this.pop, u = q && (this.v.t - q.at) / 0.32; if (!q || u > 1) return; dots.push({ x: q.x, y: q.y - lift, z: q.z, size: 0.5 + 0.9 * u, color: [1, 1, 1], alpha: 0.9 * (1 - u) }, { x: q.x, y: q.y - lift, z: q.z, size: 0.14, color: [1, 1, 1], alpha: 1 - u }); }
   /** one message after the other in the corner of the screen, once nobody is talking to you */
   tick(dt) {
     const v = this.v; if (this.now) {

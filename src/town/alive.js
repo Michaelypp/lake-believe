@@ -149,14 +149,14 @@ const ACTS = {
   },
   /** he sees a face, he wants a picture */
   photoman(h, L, a, dt, d) {
-    const v = this.v, S = v.S; if (L.mute || L.again) return; L.p ||= 0;
+    const v = this.v, S = v.S; if (L.mute || L.again || !L.p && v.t < (this.shutAt ?? -99) + 50) return; L.p ||= 0;      // one roll of film has to last him
     if (L.p === 0 && a > 1.0) {
       const clear = d > 1.7 && d < 8.5 && Math.abs(S.y - L.y) < 1.3 && !S.up && !S.vy && !S.now.blocked([L.x, L.y + 1.4, L.z], [S.x, S.y + 1.2, S.z], (q) => q.held);
       if (!clear) { if (a > 3.2 && !L.asked && !S.up && d < 15) { L.asked = 1; this.say(h, says().near); } L.till = Math.min(34, Math.max(L.till, a + 1.5)); return; }
       L.p = 1; L.s = a; const q = Math.atan2(S.x - L.x, S.z - L.z), k = Math.min(0.85, d * 0.4), own = [...S.held, ...S.kept].find((o) => o.id === 'tripod' && far(o.p.x, o.p.z, L.x, L.z) < 1.2); L.cam = [L.x + Math.sin(q) * k, L.y, L.z + Math.cos(q) * k, q, own ? 1 : 0]; this.away = own || null; v.busy = Math.max(v.busy, v.t + 2.7); if (L.asked) this.say(h, says().then.photoman[0]);
     }
     if (L.p >= 1 && L.cam) { if (L.p < 4) L.till = Math.max(L.till, a + 0.5); L.cam[4] = Math.min(1.01, L.cam[4] + dt * 3); const q = Math.atan2(S.x - L.x, S.z - L.z); if (L.p === 1) L.cam[3] = q; L.look = q; L.puff = Math.max(0, (L.puff || 0) - dt * 0.6); }
-    if (L.p === 1) { L.tip = 0.34 * smooth(0.3, 0.8, a - L.s); if (a - L.s > 2.1) { L.p = 2; L.s = a; L.puff = 1; this.portrait(h, L); } }
+    if (L.p === 1) { L.tip = 0.34 * smooth(0.3, 0.8, a - L.s); if (a - L.s > 2.1) { L.p = 2; L.s = a; L.puff = 1; this.shutAt = v.t; this.portrait(h, L); } }
     else if (L.p === 2) { L.tip = 0.34 * smooth(0.5, 0.1, a - L.s); if (a - L.s > 6.4) { L.p = 3; L.s = a; this.say(h, says().ready); } } else if (L.p === 3 && a - L.s > 4.5) { L.till = a - 0.01; L.p = 4; }
     if (L.p === 4) { L.till = Math.min(L.till, a - 0.01); L.cam[4] = Math.min(1, L.cam[4]) - dt * 4; if (L.cam[4] <= 0 || this.away) { L.cam = null; L.p = 5; this.away = null; } }
   },

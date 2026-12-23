@@ -85,6 +85,7 @@ export class Folk {
         const to = f.look2 && t < f.look2.till && f.dance === undefined ? Math.atan2(f.look2.x - f.x, f.look2.z - f.z) : f.turns && d < 4.2 && !f.done ? Math.atan2(dx, dz) : f.dance !== undefined && this.get('dancer').done ? 1.85 : f.look * DEG; f.yaw += wrap(to - f.yaw) * (1 - Math.exp(-dt * 3));
       }
       if (f.line && t > f.until) { f.line = ''; f.rest = t + 0.5; if (!f.queue.length && f.said) { f.i++; if (f.i >= f.said) { f.i = 0; f.rest = t + (f.done || !f.ask ? 26 : 14); if (!f.done) this.met(f); } } }
+      if (d < NEAR && !f.line && !f.queue?.length && !f.i && !(t < f.rest) && !S.up && !v.voiceEnd && v.fin.stage < 1) { const l = v.chat.mention(f.id); if (l) { this.say(f, l); f.said = 0; f.rest = t; out.push(f); continue; } }
       if (!w || f.line || t < f.rest || v.fin.stage >= 1) { if (f.line && d < 16) out.push(f); continue; }
       if (f.queue.length) { this.say(f, f.queue.shift()); f.said = 0; if (!f.queue.length) { f.until += 0.8; } out.push(f); if (!f.queue.length) f.i = 0; continue; }
       if (d < NEAR && !S.up && !v.voiceEnd) { const l = f.done ? w.after : f.ask || !save.village.met[f.id] ? w.near : w.after; f.said = l.length; this.say(f, l[Math.min(f.i, l.length - 1)]); if (!f.done && f.ask && f.i === l.length - 1 && !save.village.met[f.id]) v.later(1.4, () => this.met(f)); out.push(f); }

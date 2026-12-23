@@ -492,7 +492,7 @@ export class Village {
     const put = (h, held, flash) => { if (h === this.but || h === L.away || this.skip?.(h.life || h.p)) return; const q = L.pose(h), stays = h.kept && !this.fin.on, f = this.figure(h.m, { ...(q || h.p), still: true }, lift, { held, flash, time: q || (stays && !h.p.walk) ? this.t : h.tau, life: q ? h.life.k : stays ? 1 : 0, lamps: h.kept ? 0.4 : 0 }); if (!f) return; if (h.m.floats) f.item.y = lift; (f.kit ? kit : things).push(f.item); if (!f.kit && h.air === undefined) { const y = S.now.floor(h.p.x, h.p.z, h.p.y + 0.1); h.air = y < -5 ? 0 : h.p.y - y; } if (!f.kit && (held > 0.6 || h.air > 0.12)) things.push({ mesh: M.print, x: h.p.x, y: h.p.y - lift + 0.012, z: h.p.z, yaw: h.p.yaw || 0, scale: 0.42 + (h.m.w || 0.3) * 0.5, color: LIN.white, squash: 1, base: 0 }); };
     for (const h of S.held) put(h, 1, h.born > S.time - 0.01 || fresh > 0 ? fresh * 0.9 : 0);
     for (const h of S.kept) put(h, 0.35, h.born && this.t - (this.bornAt ?? -9) < 0.9 && h.born >= (S.lastBorn ?? 1e9) ? fresh * 0.9 : 0);
-    L.draw(things, kit, dots, lift);
+    L.draw(things, kit, dots, lift); if (!o.me) this.chat.draw(dots, lift);
     if (o.me) things.push({ mesh: M[o.me], x: S.x, y: S.y - lift, z: S.z, yaw: o.facing ? Math.atan2(o.facing[0] - S.x, o.facing[2] - S.z) : Math.PI - S.yaw, scale: 1.02, color: YELLOW, squash: 1, base: 0.46, wide: 1.2, phase: 0.4 });
     // her gate: two halves, sixty years old
     const op = this.openAt === undefined ? 0 : easeOut(clamp((this.t - this.openAt) / 1.1)), k = this.rattle && this.t - this.rattle < 0.4 ? Math.sin((this.t - this.rattle) * 60) * 0.012 : 0;
