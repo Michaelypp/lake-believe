@@ -1,6 +1,6 @@
 // The village as a place to be in: feet, camera, her voice, and the two pictures of it, one inside the other.
 import { TownView } from './draw.js';
-import { build, WATER, LAMPS, GATE, TABLE } from './map.js';
+import { build, WATER, LAMPS, GATE, TABLE, POST } from './map.js';
 import { LANE, SOIL } from './houses.js';
 import { Town, Solids, EYE } from './sim.js';
 import { castFor, ASKS, setSpan } from './day1.js';
@@ -14,7 +14,7 @@ import { words } from './words.js';
 import { voices } from './noise.js';
 import { skyAt } from '../gfx/sky.js';
 import { build as unpackMeshes } from '../gfx/meshes.js';
-import { clamp, damp, lerp, smooth, lin, norm3, easeOut } from '../gfx/math.js';
+import { clamp, damp, lerp, smooth, lin, norm3, easeOut, wrap } from '../gfx/math.js';
 import { fovFor } from '../core/walk.js';
 import { lang } from '../ui/i18n.js';
 import { el, $ } from '../ui/dom.js';
@@ -29,7 +29,7 @@ const LIGHT = [[6, 0.90], [7, 0.70], [8.5, 0.42], [12, 0.12], [15.5, 0.40], [17.
 const PADS = [[-9, 1.6, 1], [-14, -1.8, 1.2], [-21, 0.9, 0.9], [8, -1.9, 1.1], [15, 1.4, 1], [23, -0.6, 1.3], [31, 1.9, 0.9], [-31, -1.2, 1.1], [6, 11.2, 0.6], [-12, 26, 0.8], [12, 28, 0.8], [27, -13, 0.8], [-8, -36, 0.8], [10, -38, 1]];
 const table = (t, x) => { let i = 0; while (i < t.length - 2 && t[i + 1][0] < x) i++; const [a, b] = [t[i], t[i + 1]]; return lerp(a[1], b[1], clamp((x - a[0]) / (b[0] - a[0]))); };
 /** what is still to be taken before she gets up from her chair: these, and this many altogether */
-const BEFORE = ['bridge', 'two', 'under'], ENOUGH = 8;
+const BEFORE = ['bridge', 'two', 'under', 'tin'], ENOUGH = 9;
 
 export class Village {
   constructor(g) { this.g = g; this.hud = new TownHud(g.hud, g); this.S = null; }
@@ -49,7 +49,7 @@ export class Village {
     if (!save.village.told) { this.before(k); return; }
     this.begin();
   }
-  blank() { return { told: false, done: {}, pos: null, tau: null, tips: {}, heard: {}, crossed: false, met: {}, gifts: {}, gate: false, people: {}, hints: {}, fin: null, ends: 0 }; }
+  blank() { return { told: false, done: {}, pos: null, tau: null, tips: {}, heard: {}, crossed: false, met: {}, gifts: {}, gate: false, people: {}, hints: {}, fin: null, ends: 0, know: {} }; }
 
   /** builds both villages once */
   async load() {
@@ -88,6 +88,7 @@ export class Village {
     for (const a of S.asks) a.done = !!d.done[a.id];
     for (const id in d.gifts) S.regive(d.gifts[id]);
     if (d.gate) this.unbar(true);
+    S.know = d.know ||= {};
     S.flow = d.tips.raise ? 1 : 0;                      // the first look goes to the elephant
     this.t = 0; this.ripples = []; this.ask = -1; this.voiceEnd = 0; this.zone = {}; this.e = 0; this.queue = []; this.lastTau = S.tau; this.late = null; this.dusk = 0; this.marker = null; this.busy = 0; this.fade = {};
     this.glow = Object.fromEntries(S.asks.filter((a) => a.done).map((a) => [a.id, 1]));
@@ -108,7 +109,7 @@ export class Village {
     this.later(14, () => { if (this.S.walked < 1) this.tip('walk'); });
   }
   /** which sentences can be read already */
-  gate() { const S = this.S, d = (id) => S.asks.find((a) => a.id === id).done; for (const a of S.asks) a.shut = a.by ? !save.village.met[a.by] : a.id === 'arch' ? false : a.id === 'bridge' ? !d('arch') : !d('bridge'); }
+  gate() { const S = this.S, d = (id) => S.asks.find((a) => a.id === id).done; for (const a of S.asks) a.shut = a.after && !d(a.after) ? true : a.by ? !save.village.met[a.by] : a.id === 'arch' ? false : a.id === 'bridge' ? !d('arch') : !d('bridge'); }
   /** enough of them for her to get up */
   enough() { const l = this.S.asks.filter((a) => !a.by && a.done); return l.length >= ENOUGH && BEFORE.every((id) => l.some((a) => a.id === id)); }
 
@@ -139,7 +140,8 @@ export class Village {
     const g = this.g, S = this.S, look = g.look; this.t += dt;
     if (g.state !== 'village') { this.ripple(dt); this.fin.tick(dt); return; }
     const due = this.queue.filter((q) => q.at <= this.t); if (due.length) { this.queue = this.queue.filter((q) => q.at > this.t); for (const q of due) q.fn(); if (!this.S || g.state !== 'village') return; }
-    const dy = look.step(inputDt), go = this.fin.frozen ? {} : look.go();
+    let dy = look.step(inputDt), go = this.fin.frozen ? {} : look.go();
+    if (this.gaze) { const q = this.gaze; if (this.t > q.until) this.gaze = null; else { const k = 1 - Math.exp(-dt * 6); dy = wrap(q.yaw - S.yaw) * k; look.pitch += (q.pitch - look.pitch) * k; go = {}; } }
     if (this.winds && S.up) this.crank(this.winds * dt * 9);
     const wheel = this.turned || 0; this.turned = 0;
     S.step(dt, { yaw: S.yaw + dy, pitch: look.pitch, right: go.right, ahead: go.ahead, speed: go.speed > 3.5 ? 5.4 : 3.4, wheel });
@@ -170,6 +172,7 @@ export class Village {
     this.look_ = 0.09;
     const v = this.saw = S.look(), keeps = S.keeps(v), hit = S.judge(v), had = this.ready; this.ready = hit.length > 0 || this.fin.ready(v);
     if (this.ready && !had) g.sound.play('tick', { gain: 0.3, rate: 1.4 });
+    if (!S.know.hide && !S.asks.find((a) => a.id === 'tin').shut && v.some((o) => o.id === 'brother' && o.p.do === 'hide' && o.seen > 0.35 && o.size > 0.07)) { S.know.hide = 1; keep(); if (!this.voiceEnd) this.speak(words().saw, 4); this.show(S.asks.findIndex((a) => a.id === 'tin')); }
     // the sentence that fits best comes to the front by itself
     const open = S.asks.filter((a) => !a.done && !a.shut), score = (a) => a.lit.filter(Boolean).length / a.lit.length + (a.ready ? 1 : 0) + (a.i === this.ask ? 0.01 : 0), best = open.reduce((p, a) => (!p || score(a) > score(p) ? a : p), null), cur = S.asks[this.ask];
     if (!this.fin.on && best && best !== cur && score(best) > (cur && !cur.done ? score(cur) : 0) + 0.2) { this.lean = (this.lean || 0) + 0.09; if (this.lean > 0.3) { this.lean = 0; this.show(best.i); } } else this.lean = 0;
@@ -190,6 +193,7 @@ export class Village {
     const g = this.g, S = this.S, d = save.village;
     if (!S || g.state !== 'village' || this.busy > this.t || g.lids > 0.5) return;
     if (this.fin.press()) return;
+    if (!S.up && this.atPost()) { this.twist(); return; }
     if (!S.up) { this.raise(); return; }
     if (S.raise < 0.75) return;
     this.busy = this.t + 0.55;
@@ -208,6 +212,13 @@ export class Village {
     if (r.keep.length && !d.tips.keep && S.held.length && !r.given.length) { d.tips.keep = 1; this.later(1.4, () => this.tip('keep', 6)); }
     if (!r.hit.length) this.remarkOn(r.keep);
     keep();
+  }
+  /** close to the post, and looking at it */
+  atPost() { const S = this.S, a = S.asks.find((q) => q.id === 'tin'); if (!S.know.hide || a.done || a.shut || this.fin.on) return false; const dx = POST.x - S.x, dz = POST.z - S.z, d = Math.hypot(dx, dz); return d < 2.1 && Math.abs(S.y - 1.5) < 1.0 && (d < 0.9 || Math.cos(Math.atan2(dx, -dz) - S.yaw) > 0.72); }
+  /** eighty fen */
+  twist() {
+    const S = this.S, g = this.g, a = S.asks.find((q) => q.id === 'tin'); this.busy = this.t + 3; this.tip(null); this.offAt = this.t + 0.5; this.gaze = { yaw: Math.atan2(POST.x - S.x, S.z - POST.z), pitch: Math.atan2(POST.y - S.y - EYE, Math.hypot(POST.x - S.x, POST.z - S.z)), until: this.t + 2.6 }; g.sound.play('wood', { gain: 0.35, rate: 0.5, wet: 0.3 }); this.later(1.2, () => { for (let i = 0; i < 5; i++) g.sound.note?.('bell', 84 + [0, 4, 7, 12, 16][i], { gain: 0.10, at: (g.sound.ctx?.currentTime || 0) + i * 0.07, wet: 0.5 }); });
+    this.later(1.7, () => { const c = this.V.picture({ ...this.camera(), hfov: 0.62 }, this.now(), null, null, 560, 560), k = document.createElement('canvas'); k.width = k.height = 380; k.getContext('2d').drawImage(c, 0, 0, 380, 380); const pic = k.toDataURL('image/jpeg', 0.8); S.know.tin = 1; a.done = true; a.lit = [true, true]; this.got(a, { keep: pic, small: pic }); });
   }
   /** everybody you photograph goes into the book */
   meet(v, src) {
@@ -280,6 +291,7 @@ export class Village {
     const zones = [['rubble', !d.crossed && Math.abs(S.x) < 5 && S.z > 31 && S.z < 37, 5], ['gap', !d.done.bridge && Math.abs(S.x) < 2.5 && S.z > 1.8 && S.z < 7, 7], ['tower', d.done.bridge && !d.done.far && Math.hypot(S.x - 25, S.z + 44) < 6.5 && S.y < 3, 6], ['tea', d.done.bridge && !d.done.fish && Math.abs(S.x + 1.2) < 1.6 && S.z > 8.6 && S.z < 19 && S.y < 2, 30]];
     for (const [id, here, secs] of zones) { const z = (this.zone[id] ||= { t: 0, n: 0 }); z.t = here ? z.t + dt : Math.max(0, z.t - dt * 0.5); if (z.t > secs * (1 + z.n * 5) && !this.voiceEnd) { z.n++; z.t = 0; this.speak(w.nudge[id], 5); if ((id === 'rubble' || id === 'gap') && z.n > 1) this.later(4, () => this.tip(id === 'rubble' ? 'wheel' : 'raise', 6)); } }
     if (S.wall && S.wall.top - S.y > 0.5 && S.wall.top - S.y < 1.2 && !d.tips.climb && S.push > 0.02) { d.tips.climb = 1; this.tip('climb', 4); }
+    const at_ = this.atPost() && !S.up; if (at_ && this.tipped !== 'knob') this.tip('knob'); else if (!at_ && this.tipped === 'knob') this.tip(null);
     const a = S.asks[this.ask]; if (a && !a.done && this.t - (this.askedAt || 0) > 75 && !d.tips.stuck && !this.tipped) { d.tips.stuck = 1; this.tip('stuck', 7); }
   }
 
@@ -332,15 +344,15 @@ export class Village {
   /** where a place is on the screen, in hundredths from the upper left. null if it is behind you */
   spotOn(x, y, z) { const S = this.S, c = S.camera(), a = x - c.x, b = y - c.y, d = z - c.z, f = a * c.f[0] + b * c.f[1] + d * c.f[2]; if (f < 0.2) return null; return { x: 50 + 50 * (a * c.r[0] + d * c.r[2]) / (f * S.tx), y: 50 - 50 * (a * c.u[0] + b * c.u[1] + d * c.u[2]) / (f * S.ty), d: f }; }
   /** nobody stands right in front of your nose */
-  close(p) { const S = this.S, d = Math.hypot(p.x - S.x, p.z - S.z), y = Math.abs((p.y || 0) + 0.9 - S.y - 1); return y > 2.4 ? 1 : clamp((d - 0.42) / 0.45); }
+  close(p, r = 0.34) { const S = this.S, d = Math.hypot(p.x - S.x, p.z - S.z), y = Math.abs((p.y || 0) + 0.9 - S.y - 1); return y > 2.4 + r ? 1 : clamp((d - 0.12 - r * 1.15) / 0.30); }
   /** somebody or something as it is drawn: p is where, time decides how it stands */
   figure(m, p, lift, o = {}) {
     const R = this.g.R, t = o.time ?? this.t, q = { x: p.x, y: p.y - lift, z: p.z, yaw: p.yaw || 0, tilt: p.roll || 0, scale: (m.k || 1) * (p.k || 1), phase: m.phase ??= (m.id.length * 1.7 + m.id.charCodeAt(0)) % 6.28 };
     if (m.kit) return { kit: true, item: { ...q, y: p.y, mesh: this.stock[p.kit || m.kit], scale: 1, held: o.held || 0, flash: o.flash || 0, nod: p.lean ? -0.41 : p.flat ? Math.PI / 2 : 0, age: 0, lit: o.lamps } };
     const mesh = R.meshes[p.mesh || m.mesh]; if (!mesh) return null;
     const calm = o.held ? 0 : 1, live = calm * Math.sin(t * 1.7 + m.phase), D = p.do;
-    if (D === 'up') q.nod = -0.30; else if (D === 'push') { q.nod = 0.30; q.x += Math.sin(q.yaw) * 0.04 * Math.sin(t * 9 + m.phase) * calm; } else if (D === 'peer' || D === 'count') q.nod = D === 'peer' ? 0.42 : 0.16; else if (D === 'jump' || D === 'laugh') q.y += Math.abs(Math.sin(t * 7 + m.phase)) * 0.14 * calm; else if (D === 'ouch') q.nod = 0.35; else if (D === 'ring') q.nod = 0.16 * Math.sin(t * 2.6) * calm; else if (D === 'sing' || D === 'play') { q.tilt = 0.07 * Math.sin(t * 2.2 + m.phase) * calm; q.yaw += 0.18 * Math.sin(t * 1.1) * calm; } else if (D === 'busy' || D === 'lamp') q.yaw += 0.16 * Math.sin(t * 3) * calm; else if (D === 'call') { q.nod = -0.08 + 0.07 * Math.sin(t * 3.2) * calm; } else if (D === 'nap') q.tilt = 0.03 * Math.sin(t * 1.1) * calm; else if (D === 'bow') q.nod = 0.24;
-    return { item: { ...q, mesh, color: paint(m.color), squash: 1 + (p.still ? live * 0.012 : 0), base: D === 'nap' || D === 'swim' ? 0 : Math.min(0.9, (m.w || 0.34) * 1.35), wide: 1.2, hot: o.held ? 0.16 * o.held : 0, flash: o.flash || 0, excite: 0, fade: o.solid ? 1 : this.close(p) } };
+    if (D === 'up') q.nod = -0.30; else if (D === 'push') { q.nod = 0.30; q.x += Math.sin(q.yaw) * 0.04 * Math.sin(t * 9 + m.phase) * calm; } else if (D === 'hide') { q.nod = 0.20; q.yaw += Math.max(0, Math.sin(t * 2.1)) * 0.9 * Math.sign(Math.sin(t * 0.9)) * calm; } else if (D === 'read') q.nod = 0.14; else if (D === 'peer' || D === 'count') q.nod = D === 'peer' ? 0.42 : 0.16; else if (D === 'jump' || D === 'laugh') q.y += Math.abs(Math.sin(t * 7 + m.phase)) * 0.14 * calm; else if (D === 'ouch') q.nod = 0.35; else if (D === 'ring') q.nod = 0.16 * Math.sin(t * 2.6) * calm; else if (D === 'sing' || D === 'play') { q.tilt = 0.07 * Math.sin(t * 2.2 + m.phase) * calm; q.yaw += 0.18 * Math.sin(t * 1.1) * calm; } else if (D === 'busy' || D === 'lamp') q.yaw += 0.16 * Math.sin(t * 3) * calm; else if (D === 'call') { q.nod = -0.08 + 0.07 * Math.sin(t * 3.2) * calm; } else if (D === 'nap') q.tilt = 0.03 * Math.sin(t * 1.1) * calm; else if (D === 'bow') q.nod = 0.24;
+    return { item: { ...q, mesh, color: paint(m.color), squash: 1 + (p.still ? live * 0.012 : 0), base: D === 'nap' || D === 'swim' ? 0 : Math.min(0.9, (m.w || 0.34) * 1.35), wide: 1.2, hot: o.held ? 0.16 * o.held : 0, flash: o.flash || 0, excite: 0, fade: o.solid ? 1 : this.close(p, m.id === 'elephant' ? 1.05 : undefined) } };
   }
   /** what was here at this hour */
   then(paper = false) {
@@ -369,6 +381,7 @@ export class Village {
     // her gate: two halves, sixty years old
     const o = this.openAt === undefined ? 0 : easeOut(clamp((this.t - this.openAt) / 1.1)), k = this.rattle && this.t - this.rattle < 0.4 ? Math.sin((this.t - this.rattle) * 60) * 0.012 : 0;
     kit.push({ mesh: this.stock.leaf, x: GATE.x - GATE.w, y: GATE.y, z: GATE.z, yaw: -o * 1.75 + k }, { mesh: this.stock.leaf, x: GATE.x + GATE.w, y: GATE.y, z: GATE.z, yaw: Math.PI + o * 1.75 + k }, { mesh: this.stock.gauge, x: 3.0, y: 0.75, z: 4.1, yaw: 0.2, age: 0 });
+    { const off = this.offAt === undefined ? (S.know.tin ? 1 : 0) : easeOut(clamp((this.t - this.offAt) / 0.7)); kit.push({ mesh: this.stock.knob, x: POST.x + off * 0.02, y: POST.y - off * 0.16, z: POST.z + off * 0.34, yaw: off * 2.4, nod: off * 1.2 }); if (S.know.hide) { if (off > 0.3 && this.t - (this.offAt ?? -99) < 2.6) kit.push({ mesh: this.stock.coins, x: POST.x, y: POST.y + 0.01, z: POST.z, yaw: 0.4, scale: 1.5, held: 0.4 }); if (!S.know.tin) dots.push({ x: POST.x - 0.06, y: POST.y + 0.27 - lift, z: POST.z + 0.05, size: 0.018 + 0.006 * Math.sin(this.t * 4), color: [1, 0.86, 0.45], alpha: 0.6 + 0.35 * Math.sin(this.t * 4) }); } }
     this.folk.draw(things, lift); this.birds.draw(things, lift); this.fin.draw(things, kit, dots, lift);
     // lotus on the water, and more of it wherever a photograph has been taken
     for (const [x, z, s] of PADS) kit.push({ mesh: this.stock.pads, x, y: lift, z, yaw: x, scale: s, age: 0.35 });

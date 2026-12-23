@@ -10,6 +10,8 @@ export const TREE = [-6.8, -21.5], TOWER = [25, -44], STAGE = [0, -35], HOME = [
 export const TABLE = [-33.6, -13.3], SEATS = [[-33.6, -12.32], [-34.58, -13.3], [-33.6, -14.28], [-32.62, -13.3]];
 /** her gate: shut since sixty years, and barred from the inside */
 export const GATE = { x: -34, z: -9.55, w: 0.73, y: LANE - 0.08 };
+/** the second post on the north side of the bridge. Its head comes off */
+export const POST = { x: 1.67, z: -3.22, y: 2.36 };
 /** the rope from the tree to the tower: two ends, and how high */
 export const ROPE = { a: [-5.4, -22.3], b: [22.2, -41.6], y0: LANE + 5.25, y1: LANE + 6.35 };
 
@@ -205,7 +207,7 @@ export function build(now, geo = true) {
   const chunks = [], solids = [], signs = [], part = (id, fn) => { const B = new Builder({ geo }); B.id = id; fn(B); if (geo) chunks.push(B.mesh); solids.push(...B.solids); if (B.signs) signs.push(...B.signs); return B; };
   part('land', (B) => land(B, now));
   part('arch', (B) => B.in(0, 50, 0, LANE, () => arch(B, now)));
-  part('bridge', (B) => { if (now) { bridge(B, { ...BRIDGE, to: BRIDGE.gap[0] }); bridge(B, { ...BRIDGE, from: BRIDGE.gap[1] }); } else bridge(B, BRIDGE); });
+  part('bridge', (B) => { if (now) { bridge(B, { ...BRIDGE, to: BRIDGE.gap[0], bare: [1, 5] }); bridge(B, { ...BRIDGE, from: BRIDGE.gap[1] }); } else bridge(B, BRIDGE); });
   for (const h of HOUSES) part(h.id, (B) => B.in(h.x, h.z, h.turn, SOIL, () => house(B, h, now)));
   part('tree', (B) => B.in(TREE[0], TREE[1], 0, LANE, () => camphor(B, now)));
   part('stage', (B) => B.in(STAGE[0], STAGE[1], 0, LANE, () => stage(B, now)));

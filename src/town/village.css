@@ -24,7 +24,7 @@
 .vmark.on { opacity: 1; } .vmark.part { --c: var(--yellow); } .vmark.half { opacity: .5; --l: 9px; }
 .vnote { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); white-space: nowrap; font-weight: 900; font-size: 17px; color: #fff; padding: 6px 14px 7px; border-radius: 99px; background: rgba(23, 19, 31, .66); opacity: 0; transition: opacity .2s; } .vnote.on { opacity: 1; }
 
-.vbox { position: absolute; left: calc(22px + var(--sal)); top: calc(20px + var(--sat)); width: min(330px, 26vw); z-index: 3; pointer-events: none; } .vbox.none { display: none; } .vpad { position: relative; }
+.vbox { position: absolute; left: calc(22px + var(--sal)); top: calc(20px + var(--sat)); width: min(330px, 26vw, max(200px, 50vw - 37vh - 40px)); z-index: 3; pointer-events: none; } .vbox.none { display: none; } .vpad { position: relative; }
 .vslip { position: relative; display: block; width: 100%; padding: 15px 18px 12px; text-align: left; background: var(--paper); color: var(--ink); border-radius: 4px; box-shadow: 0 10px 26px rgba(20, 12, 30, .34); transform: rotate(-1.1deg); pointer-events: auto; cursor: pointer; }
 .vslip.wish { background: #dcebf3; transform: rotate(.9deg); }
 .vslip:empty { display: none; }

@@ -71,6 +71,7 @@ export class Town {
     this.kept = [];                                 // what somebody else is holding on to. It stays
     this.events = []; this.stride = 0; this.pace = 0; this.walked = 0; this.safe = [this.x, this.y, this.z];
     this.asks = day.asks.map((a, i) => ({ ...a, i, done: false, lit: a.parts.map(() => false) }));
+    this.know = {};                                 // what you have seen with your own eyes
     this.setView(1.78, 1.32);
   }
   setView(aspect, hfov, zoom = 1) {

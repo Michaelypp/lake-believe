@@ -87,10 +87,11 @@ if (process.argv[1]?.endsWith('village.mjs')) {
   if (F) { const up = F.filter((p) => p[1] > 5.5); const r = shots(S, up, 'rope', range(13, 17.4, 3), 1)[0]; if (!r) say('the rope', 'NO'); else { hold(S, r); const l = grow(r.p, 'over the rope'); say('  gallery?', has(l, 25, -40.8, 7), ' belfry?', has(l, 25, -44, 11.6, 2.2)); } }
   S.let_go();
   const P = [...all.values()]; say('altogether', P.length, 'places');
-  for (const a of ASKS) {
+  for (let a of ASKS) {
+    if (a.id === 'tin') { a = { ...a, parts: [{ of: 'brother', seen: 0.36, size: 0.07, when: (o) => o.p.do === 'hide' }] }; S.asks[S.asks.findIndex((q) => q.id === 'tin')].parts = a.parts; }      // what counts is that you can watch him
     const near = P.filter((p) => a.id === 'far' ? p[1] > 10 : a.id === 'nose' ? p[1] > 4 && p[2] < 0 : true), r = solve(S, thin(near, a.id === 'far' ? 400 : 1500), a, a.id === 'fly' ? 0.4 : 1.0, 60);
     if (process.argv.includes('--json')) (globalThis.ways ||= {})[a.id] = [...solve(S, thin(near, a.id === 'far' ? 400 : 900), a, a.id === 'fly' ? 0.4 : 2.0, 500)].sort((x, y) => y.nice - x.nice).slice(0, 5);
-    const by = P.filter((p) => Math.hypot(p[0] - a.stand[0], p[2] - a.stand[1]) < 3 && (!['far', 'nose', 'jar'].includes(a.id) || p[1] > 2)), q = solve(S, thin(by, 200), a, a.id === 'fly' ? 0.2 : 0.6, 1)[0];
+    const by = P.filter((p) => Math.hypot(p[0] - a.stand[0], p[2] - a.stand[1]) < 3 && (!['far', 'nose', 'jar'].includes(a.id) || p[1] > (a.id === 'far' ? 10 : 2))), q = solve(S, thin(by, 200), a, a.id === 'fly' ? 0.2 : 0.6, 1)[0];
     say(a.id.padEnd(10), r.length ? `${String(r.length).padStart(2)}${r.length >= 60 ? '+' : ' '} ways, e.g. at ${r[0].h.toFixed(2)} from ${r[0].p.map((v) => v.toFixed(1)).join(' ')} yaw ${(r[0].yaw * 57.3).toFixed(0)} pitch ${(r[0].pitch * 57.3).toFixed(0)}` : 'NO WAY', q ? '' : `  BUT NOT from where the hint sends you (${by.length} places there)`);
   }
   if (globalThis.ways) { const f = process.argv[process.argv.indexOf('--json') + 1]; (await import('node:fs')).writeFileSync(f, JSON.stringify(globalThis.ways)); say('written to', f); }

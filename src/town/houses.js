@@ -131,7 +131,7 @@ export function arch(B, now) {
 }
 
 /** a stone bridge along z, from -L/2 to L/2, with a round hole for the boats. from, to: only this part of it */
-export function bridge(B, { L = 9.4, wide = 3.5, top = 2.5, base = 0.1, from = -9, to = 9, ends = true, rail = true, tint = 1 }) {
+export function bridge(B, { L = 9.4, wide = 3.5, top = 2.5, base = 0.1, from = -9, to = 9, ends = true, rail = true, tint = 1, bare = null }) {
   const n = 28, deck = (z) => base + (top - base) * (0.5 + 0.5 * Math.cos(clamp(z / (L / 2), -1, 1) * Math.PI)) ** 0.82, R = L * 0.31, hole = (z) => (Math.abs(z) < R ? Math.sqrt(R * R - z * z) * 0.92 - 0.35 : -1.2);
   for (let i = 0; i < n; i++) {
     const a = -L / 2 + L * i / n, b = a + L / n, m = (a + b) / 2;
@@ -146,7 +146,7 @@ export function bridge(B, { L = 9.4, wide = 3.5, top = 2.5, base = 0.1, from = -
       const x = s * (wide / 2 - 0.13);
       B.solid(x - 0.1, x + 0.1, y - 0.1, y + 0.78, a, b);
       if (!B.geo) continue;
-      if (i % 4 === 1) { B.box(x - 0.11, x + 0.11, y - 0.1, y + 0.86, m - 0.11, m + 0.11, M.stone, { tint: 1.05 }); B.lathe(x, m, [[0.06, y + 0.86], [0.12, y + 0.95], [0.10, y + 1.06], [0.001, y + 1.12]], M.stone, { seg: 7 }); } else B.box(x - 0.055, x + 0.055, y + 0.12, y + 0.66, a - 0.01, b + 0.01, M.stone, { tint: 0.98, flat: true });
+      if (i % 4 === 1) { B.box(x - 0.11, x + 0.11, y - 0.1, y + 0.86, m - 0.11, m + 0.11, M.stone, { tint: 1.05 }); if (!(bare && s === bare[0] && i === bare[1])) B.lathe(x, m, [[0.06, y + 0.86], [0.12, y + 0.95], [0.10, y + 1.06], [0.001, y + 1.12]], M.stone, { seg: 7 }); } else B.box(x - 0.055, x + 0.055, y + 0.12, y + 0.66, a - 0.01, b + 0.01, M.stone, { tint: 0.98, flat: true });
     }
   }
 }
@@ -161,6 +161,7 @@ export function camphor(B, dead) {
   for (const [a, b] of [[[2.0, 5.4, 0.5], [2.7, 6.8, 1.4]], [[-2.2, 5.6, -1.0], [-2.6, 6.8, 0.2]], [[0.5, 6.4, -1.7], [1.9, 7.4, -2.4]]]) limb([a, b], [0.13, 0.04]);
   if (dead) return;
   const G = [[0, 7.6, 0, 2.5], [2.5, 6.9, 0.6, 2.0], [-2.6, 7.2, -0.8, 2.1], [0.7, 7.9, -2.2, 1.9], [-1.0, 7.4, 2.3, 1.9], [3.7, 6.2, -0.7, 1.35], [-3.9, 6.4, 0.5, 1.35], [1.6, 6.3, 2.2, 1.4], [-1.7, 6.3, -2.6, 1.4], [0.4, 9.3, 0.2, 1.6]];
+  B.solid(-3.0, 3.0, 7.3, 10.6, -3.0, 3.0);
   G.forEach(([x, y, z, r], i) => B.blob(x, y + 1.5, z, r, M.leaf, { seg: 13, seed: i, tint: 0.92 + 0.16 * rnd(i, 4), rough: 0.22, low: 0.5 }));
   for (let i = 0; i < 26; i++) { const a = i * 2.4, r = 1.1 + rnd(i, 1) * 2.6, y = 4.9 + rnd(i, 2) * 0.9; B.sheet([Math.sin(a) * r - 0.045, y - 0.55 - rnd(i) * 0.4, Math.cos(a) * r], [Math.sin(a) * r + 0.045, y - 0.55 - rnd(i) * 0.4, Math.cos(a) * r], [Math.sin(a) * r + 0.045, y + 0.6, Math.cos(a) * r], [Math.sin(a) * r - 0.045, y + 0.6, Math.cos(a) * r], [Math.sin(a), 0, Math.cos(a)], M.red, { both: true }); }
 }
@@ -171,6 +172,7 @@ export function tree(B, x, z, { h = 3.4, r = 1.35, mat = M.leaf, seed = 1, dead 
     B.tube([[0, -0.3, 0], [0.05, h * 0.3, 0.03], [-0.04, h * 0.62, 0]], [0.17, 0.12, 0.09], M.bark); B.solid(-0.16, 0.16, -0.3, h * 0.6, -0.16, 0.16);
     for (const [a, k] of [[0.6, 0.9], [2.7, 0.8], [4.6, 1.0]]) B.tube([[0, h * 0.45, 0], [Math.sin(a) * r * 0.5, h * 0.72, Math.cos(a) * r * 0.5], [Math.sin(a) * r * 0.8 * k, h * (0.86 + 0.1 * k), Math.cos(a) * r * 0.8 * k]], [0.08, 0.05, 0.02], M.bark, { seg: 5 });
     if (dead) return;
+    B.solid(-r * 0.78, r * 0.78, h * 0.62, h * 1.14, -r * 0.78, r * 0.78);
     B.blob(0, h * 0.92, 0, r, mat, { seg: 11, seed, tint, rough: 0.2 }); B.blob(r * 0.62, h * 0.78, r * 0.2, r * 0.62, mat, { seg: 9, seed: seed + 3, tint: tint * 0.95 }); B.blob(-r * 0.58, h * 0.74, -r * 0.3, r * 0.66, mat, { seg: 9, seed: seed + 5, tint: tint * 1.05 }); B.blob(-r * 0.1, h * 0.8, r * 0.62, r * 0.55, mat, { seg: 9, seed: seed + 7, tint });
   });
 }

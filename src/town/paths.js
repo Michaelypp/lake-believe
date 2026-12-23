@@ -42,7 +42,7 @@ export function timetable(keys, floor, { hop = 0.07, side = 0 } = {}) {
     const y0 = a.o.y ?? ground(a.xz[0], a.xz[1], a.y ?? 1.2);
     a.y = y0;
     if (!b) { legs.push({ t0: a.t, t1: 1e9, stay: [a.xz[0], y0, a.xz[1]], o: a.o }); break; }
-    if (far(a.xz, b.xz) < 0.05 && !b.o.via) { legs.push({ t0: a.t, t1: b.t, stay: [a.xz[0], y0, a.xz[1]], o: a.o }); b.y = b.o.y ?? y0; continue; }
+    if (far(a.xz, b.xz) < 0.05 && !b.o.via) { legs.push({ t0: a.t, t1: b.t, stay: [a.xz[0], y0, a.xz[1]], o: { ...a.o, do: a.o.do ?? b.o.do } }); b.y = b.o.y ?? y0; continue; }
     // the corners in between, unless we are told exactly how
     let pts;
     if (b.o.via) pts = [a.xz, ...b.o.via, b.xz]; else {

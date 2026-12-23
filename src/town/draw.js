@@ -282,6 +282,7 @@ export class TownView {
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   }
 
+  /** where a single thing stands. The lake level is taken off in the shader */
   place(t, lift) { const m = this.model, k = t.scale ?? 1, c = Math.cos(t.yaw || 0), s = Math.sin(t.yaw || 0), ct = Math.cos(t.tilt || 0), st = Math.sin(t.tilt || 0), cn = Math.cos(t.nod || 0), sn = Math.sin(t.nod || 0);
     // turned about the upright, then rolled (tilt, about its own z), then pitched (nod, about its own x)
     const a = [ct, -st * cn, st * sn, st, ct * cn, -ct * sn, 0, sn, cn];
@@ -306,7 +307,7 @@ export class TownView {
       if (t.hide || (t.only && t.only !== (mirrored ? 'mirror' : 'world'))) continue;
       const k = t.scale ?? 1, r = t.mesh.r * k + 0.3;
       if (!this.sees(t.x, (t.y || 0) - lift + t.mesh.c[1] * k, t.z, r + Math.hypot(t.mesh.c[0], t.mesh.c[2]) * k)) continue;
-      p.set({ uModel: this.place(t, lift), uPaint: t.color || [-1, 0, 0], uHeld: t.held || 0, uFade: t.fade ?? 1, uMark: t.mark || 0, uFlash: t.flash || 0, uLamps: t.lit ?? scene.lamps ?? 0, uAge: t.age ?? scene.age ?? 0 });
+      p.set({ uModel: this.place(t, 0), uPaint: t.color || [-1, 0, 0], uHeld: t.held || 0, uFade: t.fade ?? 1, uMark: t.mark || 0, uFlash: t.flash || 0, uLamps: t.lit ?? scene.lamps ?? 0, uAge: t.age ?? scene.age ?? 0 });
       gl.bindVertexArray(t.mesh.vao); gl.drawElements(gl.TRIANGLES, t.mesh.count, gl.UNSIGNED_INT, 0);
     }
     if (L.far.length) { p.set({ uModel: IDENT, uHeld: 0, uFade: 1, uMark: 0, uFlash: 0, uAge: scene.age || 0 }); for (const c of L.far) { gl.bindVertexArray(c.vao); gl.drawElements(gl.TRIANGLES, c.count, gl.UNSIGNED_INT, 0); } }

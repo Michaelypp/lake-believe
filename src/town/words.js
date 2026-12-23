@@ -10,7 +10,7 @@ const W = {
     tips: {
       raise: ['点一下鼠标，举起相机', '点快门，举起相机'], shoot: ['再点一下拍下来，右键放下', '再点快门拍下来'], walk: ['WASD 走，鼠标看，按住 Shift 快走', '左手拖着走，右手拖着看'],
       wheel: ['转滚轮：从前会往前走，也会往回倒', '拨动取景框底下的胶片，从前会往前走，也会倒回去'], keep: ['拍进照片的，会到现在来。你再拍一张，它就走', '拍进照片的，会到现在来。你再拍一张，它就走'], give: ['照片送给谁，里头的东西就留在谁那儿', '照片送给谁，里头的东西就留在谁那儿'],
-      list: ['按 Tab 翻纸条，按 H 问外婆', '点左上角的纸条翻看，点问号问外婆'], climb: ['对着往前走，就能爬上去', '对着往前走，就能爬上去'], stuck: ['按 H 问问外婆', '点纸条上的问号，问问外婆'],
+      list: ['按 Tab 翻纸条，按 H 问外婆', '点左上角的纸条翻看，点问号问外婆'], climb: ['对着往前走，就能爬上去', '对着往前走，就能爬上去'], stuck: ['按 H 问问外婆', '点纸条上的问号，问问外婆'], knob: ['点一下，把石头墩子拧开', '点快门，把石头墩子拧开'],
     },
     partial: '退远一点，拍全了才带得走', deep: '太深了', splash: '扑通。', barred: '从里头闩着', unbar: '门闩开了',
     asks: {
@@ -20,7 +20,10 @@ const W = {
       fly: ['我哥说他会飞。真飞了，后头除了天什么都没有。', '三秒钟。他逢人就说是一个钟头。', '从茶馆楼上跳的，打着伞。你站低一点，往上拍。', '刚过一点。就那么一下，你手得慢点转。'],
       fish: ['老周的鱼是猫偷的。……行吧，是我端上楼给它的。', '它吃了鱼，我挨了打。它头都没抬。', '茶馆楼上。上不去？点灯的老李有梯子，傍晚他把它靠在茶馆门口。', '鱼是中午吃的。'],
       nose: ['走钢丝那天，全镇的人都仰着头。我爬得最高，往下一看，全是鼻孔。', '老周的最大。', '我爬的是大树。马戏团在树上架了梯子。', '下午三点多，她在上头走，底下没一个低头的。'],
+      group: ['大合影那天，照相的喊了三遍“别动”。', '就他自己动了。……这张照片，后来家家都有一张。', '戏台前头，全镇的人都坐齐了，连狗都在。你往后退，退到桥头。', '下午四点半以后，太阳还没下去。'],
       two: ['大合影里没有我和我哥。那会儿，照相馆里正好没人。', '我们俩就照过这一张。洗出来要一块钱，我们凑了八毛。……他还非说他没眨眼。', '照相馆在老街东边，门上有两扇小窗。', '五点多，全镇人都在戏台前头坐着。'],
+      tin: ['那八毛钱，我哥藏起来了。他说，谁也找不着。', '八毛。一分不少。……你替我拿着，我有用。', '他没跟我一起回家。照完相，你跟着他。', '傍晚六点多，在桥上。北边，第二个石头墩子。'],
+      letter: ['那天来过一封信。我妈看完，塞进围裙里，一天都没说。', '是通知。入秋以前，全镇都得搬走。……难怪那天我爸没骂我。', '送到我们家门口的。门开着，你就在外头看。', '快到中午，十一点半。'],
       under: ['台上唱的什么，我不知道。台底下的糖是甜的。', '糖是我买的，两毛钱。我哥问哪来的钱，我说捡的。', '戏台底下，从边上钻进去。你得蹲在旁边看。', '晚上九点，正唱着呢。'],
       moons: ['月亮有两个。天上的归我哥，井里的归我。', '他说他那个大。我说我那个近。', '广场东边那口井。', '散戏以前，快十点了。'],
       jar: ['捉迷藏，我哥从天亮找到上学，也没找着我。', '我在缸里睡着了。他当我掉河里了，哭得满街都听见。', '我们家院子里，最大那口缸。墙高，你得站到大象背上，它下午两点在墙根底下歇脚。', '早上，天刚亮。'],
@@ -41,6 +44,7 @@ const W = {
       kid: { near: ['奶奶说，这儿有大戏看。', '没有啊。'], done: '有！真有！', after: ['嘘。开始了。'], she: '让他坐前头，后头看不见。' },
       oldman: { near: ['我家就在这一排。', '……都长一个样了。哪个门是我的？'], done: '妈。', done2: '我回来晚了。', after: ['她说，菜都热了三回了。'], she: '' },
     },
+    saw: '……他在桥上磨蹭什么呢？',
     open: '行了，过了桥就不用我领着了。剩下的，你自己逛。',
     nudge: { rubble: '路断了？……米铺门口，早上总停着一辆板车。', home: '门推不开？里头闩着呢。那天大象在我们家墙根底下打过盹。', tower: '上不去？走钢丝的姑娘上得去。', tea: '楼上啊……点灯的老李傍晚才来，他有梯子。', gap: '桥断了？你举起来看看。' },
     held: {
@@ -68,7 +72,7 @@ const W = {
     tips: {
       raise: ['Click to hold up the camera', 'Tap the shutter to hold up the camera'], shoot: ['Click again to take the picture, right click to put it down', 'Tap the shutter again to take the picture'], walk: ['WASD to walk, mouse to look, Shift to go faster', 'Drag on the left to walk, on the right to look'],
       wheel: ['Turn the wheel: the past runs on, or back', 'Slide the film under the picture: the past runs on, or back'], keep: ['What’s in the photograph comes into today. Take another one and it’s gone', 'What’s in the photograph comes into today. Take another one and it’s gone'], give: ['Give a photograph away, and what’s in it stays with them', 'Give a photograph away, and what’s in it stays with them'],
-      list: ['Tab turns the notes, H asks Grandma', 'Tap the note to turn it, the question mark to ask Grandma'], climb: ['Keep walking against it to climb up', 'Keep walking against it to climb up'], stuck: ['Press H to ask Grandma', 'Tap the question mark to ask Grandma'],
+      list: ['Tab turns the notes, H asks Grandma', 'Tap the note to turn it, the question mark to ask Grandma'], climb: ['Keep walking against it to climb up', 'Keep walking against it to climb up'], stuck: ['Press H to ask Grandma', 'Tap the question mark to ask Grandma'], knob: ['Click to twist off the stone knob', 'Tap the shutter to twist off the stone knob'],
     },
     partial: 'Step back. It has to fit into the picture', deep: 'Too deep', splash: 'Splash.', barred: 'Barred from the inside', unbar: 'The bar slides back',
     asks: {
@@ -78,7 +82,10 @@ const W = {
       fly: ['My brother said he could fly. And he did. There was nothing behind him but sky.', 'Three seconds. He told everyone it was an hour.', 'He jumped from the teahouse balcony with an umbrella. Stay low and look up.', 'Just after one. It’s over in no time, so turn the wheel slowly.'],
       fish: ['The cat stole old Zhou’s fish. … All right. I carried it upstairs for him.', 'He got the fish, I got the spanking. He didn’t even look up.', 'Upstairs at the teahouse. No way up? The lamplighter has a ladder. In the evening he leans it on the teahouse.', 'He had the fish at noon.'],
       nose: ['When she walked the rope, the whole village looked up. I had climbed higher than anybody. I looked down, and it was all nostrils.', 'Old Zhou’s were the biggest.', 'I was up in the big tree. The circus had put a ladder on it.', 'Past three in the afternoon. Nobody down there was looking down.'],
+      group: ['The day of the big picture. “Don’t move,” the photographer shouted, three times.', 'He was the only one who moved. … Later there was one of these in every house.', 'In front of the stage. The whole village sat down, and so did the dog. Step back, as far as the bridge.', 'After half past four, with the sun still up.'],
       two: ['My brother and I aren’t in the big picture. There happened to be nobody at the photographer’s.', 'The only one there is of the two of us. It cost one yuan to have it printed. We had eighty fen. … And he swore he hadn’t blinked.', 'The photographer’s is on the east side of Old Street. Two small windows, one door.', 'Past five, when everybody else was sitting in front of the stage.'],
+      tin: ['Those eighty fen, my brother hid them. Nobody will ever find them, he said.', 'Eighty fen. Not one missing. … Keep them for me. I’ll need them.', 'He didn’t come home with me. After the picture, follow him.', 'Past six in the evening, on the bridge. The second stone post on the north side.'],
+      letter: ['A letter came that day. My mother read it, put it in her apron, and never said a word.', 'It was the notice. Everybody had to be gone before autumn. … No wonder my father didn’t scold me that day.', 'It was brought to our gate. The gate was open. You can see it from outside.', 'Shortly before noon, half past eleven.'],
       under: ['What they sang up on the stage, I couldn’t tell you. The sweets were good down below.', 'I had bought them, for twenty fen. He asked where I got the money. Found it, I said.', 'Under the stage. We crawled in from the side, so look in from the side.', 'Nine at night, with the singing going on above.'],
       moons: ['There were two moons. The one in the sky was my brother’s. Mine was in the well.', 'He said his was bigger. I said mine was closer.', 'The well is on the east side of the square.', 'Nearly ten, before the show was over.'],
       jar: ['Hide and seek. My brother looked for me from first light until school. He never found me.', 'I’d fallen asleep in the water jar. He thought I was in the river. The whole street heard him cry.', 'The biggest jar in our yard. The wall is high. Stand on the elephant, he was resting beside it at two in the afternoon.', 'Early. It had only just got light.'],
@@ -99,6 +106,7 @@ const W = {
       kid: { near: ['Granny said there’s a big show here.', 'There isn’t.'], done: 'There is! There is!', after: ['Shh. It’s starting.'], she: 'Let him sit in front, or he won’t see a thing.' },
       oldman: { near: ['We lived in this row.', '… They all look the same now. Which door was mine?'], done: 'Mum.', done2: 'I’m late.', after: ['She says supper’s been warmed up three times.'], she: '' },
     },
+    saw: '… What is he fiddling with, on the bridge?',
     open: 'There. You don’t need me to show you around any more. The rest you’ll find by yourself.',
     nudge: { rubble: 'The road’s blocked? … In the mornings there was always a handcart outside the rice shop.', home: 'The gate won’t open? It’s barred from the inside. The elephant had a nap right by our wall that day.', tower: 'No way up? The girl on the rope got there.', tea: 'Upstairs … The lamplighter comes in the evening. He has a ladder.', gap: 'The bridge is broken? Hold up the camera.' },
     held: {
