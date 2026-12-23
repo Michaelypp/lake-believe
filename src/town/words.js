@@ -125,7 +125,7 @@ const W = {
     time: (h, m) => `${h < 6 ? '凌晨' : h < 9 ? '清早' : h < 11.5 ? '上午' : h < 13 ? '中午' : h < 17 ? '下午' : h < 19 ? '傍晚' : '晚上'} ${h > 12 ? h - 12 : h}:${String(m).padStart(2, '0')}`,
     done: (n, all) => `${n} / ${all}`, book: '本子', resume: '接着逛', restart: '从头再来', settings: '设置', quit: '回标题', close: '合上', sure: '会清掉这一卷的照片。再点一次就清。', loading: '水正在退',
     then: '那天', now: '今天', compare: '对比今天和那天', save: '存下来', saved: '存好了', cantSave: '这里存不了，截张图吧',
-    tabs: { said: '外婆说的', folk: '别人托我的', map: '外婆画的地图', all: '镇上的人', found: '捡到的', poses: '合影' }, people: (n, all) => `认识了 ${n} 个，还有 ${all - n} 个`, unknown: '还没碰上', here: '你在这儿', askHer: '问外婆', steps: (n) => `${n} 步`,
+    tabs: { said: '外婆说的', folk: '别人托我的', chat: '镇上的群', map: '外婆画的地图', all: '镇上的人', found: '捡到的', poses: '合影' }, people: (n, all) => `认识了 ${n} 个，还有 ${all - n} 个`, unknown: '还没碰上', here: '你在这儿', askHer: '问外婆', steps: (n) => `${n} 步`,
     places: { arch: '牌坊', street: '老街', rice: '米铺', tea: '茶馆', photo: '照相馆', bridge: '桥', well: '井', tree: '大树', stage: '戏台', tower: '钟楼', school: '学校', home: '我们家', canal: '河', pagoda: '塔', fields: '田', hill: '我坐在这儿' },
   },
   en: {
@@ -249,7 +249,7 @@ const W = {
     time: (h, m) => `${h > 12 ? h - 12 : h}:${String(m).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`,
     done: (n, all) => `${n} / ${all}`, book: 'Notebook', resume: 'Keep walking', restart: 'Start over', settings: 'Settings', quit: 'Title', close: 'Close', sure: 'This clears the pictures on this roll. Press again to clear it.', loading: 'The water is going down',
     then: 'That day', now: 'Today', compare: 'Compare that day and today', save: 'Save', saved: 'Saved', cantSave: 'Can’t save here. Take a screenshot',
-    tabs: { said: 'From Grandma', folk: 'From the others', map: 'Her map', all: 'People', found: 'Lost and found', poses: 'Together' }, people: (n, all) => `You’ve met ${n}, ${all - n} to go`, unknown: 'Not met yet', here: 'you are here', askHer: 'Ask Grandma', steps: (n) => `${n} steps`,
+    tabs: { said: 'From Grandma', folk: 'From the others', chat: 'Town chat', map: 'Her map', all: 'People', found: 'Lost and found', poses: 'Together' }, people: (n, all) => `You’ve met ${n}, ${all - n} to go`, unknown: 'Not met yet', here: 'you are here', askHer: 'Ask Grandma', steps: (n) => `${n} steps`,
     places: { arch: 'the gate', street: 'Old Street', rice: 'rice shop', tea: 'teahouse', photo: 'photographer', bridge: 'the bridge', well: 'the well', tree: 'the big tree', stage: 'the stage', tower: 'bell tower', school: 'school', home: 'home', canal: 'the canal', pagoda: 'the pagoda', fields: 'fields', hill: 'I’m sitting here' },
   },
 };

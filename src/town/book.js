@@ -10,9 +10,10 @@ import { lang, T } from '../ui/i18n.js';
 import { saveCanvas, save as saveFile } from '../album.js';
 import { shoot, filmType } from '../film.js';
 import { Reel } from './reel.js';
+import { talk, named } from './chat.js';
 import { UI_ICON } from '../ui/icons.js';
 
-const TABS = ['said', 'folk', 'all', 'found', 'poses', 'map'];
+const TABS = ['said', 'folk', 'chat', 'all', 'found', 'poses', 'map'];
 
 export function notebook(v, page = null) {
   const g = v.g, w = words(), S = v.S, d = save.village; let tab = page || v.page || 'said', sure = false;
@@ -28,6 +29,7 @@ export function notebook(v, page = null) {
     all: () => { const ids = Object.keys(w.names), got = ids.filter((id) => d.people[id]).length; return [el('p.vnum', { text: w.people(got, ids.length) }), el('div.vfaces', [...ids].sort((a, b) => !!d.people[b] - !!d.people[a]).map(face))]; },
     found: () => { const l = d.lost || {}, n = LOST.filter((q) => l[q.id]).length; return [el('p.vnum', { text: `${n} / ${LOST.length}` }), el('div.vleaves.vlost', LOST.map((q) => { const p = l[q.id]; return el(`figure.vleaf${p ? '' : '.none'}`, el('div.pic', p && p !== 1 ? el('img', { src: p, alt: '' }) : null), el('figcaption.hand', { text: p ? w.lost[q.id][0] : w.lostYet }), p ? el('p.hand.vafter', { text: w.lost[q.id][1] }) : null); }))]; },
     poses: () => { const l = d.poses || []; return l.length ? [el('div.vleaves.vposes', [...l].reverse().map((q) => el('figure.vleaf', el('div.pic', el('img', { src: q.pic, alt: '' })), el('figcaption.hand', { text: q.line }), el('button.vpick.one', { 'aria-label': q.line, onclick: () => together(v, q, () => turn('poses')) }, el('i')))))] : [el('p.vnum', { text: w.posesNone })]; },
+    chat: () => { requestAnimationFrame(() => { const t = body.querySelector('.vthread:last-child'); t?.scrollIntoView({ block: 'nearest' }); }); return [v.chat.page((q) => posted(v, q))]; },
     map: () => { const c = el('canvas.vmap', { role: 'img', 'aria-label': w.tabs.map }); requestAnimationFrame(() => drawMap(c, v)); return [c]; },
   };
   const tabs = TABS.map((k) => el('button.vtab', { onclick: () => turn(k) }, w.tabs[k]));
@@ -48,6 +50,11 @@ function compare(v, a) {
   const said = a.by ? [w.wish[a.id]] : [w.asks[a.id][0], w.asks[a.id][1]];
   close = g.screens.sheet(el('div.vtwo', box, el('div', said.map((t, i) => el(`p.hand${i ? '.vafter' : ''}`, { text: t })), el('div.row', el('button.btn.main', { onclick: async () => { const r = await saveCanvas(await card(v, a, k), `huli-${a.id}.jpg`); g.hud.toast(r === 'no' ? w.cantSave : w.saved); } }, w.save), filmType() && d.cam ? el('button.btn.light', { onclick: () => { close(); film(v, a); } }, w.clip) : null, el('button.btn.ghost', { onclick: () => close() }, w.close)))));
   setTimeout(() => { try { const [t, n] = v.again(d, 900); then.src = t.toDataURL('image/jpeg', 0.9); now.src = n.toDataURL('image/jpeg', 0.9); } catch { /* the small ones will do */ } }, 60);
+}
+/** a picture somebody else has taken of you */
+function posted(v, q) {
+  const g = v.g, w = words(); let close = () => {}; const shot = el('img', { src: q.pic, alt: '' });
+  close = g.screens.sheet(el('div.vtwo.vone', el('div.vcmp', shot), el('div', talk(q).map(([who, t]) => el('p.vsaid', el('b', { text: `${named(who)}${lang.id === 'zh' ? '：' : ': '}` }), t)), el('div.row', el('button.btn.main', { onclick: async () => { const r = await v.chat.share(q); g.hud.toast(r === 'no' ? w.cantSave : w.saved); } }, w.save), el('button.btn.ghost', { onclick: () => close() }, w.close)))));
 }
 /** you, and somebody from sixty years ago */
 function together(v, q, after) {

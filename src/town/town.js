@@ -15,6 +15,7 @@ import { Pose } from './pose.js';
 import { notebook } from './book.js';
 import { Finale } from './finale.js';
 import { Alive } from './alive.js';
+import { Chat } from './chat.js';
 import { words } from './words.js';
 import { voices } from './noise.js';
 import { Voice } from './voice.js';
@@ -121,15 +122,15 @@ export class Village {
     S.flow = d.tips.raise ? 1 : 0;                      // the first look goes to the elephant
     this.voice = g.voice ||= new Voice(g.sound); this.saying = false; this.toRead = null; this.t = 0; this.ripples = []; this.ask = -1; this.voiceEnd = 0; this.zone = {}; this.e = 0; this.queue = []; this.lastTau = S.tau; this.late = null; this.dusk = 0; this.marker = null; this.busy = 0; this.fade = {};
     this.glow = Object.fromEntries(S.asks.filter((a) => a.done).map((a) => [a.id, 1]));
-    this.alive = new Alive(this); this.folk = new Folk(this); this.birds = new Birds(this); this.fin = new Finale(this); this.lost = new Lost(this); this.dog = new Dog(this); this.pose = new Pose(this);
+    this.alive = new Alive(this); this.chat = new Chat(this); this.folk = new Folk(this); this.birds = new Birds(this); this.fin = new Finale(this); this.lost = new Lost(this); this.dog = new Dog(this); this.pose = new Pose(this);
     this.gate();
     g.town = this; g.state = 'village';
     g.body('walk'); g.hud.root.classList.add('village');
     g.hud.clearScreen();
     g.look.stop(); g.look.feet(true); g.look.on = true; g.look.pitch = p ? 0 : -0.10; g.look.flip = 1; g.look.wantLock = true; g.look.lock();
     this.hands(true);
-    this.hud.onPause = () => this.pauseNow(); this.hud.onTurn = () => this.flip(1); this.hud.onAsk = () => this.askHer(); this.hud.onDown = () => this.lower(); this.hud.onPose = () => this.pose.start(); this.hud.onFilm = (s) => this.crank(-s);
-    this.hud.show(this);
+    this.hud.onPause = () => this.pauseNow(); this.hud.onTurn = () => this.flip(1); this.hud.onAsk = () => this.askHer(); this.hud.onDown = () => this.lower(); this.hud.onPose = () => this.pose.start(); this.hud.onGroup = () => this.pauseNow('chat'); this.hud.onFilm = (s) => this.crank(-s);
+    this.hud.show(this); this.hud.badge(d.fresh || 0);
     g.look.onStick = (q) => this.hud.stick(q);
     this.layout();
     g.sound.setMood('thu'); g.sound.bed('rain', 0); g.sound.bed('gale', 0.02); g.sound.bed('water', 0.07);
@@ -186,7 +187,7 @@ export class Village {
     for (const a of S.asks) if (a.done && (this.glow[a.id] ?? 0) < 1) this.glow[a.id] = Math.min(1, (this.glow[a.id] || 0) + dt / 3.5);
     this.see(dt);
     { const n = this.notice || 0; this.notice = damp(n, this.eyed && S.up ? 1 : 0, this.eyed ? 3.4 : 5, dt); if (n < 0.55 && this.notice >= 0.55 && this.t > (this.waveAt || 0)) { this.waveAt = this.t + 20; [4, 7, 11].forEach((q, i) => g.sound.note?.('felt', 69 + q, { gain: 0.15, at: (g.sound.ctx?.currentTime || 0) + i * 0.13, wet: 0.8 })); } }
-    this.alive.tick(dt); this.folk.tick(dt); this.birds.tick(dt); this.fin.tick(dt); if (this.S && g.state === 'village') { this.dog.tick(dt); this.pose.tick(dt); }
+    this.alive.tick(dt); this.chat.tick(dt); this.folk.tick(dt); this.birds.tick(dt); this.fin.tick(dt); if (this.S && g.state === 'village') { this.dog.tick(dt); this.pose.tick(dt); }
     if (!this.S || g.state !== 'village') return;
     this.nudge(dt); this.point(); this.mouse(dt);
     this.listen(dt);
@@ -251,7 +252,7 @@ export class Village {
     for (const [a, l] of r.given) this.give(a, l, src);
     if (r.keep.length && !d.tips.keep && S.held.length && !r.given.length) { d.tips.keep = 1; this.later(1.4, () => this.tip('keep', 6)); }
     if (waved && !d.heard.waved) { d.heard.waved = d.heard.girl = 1; if (!r.hit.length) this.later(1.8, () => this.speak(words().waved, 4)); } else if (!r.hit.length) this.remarkOn(r.keep, lines);
-    this.folk.behold(r.keep, r.given, lines);
+    this.folk.behold(r.keep, r.given, lines); this.chat.saw([...S.held, ...r.given.flatMap(([, l]) => l)]);
     keep();
   }
   /** she is waving at whoever has taken the picture */
@@ -410,8 +411,8 @@ export class Village {
   key(k) {
     const g = this.g;
     if (g.state === 'village' && this.reading) { if (['escape', 'enter', ' ', 'f', 'e'].includes(k)) this.hud.mailTap(); return true; }
-    if (g.state === 'village') { if (k === 'escape' || k === 'p') { this.pauseNow(); return true; } if (k === 'm') { this.pauseNow('map'); return true; } if (k === 'tab') { this.flip(1); return true; } if (k === 'h') { this.askHer(); return true; } if (k === 'v') { this.pose.start(); return true; } if (k === 'f' || k === 'c') { this.S.up ? this.lower() : this.raise(); return true; } if (k === 'r') { this.S.still = false; return true; } return false; }
-    if (g.state === 'paused' && (k === 'escape' || k === 'p' || k === 'm') && !$('.sheet')) { this.resume(); return true; }
+    if (g.state === 'village') { if (k === 'escape' || k === 'p') { this.pauseNow(); return true; } if (k === 'm') { this.pauseNow('map'); return true; } if (k === 'g') { this.pauseNow('chat'); return true; } if (k === 'tab') { this.flip(1); return true; } if (k === 'h') { this.askHer(); return true; } if (k === 'v') { this.pose.start(); return true; } if (k === 'f' || k === 'c') { this.S.up ? this.lower() : this.raise(); return true; } if (k === 'r') { this.S.still = false; return true; } return false; }
+    if (g.state === 'paused' && (k === 'escape' || k === 'p' || k === 'm' || k === 'g') && !$('.sheet')) { this.resume(); return true; }
     return false;
   }
   pauseNow(page = null) {
