@@ -31,6 +31,7 @@
 | --- | --- |
 | ![六十年前的两个孩子、一只狗，还有穿黄雨衣的你](docs/media/together.jpg) | ![从塔上看镇子，一半是灰蒙蒙的湖，一半是那天傍晚](docs/media/pagoda.jpg) |
 | ![那头大象站在今天的老街上喷水，喷出一道彩虹。赶象的说：它说，这水不错](docs/media/elephant-zh.jpg) | ![一张底片拍了两回：在井边等到八点多的阿珍，和快九点才跑到的阿明](docs/media/late-zh.jpg) |
+| ![六十年前全镇的人，站在今天淹着水的广场上合影，照相的师傅终于也在中间](docs/media/whole-zh.jpg) | ![穿红裙子的小姑娘就站在镜头跟前招手。那句话是：最后一回，我没躲](docs/media/seek-zh.jpg) |
 
 <p align="center"><img src="docs/media/chat-zh.jpg" width="430" alt="湖里镇互助群。照片上，穿黄雨衣的你在拍一头大象。谁家的大象？那个穿黄衣服的，是谁家的？外婆：我家的。"></p>
 

@@ -29,6 +29,7 @@ So the broken bridge can be crossed, because that day it wasn’t broken. A ladd
 | --- | --- |
 | ![Two children on a bench from sixty years ago, a dog, and you in a yellow raincoat](docs/media/together.jpg) | ![The village from the pagoda, half of it a grey lake, half of it that evening](docs/media/pagoda.jpg) |
 | ![The elephant on Old Street today, blowing water at a rainbow. Its keeper: he says the water’s fine](docs/media/elephant-en.jpg) | ![Two pictures on one piece of film: Zhen, who waited at the well until twenty past eight, and Ming, who came at ten to nine](docs/media/late-en.jpg) |
+| ![The whole town of 1962 lined up on benches in the flooded square of today, and the photographer in the middle at last](docs/media/whole-en.jpg) | ![A girl in a red dress right in front of the camera, waving. The clue was: the last time, I didn’t hide](docs/media/seek-en.jpg) |
 
 <p align="center"><img src="docs/media/chat-en.jpg" width="430" alt="The town’s group chat. A photograph of you in a yellow raincoat, taking a picture of an elephant. Whose elephant is this? Who’s the one in yellow? Grandma: Mine."></p>
 
