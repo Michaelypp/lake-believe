@@ -1,7 +1,7 @@
 // Standing next to somebody who was here sixty years before you. The camera stays where it is, you run round to the
 // front of it, and the dog comes too. Three, two, one.
 import { words } from './words.js';
-import { save, keep } from '../save.js';
+import { save } from '../save.js';
 import { lin, clamp, easeOut, wrap } from '../gfx/math.js';
 
 const YELLOW = lin('#ffcb2b'), PETS = ['elephant', 'goose', 'cat', 'dog', 'scarecrow'], MANY = 10;
@@ -48,7 +48,7 @@ export class Pose {
   shoot(p) {
     const v = this.v, g = v.g, S = v.S, n = 720; g.sound.play('shutter', { gain: 0.8, wet: 0.15 }); const c = v.V.picture({ ...v.camera(), ...p.cam, roll: 0, bob: 0 }, v.now(), null, null, n, n); g.lens.flash = 0.9;
     const k = document.createElement('canvas'); k.width = k.height = 640; k.getContext('2d').drawImage(c, 0, 0, 640, 640); const pic = k.toDataURL('image/jpeg', 0.82), line = this.line(p), l = (save.village.poses ||= []);
-    l.push({ pic, line, id: p.h.id }); while (l.length > MANY) l.shift(); keep(); v.later(0.35, () => { v.hud.posed(pic, line); g.sound.phrase?.(l.length % 8, { gain: 0.22 }); }); if (!save.village.tips.posed) { save.village.tips.posed = 1; v.later(5.6, () => { if (!v.tipped) v.tip('posed', 6); }); }
+    l.push({ pic, line, id: p.h.id }); while (l.length > MANY) l.shift(); v.stash(); v.later(0.35, () => { v.hud.posed(pic, line); g.sound.phrase?.(l.length % 8, { gain: 0.22 }); }); if (!save.village.tips.posed) { save.village.tips.posed = 1; v.later(5.6, () => { if (!v.tipped) v.tip('posed', 6); }); }
   }
   /** what will be written underneath */
   line(p) {

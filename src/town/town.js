@@ -233,7 +233,8 @@ export class Village {
     this.saw = null; this.pic = src;
     g.lens.flash = 0.9; this.bornAt = this.t;
     this.meet(r.v, src);
-    this.hud.photo(src.small, r.keep.some((o) => o.m.useful));
+    const cur = S.asks[this.ask], why = !r.hit.length && !this.fin.on && cur && !cur.done && !cur.shut ? S.why(cur, r.v, true) : null;      // she writes on the print what is wrong with it
+    this.hud.photo(src.small, r.keep.some((o) => o.m.useful), why && words().why[why]);
     d.tips.shoot = 1; this.tip(null);
     this.later(0.34, () => { this.lower(); if (r.keep.length) g.sound.play('shimmer', { gain: 0.16, wet: 0.7 }); });
     if (this.fin.shot(r, src)) { keep(); return; }
@@ -268,10 +269,12 @@ export class Village {
     if (!o) return; heard[o.id] = 1;
     this.later(1.1, () => { this.speak(w.held[o.id], 4.4); if (o.id === 'brother') this.later(4.8, () => this.speak(w.held.brother2, 3.6)); });
   }
+  /** a browser only has room for so much. What can be drawn again goes first, then the oldest pictures together */
+  stash() { const d = save.village; if (keep()) return true; for (const id in d.done) if (d.done[id].now && d.done[id].cam) { d.done[id].now = ''; if (keep()) return true; } while (d.poses?.length > 1) { d.poses.shift(); if (keep()) return true; } return false; }
   /** that was the one she meant */
   got(a, src) {
     const g = this.g, w = words(), S = this.S;
-    save.village.done[a.id] = { pic: src.keep, now: src.now, cam: src.cam, held: src.held, tau: S.tau }; keep(); this.marker = null;
+    save.village.done[a.id] = { pic: src.keep, now: src.now, cam: src.cam, held: src.held, tau: S.tau }; this.stash(); this.marker = null;
     this.show(a.i); this.hud.lights(a.parts.map(() => true), true); this.later(0.25, () => this.hud.got());
     const n = S.asks.filter((q) => q.done).length; g.sound.phrase?.((n - 1) % 8);
     this.gate();

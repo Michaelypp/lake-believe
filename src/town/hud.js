@@ -54,7 +54,7 @@ export class TownHud {
   }
   /** who that is, in the middle of the picture */
   who(text) { if (text === this.named) return; this.named = text; if (text) this.who_.textContent = text; this.who_.classList.toggle('on', !!text); }
-  remark(text) { if (text === this.remarked) return; this.remarked = text; this.note.textContent = text; this.note.classList.toggle('on', !!text); }
+  remark(text) { text = (text || '').replace('|', ''); if (text === this.remarked) return; this.remarked = text; this.note.textContent = text; this.note.classList.toggle('on', !!text); }
 
   /** one of her sentences, and how much of it is in the picture */
   ask(a, text, n, all) { this.now = a; this.slip.classList.toggle('wish', !!a.by); this.slip.classList.toggle('long', text.length > (/[\u3400-\u9fff]/.test(text) ? 34 : 96)); this.box.classList.remove('none'); fill(this.slip, el('span.vline', phrases(text)), el('span.vfoot', el('span.vdots', a.parts.map(() => el('i'))), all > 1 && !a.by ? el('span.vcount', { text: `${n} / ${all}` }) : null)); this.lit = ''; restart(this.slip, 'come'); this.lights(a.part || a.lit, a.ready); }
@@ -89,7 +89,7 @@ export class TownHud {
     const m = n.animate([{ transform: 'translate(0,0) rotate(2deg) scale(1)' }, { transform: `translate(${dx * 0.55}px, ${dy * 0.55 - 90}px) rotate(-9deg) scale(.8)`, offset: 0.5 }, { transform: `translate(${dx}px, ${dy}px) rotate(5deg) scale(.16)`, opacity: 0.9 }], { duration: 950, easing: 'cubic-bezier(.4,.1,.4,1)' }); m.onfinish = () => n.remove(); setTimeout(() => n.remove(), 1600);
   }
 
-  photo(src, keeps) { fill(this.last, src ? el(`div.vprint${keeps ? '.keeps' : ''}`, el('img', { src, alt: '' })) : null); if (src) restart(this.last, 'come'); }
+  photo(src, keeps, note) { fill(this.last, src ? el(`div.vprint${keeps ? '.keeps' : ''}`, el('img', { src, alt: '' }), note ? el('p.hand', note.split('|').map((t) => el('span', { text: t }))) : null) : null); if (src) restart(this.last, 'come'); }
   /** there is somebody you could stand next to */
   posing(on) { if (on === this.poses) return; this.poses = on; this.poseb.classList.toggle('on', on); this.poseb.tabIndex = on ? 0 : -1; }
   count(n) { this.three.textContent = n || ''; if (n) restart(this.three, 'come'); }

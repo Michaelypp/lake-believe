@@ -19,7 +19,7 @@ export function notebook(v, page = null) {
   const body = el('div.vpage'), own = S.asks.filter((a) => !a.by), n = own.filter((a) => a.done).length;
   const leaf = (a) => {
     const got = d.done[a.id], shut = a.shut && !got, said = a.by ? w.wish[a.id] : w.asks[a.id][0];
-    return el(`figure.vleaf${got ? '' : '.none'}`, el('div.pic', got ? el('img', { src: got.pic, alt: '' }) : null), el('figcaption.hand', { text: shut ? '……' : said }), got && !a.by ? el('p.hand.vafter', { text: w.asks[a.id][1] }) : null, got?.now ? el('button.vpick.two', { 'aria-label': w.compare, onclick: () => compare(v, a) }, el('i')) : null, !got && !shut && !v.fin.on ? el('button.vpick', { onclick: () => { v.resume(); v.show(a.i); } }, el('i')) : null);
+    return el(`figure.vleaf${got ? '' : '.none'}`, el('div.pic', got ? el('img', { src: got.pic, alt: '' }) : null), el('figcaption.hand', { text: shut ? '……' : said }), got && !a.by ? el('p.hand.vafter', { text: w.asks[a.id][1] }) : null, got?.cam ? el('button.vpick.two', { 'aria-label': w.compare, onclick: () => compare(v, a) }, el('i')) : null, !got && !shut && !v.fin.on ? el('button.vpick', { onclick: () => { v.resume(); v.show(a.i); } }, el('i')) : null);
   };
   const face = (id) => { const pic = d.people[id]; return el(`figure.vface${pic ? '' : '.none'}`, pic ? el('img', { src: pic, alt: '' }) : el('div'), el('figcaption', el('b', { text: pic ? v.names()[id] : '？' }), pic && w.held[id] ? el('span.hand', { text: w.held[id] }) : null)); };
   const pages = {
@@ -40,7 +40,7 @@ export function notebook(v, page = null) {
 
 /** the same place twice, with sixty years between them. Pull the line */
 function compare(v, a) {
-  const g = v.g, w = words(), d = save.village.done[a.id], box = el('div.vcmp'), then = el('img', { src: d.pic, alt: '' }), now = el('img', { src: d.now, alt: '' }), line = el('i'), clip = el('div', then); let k = 0.5, close = () => {};
+  const g = v.g, w = words(), d = save.village.done[a.id], box = el('div.vcmp'), then = el('img', { src: d.pic, alt: '' }), now = el('img', { src: d.now || d.pic, alt: '' }), line = el('i'), clip = el('div', then); let k = 0.5, close = () => {};
   const put = (x) => { k = Math.max(0, Math.min(1, x)); clip.style.clipPath = `inset(0 ${(1 - k) * 100}% 0 0)`; line.style.left = `${k * 100}%`; };
   fill(box, now, clip, line, el('b.a', { text: w.then }), el('b.b', { text: w.now })); put(0.5);
   const move = (e) => { const r = box.getBoundingClientRect(); put((e.clientX - r.left) / r.width); }; let on = false;

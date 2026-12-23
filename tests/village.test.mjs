@@ -49,6 +49,12 @@ test('out into the fields, and up to the pagoda', () => {
     assert.ok(near.length, `${id}: you can walk there from the village`); assert.ok(lies(LOST.find((q) => q.id === { straw: 'frog', ship: 'harp' }[id]), S2, l), 'and pick up what lies there'); assert.ok(solve(S2, thin(near, 160), a, 0.6, 1).length, `${id} from (${a.stand})`);
   }
 });
+test('a picture that is nearly right is told what is wrong with it', () => {
+  const zh = words(), try_ = (id, h, [x, z], [tx, ty, tz]) => { S.let_go(); S.x = x; S.z = z; S.y = S.now.floor(x, z, 3); S.tau = at(h); S.yaw = Math.atan2(tx - x, z - tz); S.pitch = Math.atan2(ty - S.y - 1.52, Math.hypot(tx - x, tz - z)); S.asks.forEach((q) => { q.shut = q.id !== id; q.done = false; }); const v = S.look(), a = S.asks.find((q) => q.id === id), hit = S.judge(v); return hit.length ? 'yes' : S.why(a, v, true); };
+  assert.equal(try_('mirror', 13.3, [-31, 5.3], [-31.4, 0.4, -5.45]), 'only', 'the elephant itself is in it as well'); assert.equal(try_('mirror', 13.3, [-31, 5.3], [-31.4, -2.6, -5.45]), 'yes');
+  assert.equal(try_('deaf', 10.2, [2.6, 13.4], [-1.9, 1.5, 9.3]), 'when', 'the right man, five hours too early');
+  for (const k of ['near', 'cut', 'hid', 'more', 'when', 'only', 'apart', 'sky', 'high']) assert.ok(zh.why[k], k);
+});
 test('nobody in the village is in two places at once', () => {
   for (const m of W.cast.list) { if (!m.person) continue; let p = m.at(0); for (let t = 0.2; t < DAY; t += 0.2) { const q = m.at(t); if (!p.hide && !q.hide && !(p.y > 6 || q.y > 6)) { const v = Math.hypot(q.x - p.x, q.z - p.z) / 0.2; assert.ok(v < 9.5, `${m.id} runs ${v.toFixed(1)} m/s at ${(t / HOUR + 6).toFixed(2)}`); } p = q; } }
 });

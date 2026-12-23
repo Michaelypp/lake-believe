@@ -49,6 +49,7 @@
 
 .vlast { position: absolute; right: calc(24px + var(--sar)); bottom: calc(24px + var(--sab)); z-index: 2; }
 .vprint { width: 150px; padding: 8px 8px 20px; background: #f8f7f4; border-radius: 3px; box-shadow: 0 10px 26px rgba(20, 12, 30, .36); transform: rotate(2.2deg); } .vprint img { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; border-radius: 1px; }
+.vprint p span { display: inline-block; } .vprint p { margin: 7px 0 -11px; font-size: 22px; line-height: 1.16; text-align: center; text-wrap: balance; color: #b3402e; }
 .vprint.keeps { box-shadow: 0 0 0 4px var(--yellow), 0 10px 26px rgba(20, 12, 30, .36); } .vlast.come .vprint { animation: vprint .55s .1s cubic-bezier(.2, 1.2, .4, 1) both; } @keyframes vprint { from { translate: -40vw -20vh; scale: 2.2; rotate: -8deg; opacity: 0; } }
 
 .vtip { text-wrap: balance; position: absolute; left: 50%; bottom: 5%; transform: translateX(-50%); padding: 10px 22px 11px; border-radius: 99px; background: rgba(23, 19, 31, .78); color: #fff; font-weight: 900; font-size: 19px; line-height: 1.3; text-align: center; opacity: 0; transition: opacity .25s; z-index: 4; max-width: min(640px, calc(100% - 32px)); width: max-content; } .vtip.on { opacity: 1; }
@@ -72,11 +73,11 @@
 
 @media (max-width: 760px), (pointer: coarse) {
   .vbox { left: 12px; top: calc(12px + var(--sat)); width: min(300px, calc(100% - 92px)); } .vslip { padding: 11px 14px 9px; } .vbub > span { font-size: 17px; padding: 8px 13px 9px; } .vline { font-size: 18px; } .vdots i { width: 13px; height: 13px; }
-  .vprint { width: 88px; padding: 5px 5px 13px; } .vlast { right: auto; left: 14px; bottom: calc(196px + var(--sab)); }
+  .vprint { width: 88px; padding: 5px 5px 13px; } .vprint p { margin: 5px 0 -7px; font-size: 17px; } .vlast { right: auto; left: 14px; bottom: calc(196px + var(--sab)); }
   .vtip { font-size: 16px; bottom: calc(128px + var(--sab)); padding: 8px 16px 9px; } .vtime { font-size: 15px; }
   .village.touch #shutter { display: block; } .village.touch .vdown { display: grid; position: absolute; right: calc(116px + var(--sar)); bottom: calc(44px + var(--sab)); width: 50px; height: 50px; z-index: 5; opacity: 0; pointer-events: none; transition: opacity .15s; } .village.touch:has(.vfinder.up) .vdown { opacity: 1; pointer-events: auto; }
   .village .voice.phone, .village #over:has(.vtip.on) .voice.phone { bottom: calc(190px + var(--sab)); max-width: calc(100% - 26px); }
-  .village #over:has(.vlast .vprint) .voice.phone { bottom: calc(318px + var(--sab)); }
+  .village #over:has(.vprint p) { --note: 58px; } .vprint:has(p) { width: 104px; } .village #over:has(.vlast .vprint) .voice.phone { bottom: calc(318px + var(--note, 0px) + var(--sab)); }
 }
 @media (max-width: 760px) and (orientation: portrait) {      /* a phone held upright, camera up: her voice goes under the film, and hints wait for it */
   .vfound { top: 23%; } .vfound b { font-size: 38px; }
@@ -110,9 +111,9 @@
 @media (pointer: coarse) { .vposeb { right: calc(26px + var(--sar)); bottom: calc(136px + var(--sab)); padding: 10px 18px 11px; } .vposeb b { display: none; } }
 @media (max-height: 520px) and (orientation: landscape) {      /* a phone on its side: words to the left, the thumb to the right */
   .vbox { left: calc(12px + var(--sal)); top: 10px; width: min(236px, 27vw); } .vslip { padding: 9px 13px 8px; } .vline { font-size: 16.5px; line-height: 1.36; } .vfoot { margin-top: 5px; } .vdots i { width: 12px; height: 12px; } .vask { width: 34px; height: 34px; font-size: 19px; right: -14px; bottom: -11px; }
-  .village .voice.phone, .village #over:has(.vtip.on) .voice.phone, .village #over:has(.vlast .vprint) .voice.phone { bottom: calc(14px + var(--sab)); max-width: calc(100% - 420px); } .village .voice.phone p { font-size: 16.5px; } .village .voice.phone i { width: 42px; height: 42px; }
+  .village .voice.phone, .village #over:has(.vtip.on) .voice.phone, .village #over:has(.vlast .vprint) .voice.phone { bottom: calc(14px + var(--sab)); max-width: calc(100% - 490px); } .village .voice.phone p { font-size: 16.5px; } .village .voice.phone i { width: 42px; height: 42px; }
   .vtip { font-size: 14px; bottom: calc(14px + var(--sab)); max-width: calc(100% - 420px); padding: 7px 14px 8px; } .village #over:has(.voice.on) .vtip { bottom: calc(86px + var(--sab)); }
-  .vlast, .village.touch .vlast { left: auto; right: calc(130px + var(--sar)); bottom: calc(14px + var(--sab)); } .vprint { width: 76px; }
+  .vlast, .village.touch .vlast { left: auto; right: calc(146px + var(--sar)); bottom: calc(14px + var(--sab)); } .vprint { width: 76px; } .vprint:has(p) { width: 92px; } .vprint p { margin: 4px 0 -7px; font-size: 16px; }
   .village #over:has(.vfinder.up) .voice.phone, .village #over:has(.vfinder.up):has(.vlast .vprint) .voice.phone { left: calc(12px + var(--sal)); bottom: calc(12px + var(--sab)); transform: none; max-width: 31vw; } .village #over:has(.vfinder.up) .vtip { left: auto; right: calc(12px + var(--sar)); bottom: calc(118px + var(--sab)); transform: none; max-width: 27vw; border-radius: 16px; } .village #over:has(.vfinder.up) .vlast { opacity: 0; }
   .vfound { top: 4%; left: 62%; } .vfound b { font-size: 32px; } .vbub > span { font-size: 15px; padding: 6px 11px 7px; max-width: 34vw; } .vtime { font-size: 14px; }
   .vbook .vhead { display: none; } .vbook .vtabs { flex-wrap: nowrap; margin-top: 0; } .vtab { padding: 6px 13px 7px; font-size: 14px; white-space: nowrap; } .placeend.vbook .wrap { width: min(820px, 100%); } .vbook .vrow { padding: 12px 0 4px; flex-wrap: nowrap; } .vbook .vrow .btn { min-height: 38px; padding: 5px 16px; font-size: 15px; border-radius: 19px; } .vbook .vleaves { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin: 14px 0 12px; } .vleaf figcaption { font-size: 15px; } .vbook .vleaf .vafter { font-size: 14px; } .vmap { width: min(100%, 420px); }
