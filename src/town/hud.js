@@ -74,8 +74,9 @@ export class TownHud {
   /** where a bubble can stand without covering her sentence or the button in the corner */
   room(n, o) {
     if (!this.size || this.size.of !== this.now) { const b = this.slip, on = !this.box.classList.contains('none'); this.size = { of: this.now, w: this.h.over.clientWidth, h: this.h.over.clientHeight, r: on ? this.box.offsetLeft + b.offsetWidth + 26 : 0, b: on ? this.box.offsetTop + b.offsetHeight + 24 : 0 }; }
+    const under = this.way.classList.contains('on') ? 46 : 0;
     if (!n.w) { n.w = n.firstChild.offsetWidth; n.t = n.firstChild.offsetHeight; }
-    const { w: W, h: H, r, b } = this.size, w = n.w * o.k, h = n.t * o.k + 10; let x = Math.max(w / 2 + 12, Math.min(W - w / 2 - 12, W * o.x / 100)), y = Math.max(h + 14, Math.min(H * 0.86, H * o.y / 100));
+    const { w: W, h: H, r, b: b0 } = this.size, b = b0 + under, w = n.w * o.k, h = n.t * o.k + 10; let x = Math.max(w / 2 + 12, Math.min(W - w / 2 - 12, W * o.x / 100)), y = Math.max(h + 14, Math.min(H * 0.86, H * o.y / 100));
     if (x - w / 2 < r && y - h < b) { if (r + w / 2 - x < 150 && r + w < W - 90) x = r + w / 2; else y = b + h; }
     if (x + w / 2 > W - 92 && y - h < 84) y = 84 + h;
     return [x, y];

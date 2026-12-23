@@ -14,6 +14,7 @@ const has = (l, x, z, y = null, r = 1.3) => l.some((p) => Math.hypot(p[0] - x, p
 const thin = (l, n) => { const k = Math.max(1, Math.floor(l.length / n)); return l.filter((_, i) => i % k === 0); };
 const by = (id, l, a, b) => { const s = shots(S, thin(l, 400), id, range(a, b), 1)[0]; assert.ok(s, `${id} can be photographed`); hold(S, s); return [...reach(S, s.p).values()]; };
 let A, B, C;
+const OUTSIDE = { straw: [[-66, -42, -34, -4], [-44, -6.4, 0.7, 0]], ship: [[-26, 4, -112, -50], [-4, -55, 0.6, 0]] };           // where each of these is, and from where one walks there
 
 test('the rubble needs the cart, the canal needs the bridge', () => {
   A = [...reach(S, [START[0], START[2], START[1]]).values()];
@@ -31,9 +32,16 @@ test('up to the balcony, over the wall, into the tree, along the rope', () => {
 });
 test('every sentence can come true, also from where Grandma sends you', () => {
   for (let a of ASKS) {
+    if (OUTSIDE[a.id]) continue;
     if (a.id === 'tin') { a = { ...a, parts: [{ of: 'brother', seen: 0.36, size: 0.07, when: (o) => o.p.do === 'hide' }] }; S.asks[S.asks.findIndex((q) => q.id === 'tin')].parts = a.parts; }
     const up = { far: 10, nose: 2, jar: 2, fish: 2 }[a.id] ?? -9, near = all.filter((p) => Math.hypot(p[0] - a.stand[0], p[2] - a.stand[1]) < 3.2 && p[1] > up);
     assert.ok(near.length, `${a.id}: somewhere to stand`); assert.ok(solve(S, thin(near, 160), a, a.id === 'fly' ? 0.2 : 0.6, 1).length, `${a.id} from (${a.stand})`);
+  }
+});
+test('out into the fields, and up to the pagoda', () => {
+  for (const id in OUTSIDE) {
+    const [bounds, start] = OUTSIDE[id], S2 = world({ bounds }).make(start), a = ASKS.find((q) => q.id === id), l = [...reach(S2, [start[0], start[2], start[1]]).values()], near = l.filter((p) => Math.hypot(p[0] - a.stand[0], p[2] - a.stand[1]) < 3.2);
+    assert.ok(near.length, `${id}: you can walk there from the village`); assert.ok(solve(S2, thin(near, 160), a, 0.6, 1).length, `${id} from (${a.stand})`);
   }
 });
 test('nobody in the village is in two places at once', () => {

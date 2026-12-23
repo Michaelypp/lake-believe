@@ -23,14 +23,14 @@ export class Solids {
     for (const s of this.at(x, z)) {
       const dx = x - s.x, dz = z - s.z, lx = dx * s.c - dz * s.s, lz = dx * s.s + dz * s.c;
       if (Math.abs(lx) > s.hw + slack || Math.abs(lz) > s.hd + slack) continue;
-      const t = this.top(s, lz);
+      const t = s.h ? s.h(x, z) : this.top(s, lz);                   // h: a hill, not a box
       if (t <= y + STEP && t > best) { best = t; who = s; }
     }
     this.on = who;
     return best;
   }
   /** is there room for a head? */
-  room(x, z, y) { for (const s of this.around(x, z, WIDE)) { const dx = x - s.x, dz = z - s.z, lx = dx * s.c - dz * s.s, lz = dx * s.s + dz * s.c, qx = Math.max(Math.abs(lx) - s.hw, 0), qz = Math.max(Math.abs(lz) - s.hd, 0); if (Math.hypot(qx, qz) < WIDE * 0.8 && s.y0 < y + TALL - 0.15 && this.top(s, clamp(lz, -s.hd, s.hd)) > y + 0.1) return false; } return true; }
+  room(x, z, y) { for (const s of this.around(x, z, WIDE)) { if (s.h) continue; const dx = x - s.x, dz = z - s.z, lx = dx * s.c - dz * s.s, lz = dx * s.s + dz * s.c, qx = Math.max(Math.abs(lx) - s.hw, 0), qz = Math.max(Math.abs(lz) - s.hd, 0); if (Math.hypot(qx, qz) < WIDE * 0.8 && s.y0 < y + TALL - 0.15 && this.top(s, clamp(lz, -s.hd, s.hd)) > y + 0.1) return false; } return true; }
   /** does a line of sight hit anything? [x, y, z] to [x, y, z] */
   blocked(a, b, skip = null) {
     const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / (CELL * 0.9))), seen = new Set();
@@ -48,6 +48,7 @@ export class Solids {
 }
 /** the part of a line inside a box; ramps count as a box as high as their lower half */
 function hits(s, a, dx, dy, dz) {
+  if (s.h) { for (let i = 1; i < 24; i++) { const k = i / 24, x = a[0] + dx * k, z = a[2] + dz * k; if (Math.abs(x - s.x) < s.hw && Math.abs(z - s.z) < s.hd && a[1] + dy * k < s.h(x, z) - 0.05) return true; } return false; }
   const ox = a[0] - s.x, oz = a[2] - s.z, o = [ox * s.c - oz * s.s, a[1], ox * s.s + oz * s.c], d = [dx * s.c - dz * s.s, dy, dx * s.s + dz * s.c];
   const y1 = s.ramp ? Math.min(s.ramp[0], s.ramp[1]) + 0.1 : s.y1, lo = [-s.hw, s.y0, -s.hd], hi = [s.hw, y1, s.hd];
   let t0 = 0.004, t1 = 0.985;
@@ -90,9 +91,9 @@ export class Town {
     if (go.pitch !== undefined) this.pitch = go.pitch;
     this.turn(dt, go.wheel || 0);
     this.raise = clamp(this.raise + (this.up ? dt : -dt) / 0.22);
-    const n = Math.hypot(go.right || 0, go.ahead || 0), k = n > 1 ? 1 / n : 1, s = Math.sin(this.yaw), c = Math.cos(this.yaw), wade = clamp(1 - Math.max(0, this.depth ?? 0) * 0.55, 0.4, 1), on = this.stands, steep = on?.ramp ? Math.abs(on.ramp[0] - on.ramp[1]) / (2 * on.hd) : 0, v = Math.min((go.speed || 3.3) * (this.up ? 0.62 : 1) * wade, steep > 0.9 ? 2.5 / steep : 9);
+    const n = Math.hypot(go.right || 0, go.ahead || 0), k = n > 1 ? 1 / n : 1, s = Math.sin(this.yaw), c = Math.cos(this.yaw), wade = clamp(1 - Math.max(0, this.depth ?? 0) * 0.55, 0.4, 1), on = this.stands, steep = on?.ramp ? Math.abs(on.ramp[0] - on.ramp[1]) / (2 * on.hd) : on?.h ? Math.hypot(on.h(this.x + 0.3, this.z) - on.h(this.x - 0.3, this.z), on.h(this.x, this.z + 0.3) - on.h(this.x, this.z - 0.3)) / 0.6 : 0, v = Math.min((go.speed || 3.3) * (this.up ? 0.62 : 1) * wade, steep > 0.9 ? 2.5 / steep : 9);
     let wx = (c * (go.right || 0) + s * (go.ahead || 0)) * k * v, wz = (s * (go.right || 0) - c * (go.ahead || 0)) * k * v; const q = 1 - Math.exp(-dt * (n ? 10 : 13));
-    if (on?.rope || steep > 1.6) {                        // on a rope or a ladder there is only back and forth
+    if (on?.rope || (on?.ramp && steep > 1.6)) {                        // on a rope or a ladder there is only back and forth
       const a = wx * on.s + wz * on.c, side = wx * on.c - wz * on.s, w = on.rope ? 0 : Math.abs(side) > Math.abs(a) * 2.2 ? 1 : 0, dx = this.x - on.x, dz = this.z - on.z, off = (dx * on.c - dz * on.s) * (w ? 0 : -5);
       wx = a * on.s + (side * w + off) * on.c; wz = a * on.c - (side * w + off) * on.s;
     }
@@ -117,7 +118,7 @@ export class Town {
     for (let i = 0; i < 4; i++) {
       let hit = false;
       for (const s of this.now.around(x, z, WIDE + 0.05)) {
-        if (s.y0 > this.y + TALL - 0.08) continue;
+        if (s.h || s.y0 > this.y + TALL - 0.08) continue;
         const ax = x - s.x, az = z - s.z, lx = ax * s.c - az * s.s, lz = ax * s.s + az * s.c, qx = clamp(lx, -s.hw, s.hw), qz = clamp(lz, -s.hd, s.hd), top = this.now.top(s, qz);
         if (top <= this.y + STEP || (s.ramp && s.roof && top <= this.y + 0.9)) continue;
         let ex = lx - qx, ez = lz - qz, d = Math.hypot(ex, ez);
@@ -140,7 +141,7 @@ export class Town {
     let f = this.now.floor(this.x, this.z, this.y + 0.02);
     if (f < this.y - 0.3) { const on = this.now.on, e = this.now.floor(this.x, this.z, this.y + 0.02, 0.22); if (Math.abs(e - this.y) < 0.14) f = e; else this.now.on = on; }      // half a foot over the edge is still standing
     this.stands = this.now.on;
-    if (f > this.y) { this.y += (f - this.y) * (1 - Math.exp(-dt * (this.stands?.ramp ? 30 : 16))); if (f - this.y < 0.004) this.y = f; this.vy = 0; } else if (this.y - f < 0.42 && this.vy === 0) { this.y += (f - this.y) * (1 - Math.exp(-dt * 18)); if (this.y - f < 0.004) this.y = f; } else {
+    if (f > this.y) { this.y += (f - this.y) * (1 - Math.exp(-dt * (this.stands?.ramp || this.stands?.h ? 30 : 16))); if (f - this.y < 0.004) this.y = f; this.vy = 0; } else if (this.y - f < 0.42 && this.vy === 0) { this.y += (f - this.y) * (1 - Math.exp(-dt * 18)); if (this.y - f < 0.004) this.y = f; } else {
       this.vy -= 13 * dt; this.y += this.vy * dt;
       if (f > -100 && this.y <= f) { if (this.vy < -3) this.events.push({ type: 'land', hard: -this.vy, wet: this.water > f }); this.y = f; this.vy = 0; } else if (f < -100 && this.y < this.water - 0.5) { this.events.push({ type: 'splash', x: this.x, z: this.z }); [this.x, this.y, this.z] = this.safe; this.vy = this.vx = this.vz = 0; }
     }
@@ -216,7 +217,7 @@ export class Town {
     if (!seen) return null; o.seen = seen / n; o.clear = clear / n; o.X = (o.x0 + o.x1) / 2; o.Y = (o.y0 + o.y1) / 2; o.size = Math.hypot(o.x1 - o.x0, o.y1 - o.y0) / 2; return o;
   }
   /** everything in the finder right now */
-  look(c = this.camera()) { const v = []; for (const m of this.day.cast) { const o = this.view(c, m); if (o && o.seen > 0) v.push(o); } v.cam = c; return v; }
+  look(c = this.camera()) { const v = []; for (const m of this.day.cast) { if (m.decor) continue; const o = this.view(c, m); if (o && o.seen > 0) v.push(o); } v.cam = c; return v; }
 
   /** what would come along if you pressed now */
   keeps(v) { return v.filter((o) => o.m.hold && o.seen >= (o.m.need ?? 0.5) && o.size >= (o.m.least ?? 0.10)); }
@@ -240,7 +241,7 @@ export class Town {
   why(a, v) {
     for (const [i, q] of a.parts.entries()) {
       const n = a.part?.[i] ?? 0; if (n >= 1 || n < 0.2) continue; if (q.few) return n >= 0.5 ? 'more' : null; if (q.test) continue;
-      for (const o of v) { if (![].concat(q.of).includes(o.id) || (q.when && !q.when(o, this))) continue; const seen = Math.max(q.seen ?? 0.45, q.kept ? o.m.need ?? 0.5 : 0), size = Math.max(q.size ?? 0.09, q.kept ? o.m.least ?? 0.10 : 0); if (o.size < size) return 'near'; if (o.clear < seen) return 'hid'; if (o.seen < seen) return 'cut'; }
+      for (const o of v) { if (![].concat(q.of).includes(o.id) || (q.when && !q.when(o, this))) continue; const seen = Math.max(q.seen ?? 0.45, q.kept ? o.m.need ?? 0.5 : 0), size = Math.max(q.size ?? 0.09, q.kept ? o.m.least ?? 0.10 : 0); if (o.size < size) { if (o.size > size * 0.55) return 'near'; continue; } if (o.clear < seen) return 'hid'; if (o.seen < seen) return 'cut'; }
     }
     return null;
   }

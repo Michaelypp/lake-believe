@@ -4,6 +4,7 @@ import { arch, bridge, lantern } from './houses.js';
 import { P } from './props.js';
 import { BRIDGE, ROPE } from './map.js';
 import { LANE } from './houses.js';
+import { scarecrow } from './country.js';
 
 const make = (fn, geo = true) => { const B = new Builder({ geo }); fn(B); return B; };
 /** the middle of the bridge as something to stand on */
@@ -29,6 +30,7 @@ export const STOCK = {
   knob: (B) => { B.lathe(0, 0, [[0.06, 0], [0.12, 0.09], [0.10, 0.20], [0.001, 0.26]], M.stone, { seg: 7 }); },
   coins: (B) => { for (let i = 0; i < 8; i++) B.in((i % 3 - 1) * 0.028 + 0.006 * i, (Math.floor(i / 3) - 1) * 0.03, i * 40, 0.006 + i * 0.006, () => B.lathe(0, 0, [[0.001, 0], [0.026, 0], [0.028, 0.004], [0.026, 0.008], [0.001, 0.008]], M.gold, { seg: 10, ex: 0.4 })); },
   creel: (B) => P.creel(B),
+  scarecrow: (B) => scarecrow(B, false),
   /** opens on the water where something has been remembered */
   bloom: (B) => { for (const [x, z, r] of [[0, 0, 0.36], [0.46, 0.18, 0.27], [-0.30, 0.36, 0.24]]) { B.lathe(x, z, [[0.001, 0.012], [r * 0.6, 0.014], [r, 0.030]], M.leaf, { seg: 11, tint: 1.15 }); } for (const [n, r, y, s] of [[8, 0.105, 0.10, 0.085], [6, 0.055, 0.15, 0.075]]) for (let i = 0; i < n; i++) { const a = i / n * 6.283 + y * 9; B.in(Math.sin(a) * r, Math.cos(a) * r, a * 57.3, y, () => B.blob(0, 0, 0, s, M.pink, { seg: 6, flat: 1.5, rough: 0.02, low: 0.8, tint: 1.04 })); } B.blob(0, 0.17, 0, 0.035, M.yellow, { seg: 6 }); },
   pads: (B) => { for (let i = 0; i < 9; i++) { const a = i * 2.4, q = 0.42 * Math.sqrt(i) + 0.05, r = 0.20 + 0.16 * ((i * 0.37) % 1); B.lathe(Math.sin(a) * q, Math.cos(a) * q, [[0.001, 0.008], [r * 0.7, 0.010], [r, 0.024]], M.leaf, { seg: 10, tint: 0.9 + 0.3 * ((i * 0.61) % 1) }); } },

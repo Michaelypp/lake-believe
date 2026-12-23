@@ -1,6 +1,7 @@
 // Who else is here today. A drowned village that comes out of its lake for one winter is something to look at; some of
 // them have come for more than that. Each stands about, says something when you come close, and wishes for something.
 import { LANE, SOIL } from './houses.js';
+import { hill } from './map.js';
 import { words } from './words.js';
 import { lang } from '../ui/i18n.js';
 import { save, keep } from '../save.js';
@@ -17,9 +18,26 @@ export const FOLK = [
   { id: 'groom', mesh: 'groom', color: '#2f3950', x: -0.42, z: -11.25, look: 6, with: 'snapper' },
   { id: 'oldlady', mesh: 'oldlady', color: '#a58ac0', x: 8.9, z: -17.9, look: -40, ask: 'wait', h: 1.5 },
   { id: 'kid', mesh: 'kid', color: '#ffcb2b', x: 0.7, z: -27.3, look: 180, ask: 'show', h: 1.35, k: 0.78, hops: true },
+  // on the road in, where the sausages are
+  { id: 'vendor', mesh: 'vendor', color: '#e8a13a', x: -6.15, z: 59.3, look: 84, y: hill(-6.15, 59.3) - 0.02, turns: true },
+  { id: 'tourist', mesh: 'tourist', color: '#7fb4d8', x: 2.55, z: 56.6, look: -160, y: hill(2.55, 56.6) - 0.02 },
+  { id: 'sitter', mesh: 'oldlady', color: '#d98a6a', x: -7.5, z: 62.2, look: 60, y: hill(-7.5, 62.2) - 0.03, with: 'vendor' },
+  // at the canal
+  { id: 'scarfa', mesh: 'scarfa', color: '#2fa7a0', x: -6.6, z: 6.3, look: 62 },
+  { id: 'friend', mesh: 'tourist', color: '#c96a86', x: -4.3, z: 7.5, look: -120, with: 'scarfa' },
+  { id: 'netkid', mesh: 'netkid', color: '#f2b632', x: 13, z: 5.2, look: 90, k: 0.95, h: 1.4, path: { at: [[12.6, 5.3], [21.5, 5.2], [21.5, 6.4], [12.6, 6.3]], v: 1.9, stops: 0.28 } },
+  { id: 'painter', mesh: 'painter', color: '#6f7fb0', x: -14.4, z: -6.0, look: 78, h: 1.5 },
+  // follow the flag
+  { id: 'guide', mesh: 'guide', color: '#3f8f5a', x: 20, z: 6.2, look: 90, h: 2.3, path: { at: [[30, 6.4], [30, 7.3], [-2, 7.3], [-14, 6.9], [-14, 5.9], [-2, 5.9]], v: 0.95 } },
+  ...[['#e07a4a', 0.35], ['#7a9fd0', -0.4], ['#d9b64a', 0.3], ['#9a7fc0', -0.3]].map(([color, off], i) => ({ id: `flock${i}`, mesh: 'tourist', color, x: 20, z: 6.2, look: 90, k: [1, 0.94, 0.80, 1.03][i], with: 'guide', behind: 1.5 + i * 1.25, off })),
+  // music, on the square
+  { id: 'dancer', mesh: 'dancea', color: '#e0457b', x: -6.5, z: -12.3, look: 0, ask: 'dance', dance: 0 },
+  ...[[-8.1, -12.6, '#f28a3c'], [-7.3, -14.0, '#3f9fc0'], [-5.6, -13.9, '#8a62b8'], [-4.6, -12.7, '#4fa86a']].map(([x, z, color], i) => ({ id: `dance${i}`, mesh: 'dancea', color, x, z, look: 0, with: 'dancer', dance: i + 1 })),
   { id: 'oldman', mesh: 'oldman', color: '#e9e2d2', x: -10.9, z: -34.2, look: -100, ask: 'door', y: SOIL, then: [-12.1, -41.9, -95], turns: true },
 ].map((f) => ({ h: 1.85, k: 1, y: LANE, ...f }));
 const NEAR = 6.6;
+/** where somebody is on a round: s metres along a closed line of points */
+function round(at, s) { const n = at.length, L = at.map((p, i) => Math.hypot(p[0] - at[(i + 1) % n][0], p[1] - at[(i + 1) % n][1])), all = L.reduce((a, b) => a + b, 0); let k = ((s % all) + all) % all, i = 0; while (k > L[i]) { k -= L[i]; i = (i + 1) % n; } const a = at[i], b = at[(i + 1) % n], u = k / L[i]; return [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, Math.atan2(b[0] - a[0], b[1] - a[1])]; }
 
 export class Folk {
   constructor(v) {
@@ -33,13 +51,20 @@ export class Folk {
   /** their wish came true */
   happy(id) { const f = this.get(id), w = words().folk[id], v = this.v; f.done = true; f.happyAt = v.t; f.line = ''; f.queue = [w.done, w.done2].filter(Boolean); f.rest = v.t + 0.9; f.i = 0; if (f.then) v.later(2.4, () => { f.walk = { t: 0, from: [f.x, f.z], secs: 6.5 }; }); if (id === 'snapper') for (const t of [2.2, 3.4, 4.3]) v.later(t, () => { v.g.lens.flash = Math.max(v.g.lens.flash, 0.35); v.g.sound.play('shutter', { gain: 0.25, rate: 1.2 }); }); if (w.she) v.later(9.5, () => { if (!v.voiceEnd) v.speak(w.she, 4.6); }); }
 
+  /** those who are going somewhere */
+  stroll(f, dt, d) {
+    const p = f.path, S = this.v.S; f.go = (f.go ?? 1) + ((d < 3.0 || f.line || (p.stops && Math.sin(this.v.t * 0.7) < -1 + p.stops * 2) ? 0 : 1) - (f.go ?? 1)) * Math.min(1, dt * 5); f.s = (f.s ?? 7) + p.v * f.go * dt; f.step = f.go > 0.3;
+    const [x, z, yaw] = round(p.at, f.s); f.x = x; f.z = z; if (f.step) f.yaw += wrap(yaw - f.yaw) * (1 - Math.exp(-dt * 5)); else if (d < 5) f.yaw += wrap(Math.atan2(S.x - x, S.z - z) - f.yaw) * (1 - Math.exp(-dt * 4)); const y = S.now.floor(x, z, LANE + 0.5); f.y = y > -5 ? y : LANE;
+  }
+  trailing(f, dt) { const g = this.get(f.with), [x, z, yaw] = round(g.path.at, (g.s ?? 7) - f.behind), c = Math.cos(yaw), s = Math.sin(yaw); f.x = x + c * f.off; f.z = z - s * f.off; f.step = g.step; f.yaw += wrap((g.step ? yaw : yaw + 0.5 * f.off) - f.yaw) * (1 - Math.exp(-dt * 4)); const y = this.v.S.now.floor(f.x, f.z, LANE + 0.5); f.y = y > -5 ? y : LANE; }
+
   tick(dt) {
     const v = this.v, S = v.S, W = words().folk, t = v.t, out = [], away = v.fin.stage >= 2;
     for (const f of this.list) {
       if (away && f.id !== 'gauger') { f.gone = true; continue; } if (v.fin.stage >= 4) { f.gone = true; continue; }
       const dx = S.x - f.x, dz = S.z - f.z, d = Math.hypot(dx, dz), w = W[f.id];
-      if (f.walk) { const k = f.walk; k.t = Math.min(1, k.t + dt / k.secs); f.x = k.from[0] + (f.then[0] - k.from[0]) * k.t; f.z = k.from[1] + (f.then[1] - k.from[1]) * k.t; f.yaw = k.t < 1 ? Math.atan2(f.then[0] - k.from[0], f.then[1] - k.from[1]) : f.then[2] * DEG; f.step = k.t < 1; if (k.t >= 1) { f.walk = null; f.look = f.then[2]; f.bow = true; } } else {
-        const to = f.turns && d < 4.2 && !f.done ? Math.atan2(dx, dz) : f.look * DEG; f.yaw += wrap(to - f.yaw) * (1 - Math.exp(-dt * 3));
+      if (f.path) this.stroll(f, dt, d); else if (f.behind) this.trailing(f, dt); else if (f.walk) { const k = f.walk; k.t = Math.min(1, k.t + dt / k.secs); f.x = k.from[0] + (f.then[0] - k.from[0]) * k.t; f.z = k.from[1] + (f.then[1] - k.from[1]) * k.t; f.yaw = k.t < 1 ? Math.atan2(f.then[0] - k.from[0], f.then[1] - k.from[1]) : f.then[2] * DEG; f.step = k.t < 1; if (k.t >= 1) { f.walk = null; f.look = f.then[2]; f.bow = true; } } else {
+        const to = f.turns && d < 4.2 && !f.done ? Math.atan2(dx, dz) : f.dance !== undefined && this.get('dancer').done ? 1.85 : f.look * DEG; f.yaw += wrap(to - f.yaw) * (1 - Math.exp(-dt * 3));
       }
       if (f.line && t > f.until) { f.line = ''; f.rest = t + 0.5; if (!f.queue.length && f.said) { f.i++; if (f.i >= f.said) { f.i = 0; f.rest = t + (f.done || !f.ask ? 26 : 14); if (!f.done) this.met(f); } } }
       if (!w || f.line || t < f.rest || v.fin.stage >= 1) { if (f.line && d < 16) out.push(f); continue; }
@@ -60,9 +85,9 @@ export class Folk {
   draw(things, lift) {
     const v = this.v, M = v.g.R.meshes, t = v.t;
     for (const f of this.list) {
-      if (f.gone) continue; const mesh = M[f.mesh]; if (!mesh) continue;
+      if (f.gone) continue; const D = f.dance !== undefined, quick = D && (f.id === 'dancer' ? f : this.get('dancer')).done, B = D ? t * (quick ? 4.2 : 2.1) + (quick ? 0 : (f.dance * 0.37) % 1) : 0, mesh = M[D ? (Math.floor(B) % 2 ? 'danceb' : 'dancea') : f.mesh]; if (!mesh) continue;
       const u = t - f.happyAt, hop = f.hops && u > 0.6 && u < 5 ? Math.abs(Math.sin((u - 0.6) * 8)) * 0.16 * smooth(5, 3.5, u) : 0, lead = f.with && this.get(f.with), up = lead?.done, talk = f.line ? Math.sin(t * 11) * 0.014 : 0;
-      things.push({ mesh, x: f.x, y: f.y - lift + hop + (f.step ? 0.05 * Math.abs(Math.sin(t * 6)) : 0), z: f.z, yaw: f.yaw, scale: f.k, color: f.col, squash: 1 + Math.sin(t * 1.6 + f.x) * 0.010 + talk, tilt: f.step ? 0.05 * Math.sin(t * 6) : 0, nod: up ? -0.26 : f.bow ? 0.20 : 0, base: 0.5, wide: 1.2, phase: f.x, fade: v.close(f) });
+      things.push({ mesh, x: f.x, y: f.y - lift + hop + (f.step ? 0.05 * Math.abs(Math.sin(t * 6 + f.x)) : 0) + (D ? 0.10 * Math.abs(Math.sin(Math.PI * B)) : 0), z: f.z, yaw: f.yaw + (D ? 0.22 * Math.sin(Math.PI * B) : 0), scale: f.k, color: f.col, squash: 1 + Math.sin(t * 1.6 + f.x) * 0.010 + talk, tilt: f.step ? 0.05 * Math.sin(t * 6 + f.x) : D ? 0.06 * Math.sin(Math.PI * B) : 0, nod: up ? -0.26 : f.bow ? 0.20 : 0, base: 0.5, wide: 1.2, phase: f.x, fade: v.close(f) });
     }
   }
 }

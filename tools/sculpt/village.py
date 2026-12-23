@@ -16,18 +16,19 @@ import time
 import bake
 import sdf
 import villagers
+import today
 import visitors
 
 
 def key(fn):
-    more = (visitors.seated, visitors.bunch, visitors.egret) if fn in visitors.ALL else ()
+    more = (visitors.seated, visitors.bunch, visitors.egret) if fn in visitors.ALL else (visitors.seated, today.perm, today.fan, today.dancer, today.pup) if fn in today.ALL else ()
     src = ''.join(inspect.getsource(x) for x in (fn, villagers.person, villagers.cap_hair, villagers.bun_hair, villagers.straw_hat, sdf) + more) + repr(villagers.ARMS)
     return hashlib.md5(src.encode()).hexdigest()
 
 
 def main():
     want, meshes = sys.argv[1:], {}
-    for fn in villagers.ALL + visitors.ALL:
+    for fn in villagers.ALL + visitors.ALL + today.ALL:
         path, k, m = os.path.join(bake.CACHE, 'v_' + fn.__name__ + '.pkl'), key(fn), None
         if os.path.exists(path) and fn.__name__ not in want:
             with open(path, 'rb') as fh:
@@ -43,7 +44,7 @@ def main():
     heads, blob = bake.pack(meshes)
     gz = gzip.compress(blob, 9, mtime=0)
     with open(os.path.join(bake.OUT, 'village.js'), 'w') as fh:
-        fh.write('// Baked by tools/sculpt/village.py from tools/sculpt/villagers.py and visitors.py.\nexport const HEAD = ' + json.dumps(heads, separators=(',', ':')) + ';\nexport const DATA = "' + base64.b64encode(gz).decode() + '";\n')
+        fh.write('// Baked by tools/sculpt/village.py from tools/sculpt/villagers.py, visitors.py and today.py.\nexport const HEAD = ' + json.dumps(heads, separators=(',', ':')) + ';\nexport const DATA = "' + base64.b64encode(gz).decode() + '";\n')
     print(f"{len(heads)} people and animals, {sum(h['ni'] for h in heads) // 3} tris, gz {len(gz) / 1e3:.0f} KB")
 
 

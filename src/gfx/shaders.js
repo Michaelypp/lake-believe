@@ -355,8 +355,8 @@ out vec4 vCol;
 void main() { gl_Position = uVP * vec4(aP.xyz, 1.); gl_PointSize = clamp(aP.w * uPx / gl_Position.w, 1., 90.); vCol = aCol; }
 `;
 export const DOT_FS = HEAD + `
-in vec4 vCol; out vec4 o; uniform float uSoft;
-void main() { vec2 p = gl_PointCoord * 2. - 1.; float r = dot(p, p); if (r > 1.) discard; float a = mix(smoothstep(1., .7, r), (1. - r) * (1. - r), uSoft) * vCol.a; o = vec4(vCol.rgb * a, a * .22); }
+in vec4 vCol; out vec4 o; uniform float uSoft, uBody;
+void main() { vec2 p = gl_PointCoord * 2. - 1.; float r = dot(p, p); if (r > 1.) discard; float a = mix(smoothstep(1., .7, r), (1. - r) * (1. - r), uSoft) * vCol.a; o = vec4(vCol.rgb * a, a * uBody); }
 `;
 
 // post ------------------------------------------------------------------------------------------

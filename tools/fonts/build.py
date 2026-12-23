@@ -14,7 +14,7 @@ from fontTools.varLib import instancer
 
 root = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
 text = ''.join(open(f, encoding='utf8').read() for f in glob.glob(os.path.join(root, 'src', '**', '*.js'), recursive=True))
-i18n = ''.join(open(os.path.join(root, 'src', 'ui', f), encoding='utf8').read() for f in ('i18n.js', 'tale.js', 'words.js', '../town/words.js', '../town/map.js'))
+i18n = ''.join(open(os.path.join(root, 'src', 'ui', f), encoding='utf8').read() for f in ('i18n.js', 'tale.js', 'words.js', '../town/words.js', '../town/map.js', '../town/today.js'))
 ascii_ = ''.join(chr(c) for c in range(32, 127)) + '’‘“”…–—−×·°，。、：；？！（）《》「」'
 chars = set(re.sub(r'[\x00-\x7f]', '', text)) | set(ascii_)
 chars = {c for c in chars if ord(c) < 0x1F000 and ord(c) not in range(0x2B00, 0x2C00)}

@@ -2,12 +2,14 @@
 import { TownView } from './draw.js';
 import { build, pieces, WATER, LAMPS, GATE, TABLE, POST } from './map.js';
 import { LANE, SOIL } from './houses.js';
+import { EDGE } from './country.js';
 import { Town, Solids, EYE } from './sim.js';
-import { castFor, ASKS, setSpan } from './day1.js';
+import { castFor, ASKS, setSpan, MOON } from './day1.js';
 import { DAY, HOUR, at } from './paths.js';
 import { stockMeshes, spanSolids } from './stock.js';
 import { TownHud } from './hud.js';
 import { Folk, Birds } from './folk.js';
+import { Dog } from './dog.js';
 import { notebook } from './book.js';
 import { Finale } from './finale.js';
 import { words } from './words.js';
@@ -22,7 +24,7 @@ import { save, keep } from '../save.js';
 import { LIN } from '../stage.js';
 
 const DEG = Math.PI / 180;
-export const START = [0.5, 78.4, 4.2, -0.05], SHE = [-1.75, 73.9], BOUNDS = [-46, 54, -58, 80];
+export const START = [0.5, 78.4, 4.2, -0.05], SHE = [-1.75, 73.9], BOUNDS = [EDGE.w, EDGE.e, -128, 80];
 const EYES = [0, 1.55, 0];
 const colour = {}; export const paint = (c) => (colour[c] ||= c[0] === '#' ? lin(c) : LIN[c]);
 /** the sky over the past, by the hour: [hour, how far into the evening the light is] */
@@ -113,7 +115,7 @@ export class Village {
     S.flow = d.tips.raise ? 1 : 0;                      // the first look goes to the elephant
     this.t = 0; this.ripples = []; this.ask = -1; this.voiceEnd = 0; this.zone = {}; this.e = 0; this.queue = []; this.lastTau = S.tau; this.late = null; this.dusk = 0; this.marker = null; this.busy = 0; this.fade = {};
     this.glow = Object.fromEntries(S.asks.filter((a) => a.done).map((a) => [a.id, 1]));
-    this.folk = new Folk(this); this.birds = new Birds(this); this.fin = new Finale(this);
+    this.folk = new Folk(this); this.birds = new Birds(this); this.fin = new Finale(this); this.dog = new Dog(this);
     this.gate();
     g.town = this; g.state = 'village';
     g.body('walk'); g.hud.root.classList.add('village');
@@ -150,7 +152,7 @@ export class Village {
   leave() {
     const g = this.g; if (!this.S) return;
     this.remember(); this.hands(false); this.hud.hide(); g.hud.root.classList.remove('village'); g.look.feet(false); g.look.onStick = null; g.town = null; this.S = null; this.winds = 0;
-    for (const b of ['crowd', 'birds', 'crickets', 'gale']) g.sound.bed(b, 0);
+    for (const b of ['crowd', 'birds', 'crickets', 'gale', 'beat']) g.sound.bed(b, 0);
   }
   remember() { const S = this.S; if (!S) return; const held = S.held.length && S.stands?.held && !S.stands.kept; if (!this.fin.on) { const [x, y, z] = held ? S.safe : [S.x, S.y, S.z]; save.village.pos = [x, y, z, S.yaw]; } save.village.tau = S.tau; keep(); }
   layout() { const g = this.g; this.hud.size = null; if (!this.S) return; this.S.setView(g.aspect, fovFor(g.aspect)); }
@@ -176,7 +178,7 @@ export class Village {
     if (this.voiceEnd && this.t > this.voiceEnd) { this.voiceEnd = 0; this.hud.say(''); }
     for (const a of S.asks) if (a.done && (this.glow[a.id] ?? 0) < 1) this.glow[a.id] = Math.min(1, (this.glow[a.id] || 0) + dt / 3.5);
     this.see(dt);
-    this.folk.tick(dt); this.birds.tick(dt); this.fin.tick(dt);
+    this.folk.tick(dt); this.birds.tick(dt); this.fin.tick(dt); if (this.S && g.state === 'village') this.dog.tick(dt);
     if (!this.S || g.state !== 'village') return;
     this.nudge(dt); this.point();
     this.listen(dt);
@@ -200,8 +202,8 @@ export class Village {
     const now = S.asks[this.ask]; if (this.fin.on) this.fin.lights(v); else if (now && !now.done) H.lights(now.part || now.lit, now.ready);
     const wanted = new Set(open.filter((a) => a.ready).flatMap((a) => a.parts.flatMap((p) => p.of || []))), half = v.filter((o) => o.m.useful && !keeps.includes(o) && o.seen > 0.12 && o.clear > 0.5 && o.size > 0.3);
     H.frame([...keeps.filter((o) => o.m.useful || wanted.has(o.id)).map((o) => ({ ...o, wanted: wanted.has(o.id) })), ...half.map((o) => ({ ...o, half: true }))].slice(0, 9));
-    const why = now && !now.done && !now.ready && !this.fin.on ? S.why(now, v) : null; this.whyFor = why && why === this.whyWas ? (this.whyFor || 0) + 0.09 : 0; this.whyWas = why;
-    H.remark(this.whyFor > 0.35 ? words().why[why] : half.length && !keeps.some((o) => o.m.useful) ? words().partial : '');
+    const why = now && !now.done && !now.ready && !this.fin.on && !keeps.some((o) => o.m.useful && !wanted.has(o.id) && !now.parts.some((q) => [].concat(q.of || []).includes(o.id))) ? S.why(now, v) : null; this.whyFor = why && why === this.whyWas ? (this.whyFor || 0) + 0.09 : 0; this.whyWas = why;
+    H.remark(this.whyFor > 0.35 ? words().why[why] : half.length && !keeps.some((o) => o.m.useful) && !(now && !now.done && (now.part || []).some((q) => q >= 0.5)) ? words().partial : '');
     // whoever stands in the middle has a name
     const N = words().names, mid = v.filter((o) => (N[o.id] || o.id === 'flyer') && o.seen > 0.3 && o.size > 0.07 && Math.hypot(Math.max(0, Math.abs(o.X) - (o.x1 - o.x0) * 0.5), Math.max(0, Math.abs(o.Y) - (o.y1 - o.y0) * 0.5)) < 0.10).sort((a, b) => a.d - b.d)[0], id = mid && (mid.id === 'flyer' ? 'brother' : mid.id); this.stare = id === this.stared ? (this.stare || 0) + 0.09 : 0; this.stared = id; H.who(id && this.stare > 0.25 ? N[id] : id && H.named === N[id] ? N[id] : '');
     if (!v.length) { this.empty = (this.empty || 0) + 0.09; if (this.empty > 4 && !save.village.tips.wheel2) this.tip('wheel'); }
@@ -257,6 +259,7 @@ export class Village {
   /** she has something to say about who you have brought along, once */
   remarkOn(keeps) {
     const w = words(), heard = save.village.heard, o = [...keeps].sort((a, b) => b.size - a.size).find((q) => w.held[q.id] && !heard[q.id]);
+    const two = this.dog?.mine && !heard.two && keeps.some((q) => q.id === 'dog'); if (two) { heard.two = 1; this.later(o ? 6 : 1.4, () => { this.speak(w.dog.two, 2.6); this.dog.bark(1, 0.4); }); }
     if (!o) return; heard[o.id] = 1;
     this.later(1.1, () => { this.speak(w.held[o.id], 4.4); if (o.id === 'brother') this.later(4.8, () => this.speak(w.held.brother2, 3.6)); });
   }
@@ -307,6 +310,7 @@ export class Village {
     const S = this.S, w = words(), d = save.village, a = S.asks[this.ask]; if (this.fin.on) { this.fin.hint(); return; } if (!a || a.done) return;
     const n = d.hints[a.id] = (d.hints[a.id] || 0) + 1, l = a.by ? w.hint[a.id] : w.asks[a.id].slice(2); if (this.tipped === 'stuck' || this.tipped === 'list') this.tip(null);
     this.speak(l[(n - 1) % l.length], 5.5);
+    if (n === 2) this.later(2.4, () => { if (!this.tipped && this.marker) this.tip(save.village.dog > 1 ? 'lead2' : 'lead', 5); });
     if (n >= 2) this.marker = { x: a.stand[0], z: a.stand[1], hours: a.hours, id: a.id };
   }
   /** the way there: an arrow under her sentence, and a lighter piece of film */
@@ -333,6 +337,7 @@ export class Village {
       this.hear_ = 0.2;
       let near = 0; for (const m of this.cast.list) if (m.person) { const q = m.at(S.tau); if (!q.hide && Math.hypot(q.x - S.x, q.z - S.z) < 14) near++; }
       g.sound.bed('crowd', (0.02 + 0.98 * u) * clamp(near / 9) * 0.34 * (0.35 + 0.65 * day)); g.sound.bed('birds', (0.05 + 0.95 * u) * day * 0.10); g.sound.bed('crickets', (0.04 + 0.96 * u) * (1 - day) * 0.12); g.sound.bed('gale', 0.028 * (1 - u)); g.sound.bed('water', 0.07 - 0.035 * u + this.dusk * 0.05);
+      g.sound.bed('beat', this.fin.on ? 0 : clamp(1.15 - Math.hypot(S.x + 6.5, S.z + 10.4) / 24) ** 2 * 0.20 * (1 - 0.92 * u));
     }
     // the day has its own sounds: the bell, the elephant, the drum on the stage
     const a = this.lastTau, b = S.tau; this.lastTau = b;
@@ -380,9 +385,9 @@ export class Village {
   figure(m, p, lift, o = {}) {
     const R = this.g.R, t = o.time ?? this.t, q = { x: p.x, y: p.y - lift, z: p.z, yaw: p.yaw || 0, tilt: p.roll || 0, scale: (m.k || 1) * (p.k || 1), phase: m.phase ??= (m.id.length * 1.7 + m.id.charCodeAt(0)) % 6.28 };
     if (m.kit) return { kit: true, item: { ...q, y: p.y, mesh: this.stock[p.kit || m.kit], scale: 1, held: o.held || 0, flash: o.flash || 0, nod: p.lean ? -0.41 : p.flat ? Math.PI / 2 : 0, age: 0, lit: o.lamps } };
-    const mesh = R.meshes[p.mesh || m.mesh]; if (!mesh) return null;
+    const mesh = R.meshes[m.id === 'dog' ? (p.walk ? (Math.floor(t * 6) % 2 ? 'puprun' : 'puprun2') : p.do === 'sit' ? 'pupsit' : m.mesh) : p.mesh || m.mesh]; if (!mesh) return null;
     const calm = o.held ? 0 : 1, live = calm * Math.sin(t * 1.7 + m.phase), D = p.do;
-    if (D === 'up') q.nod = -0.30; else if (D === 'push') { q.nod = 0.30; q.x += Math.sin(q.yaw) * 0.04 * Math.sin(t * 9 + m.phase) * calm; } else if (D === 'hide') { q.nod = 0.20; q.yaw += Math.max(0, Math.sin(t * 2.1)) * 0.9 * Math.sign(Math.sin(t * 0.9)) * calm; } else if (D === 'read') q.nod = 0.14; else if (D === 'dare') { q.nod = 0.10 + 0.10 * Math.sin(t * 5) * calm; } else if (D === 'peer' || D === 'count') q.nod = D === 'peer' ? 0.42 : 0.16; else if (D === 'jump' || D === 'laugh') q.y += Math.abs(Math.sin(t * 7 + m.phase)) * 0.14 * calm; else if (D === 'ouch') q.nod = 0.35; else if (D === 'ring') q.nod = 0.16 * Math.sin(t * 2.6) * calm; else if (D === 'sing' || D === 'play') { q.tilt = 0.07 * Math.sin(t * 2.2 + m.phase) * calm; q.yaw += 0.18 * Math.sin(t * 1.1) * calm; } else if (D === 'busy' || D === 'lamp') q.yaw += 0.16 * Math.sin(t * 3) * calm; else if (D === 'call') { q.nod = -0.08 + 0.07 * Math.sin(t * 3.2) * calm; } else if (D === 'nap') q.tilt = 0.03 * Math.sin(t * 1.1) * calm; else if (D === 'bow') q.nod = 0.24;
+    if (D === 'up') q.nod = -0.30; else if (D === 'push') { q.nod = 0.30; q.x += Math.sin(q.yaw) * 0.04 * Math.sin(t * 9 + m.phase) * calm; } else if (D === 'hide') { q.nod = 0.20; q.yaw += Math.max(0, Math.sin(t * 2.1)) * 0.9 * Math.sign(Math.sin(t * 0.9)) * calm; } else if (D === 'read') q.nod = 0.14; else if (D === 'dare') { q.nod = 0.10 + 0.10 * Math.sin(t * 5) * calm; } else if (D === 'peer' || D === 'count') q.nod = D === 'peer' ? 0.42 : 0.16; else if (D === 'jump' || D === 'laugh') q.y += Math.abs(Math.sin(t * 7 + m.phase)) * 0.14 * calm; else if (D === 'ouch') q.nod = 0.35; else if (D === 'ring') q.nod = 0.16 * Math.sin(t * 2.6) * calm; else if (D === 'sing' || D === 'play') { q.tilt = 0.07 * Math.sin(t * 2.2 + m.phase) * calm; q.yaw += 0.18 * Math.sin(t * 1.1) * calm; } else if (D === 'busy' || D === 'lamp') q.yaw += 0.16 * Math.sin(t * 3) * calm; else if (D === 'call') { q.nod = -0.08 + 0.07 * Math.sin(t * 3.2) * calm; } else if (D === 'peck') q.nod = 0.55 * (0.5 + 0.5 * Math.sin(t * 13)); else if (D === 'graze') q.nod = 0.16; else if (D === 'drink') q.nod = 0.08 + 0.05 * Math.sin(t * 1.6) * calm; else if (D === 'plant') q.nod = 0.12; else if (D === 'nap') q.tilt = 0.03 * Math.sin(t * 1.1) * calm; else if (D === 'bow') q.nod = 0.24;
     return { item: { ...q, mesh, color: paint(m.color), squash: 1 + (p.still ? live * 0.012 : 0), base: D === 'nap' || D === 'swim' ? 0 : Math.min(0.9, (m.w || 0.34) * 1.35), wide: 1.2, hot: o.held ? 0.16 * o.held : 0, flash: o.flash || 0, excite: 0, fade: o.solid ? 1 : this.close(p, m.id === 'elephant' ? 1.05 : undefined) } };
   }
   /** what was here at this hour */
@@ -397,8 +402,9 @@ export class Village {
       const f = this.figure(m, q, lift, { lamps }); if (!f) continue; if (f.item.fade <= 0) continue; (f.kit ? kit : things).push(f.item);
       if (q.do === 'swim') { const a = (S.tau % 0.9); ripples.push({ x: q.x, z: q.z, age: a, k: 1.0 }, { x: q.x, z: q.z, age: a + 0.9, k: 0.8 }); }
     }
-    if (h > 19.6) { const a = 158 * DEG, d = 90; things.push({ mesh: g.R.meshes.moon, x: S.x + Math.sin(a) * d, y: 46, z: S.z - Math.cos(a) * d, yaw: Math.atan2(-Math.sin(a), Math.cos(a)), scale: 7, color: LIN.yellow, squash: 1, base: 0, hot: 0.2, phase: 1 }); }
+    if (h > 19.6) { const a = MOON.turn * DEG, d = MOON.far; things.push({ mesh: g.R.meshes.moon, x: S.x + Math.sin(a) * d, y: MOON.up - lift, z: S.z - Math.cos(a) * d, yaw: Math.atan2(-Math.sin(a), Math.cos(a)), scale: 9, color: LIN.yellow, squash: 1, base: 0, hot: 0.2, phase: 1 }); }
     const supper = smooth(18.5, 18.9, h) * smooth(20.7, 20.4, h); if (supper > 0.02) dots.push({ x: TABLE[0], y: 2.75 - lift, z: TABLE[1], size: 5.2, color: [1, 0.70, 0.36], alpha: 0.42 * supper }, { x: TABLE[0], y: 2.95 - lift, z: TABLE[1], size: 0.55, color: [1, 0.86, 0.55], alpha: 0.9 * supper });
+    const cook = Math.max(smooth(16.6, 17.6, h) * smooth(20.2, 19.2, h), smooth(6.0, 6.2, h) * smooth(8.0, 7.2, h) * 0.7, smooth(10.8, 11.3, h) * smooth(12.8, 12.2, h) * 0.6); if (cook > 0.03) { const night = clamp(lamps), c = [lerp(0.80, 0.16, night), lerp(0.74, 0.15, night), lerp(0.74, 0.26, night)]; for (const [x, y, z, o] of FIRES) for (let i = 0; i < 7; i++) { const k = (time * 0.055 + i / 7 + o) % 1; dots.push({ x: x + k * 2.2 + 0.25 * Math.sin(k * 9 + o * 7), y: y + k * 5.6 - lift, z: z - k * 1.1, size: 0.7 + k * 3.2, color: c, alpha: 0.42 * cook * Math.min(1, k * 7) * (1 - k) ** 1.1, smoke: true }); } }
     if (lamps > 0.05) { for (const [x, z, turn] of LAMPS) dots.push({ x: x + Math.sin(turn * DEG) * 0.55, y: LANE + 2.6 - lift, z: z + Math.cos(turn * DEG) * 0.55, size: 1.1, color: [1, 0.72, 0.34], alpha: 0.30 * lamps }); for (let i = 0; i < 26; i++) dots.push({ x: Math.sin(i * 2.4) * (6 + i) + Math.sin(time * 0.4 + i), y: 1.2 + Math.sin(time * 0.7 + i * 1.3) * 0.6 + (i % 5) * 0.4, z: -12 + Math.cos(i * 2.4) * (6 + i), size: 0.05, color: [1, 0.9, 0.45], alpha: (0.5 + 0.5 * Math.sin(time * 2 + i)) * lamps }); }
     return { time, sky, things, kit, dots, ripples, cloudSet: 1, cloudDrift: (S.tau / DAY) * 0.12, lift, age: 0, lamps: clamp(lamps), flow: 0.5, lens: {} };
   }
@@ -413,7 +419,7 @@ export class Village {
     const o = this.openAt === undefined ? 0 : easeOut(clamp((this.t - this.openAt) / 1.1)), k = this.rattle && this.t - this.rattle < 0.4 ? Math.sin((this.t - this.rattle) * 60) * 0.012 : 0;
     kit.push({ mesh: this.stock.leaf, x: GATE.x - GATE.w, y: GATE.y, z: GATE.z, yaw: -o * 1.75 + k }, { mesh: this.stock.leaf, x: GATE.x + GATE.w, y: GATE.y, z: GATE.z, yaw: Math.PI + o * 1.75 + k }, { mesh: this.stock.gauge, x: 3.0, y: 0.75, z: 4.1, yaw: 0.2, age: 0 });
     { const off = this.offAt === undefined ? (S.know.tin ? 1 : 0) : easeOut(clamp((this.t - this.offAt) / 0.7)); kit.push({ mesh: this.stock.knob, x: POST.x + off * 0.02, y: POST.y - off * 0.16, z: POST.z + off * 0.34, yaw: off * 2.4, nod: off * 1.2 }); if (S.know.hide) { if (off > 0.3 && this.t - (this.offAt ?? -99) < 2.6) kit.push({ mesh: this.stock.coins, x: POST.x, y: POST.y + 0.01, z: POST.z, yaw: 0.4, scale: 1.5, held: 0.4 }); if (!S.know.tin) dots.push({ x: POST.x - 0.06, y: POST.y + 0.27 - lift, z: POST.z + 0.05, size: 0.018 + 0.006 * Math.sin(this.t * 4), color: [1, 0.86, 0.45], alpha: 0.6 + 0.35 * Math.sin(this.t * 4) }); } }
-    this.folk.draw(things, lift); this.birds.draw(things, lift); this.fin.draw(things, kit, dots, lift);
+    this.folk.draw(things, lift); this.dog.draw(things, lift); this.birds.draw(things, lift); this.fin.draw(things, kit, dots, lift);
     // lotus on the water, and more of it wherever a photograph has been taken
     for (const [x, z, s] of PADS) kit.push({ mesh: this.stock.pads, x, y: lift, z, yaw: x, scale: s, age: 0.35 });
     for (const a of S.asks) { const k = this.glow[a.id]; if (!k) continue; for (let i = 0; i < 7; i++) { const u = clamp(k * 2.2 - i * 0.17); if (u <= 0) continue; const an = i * 2.4 + a.i, r = a.spot[2] * (0.30 + 0.62 * ((i * 0.618 + a.i * 0.37) % 1)), x = a.spot[0] + Math.sin(an) * r, z = a.spot[1] + Math.cos(an) * r; const y = S.now.floor(x, z, lift + 0.02); if (y > lift - 0.01 || y < -50) continue; kit.push({ mesh: this.stock.bloom, x, y: lift + Math.sin(this.t * 0.9 + i * 2 + a.i) * 0.006, z, yaw: an + Math.sin(this.t * 0.2 + i) * 0.2, scale: easeOut(u) * (0.85 + 0.5 * ((i * 0.37) % 1)), age: 0 }); } }
@@ -430,4 +436,6 @@ export class Village {
   }
 }
 /** sounds that belong to an hour: from, to, every so many seconds, which, where, how loud, how high */
-const CUES = [[6, 6.35, 2.1, 'toll', 25, -44, 1.0, 1], [12, 12.6, 2.1, 'toll', 25, -44, 1.0, 1], [6.6, 7.4, 4.1, 'trumpet', 0, 48, 0.4, 1], [9.2, 9.75, 1.5, 'trumpet', 0, 4, 0.5, 1], [13.9, 14.3, 2.6, 'trumpet', -30, -6, 0.4, 1.1], [15.0, 15.85, 0.9, 'drum', 9, -30, 0.35, 1.3], [20.24, 20.3, 0.5, 'splash', 3, 0, 0.9, 0.9], [20.3, 22, 1.05, 'drum', 0, -34, 0.4, 1], [20.35, 22, 4.2, 'erhu', -5, -29, 0.45, 1], [6.1, 14, 5.6, 'erhu', -1.9, 9.3, 0.30, 0.9], [7.2, 19, 7.3, 'honk', 0, 0, 0.12, 1]];
+const CUES = [[6, 6.35, 2.1, 'toll', 25, -44, 1.0, 1], [12, 12.6, 2.1, 'toll', 25, -44, 1.0, 1], [6.6, 7.4, 4.1, 'trumpet', 0, 48, 0.4, 1], [9.2, 9.75, 1.5, 'trumpet', 0, 4, 0.5, 1], [13.9, 14.3, 2.6, 'trumpet', -30, -6, 0.4, 1.1], [15.0, 15.85, 0.9, 'drum', 9, -30, 0.35, 1.3], [20.24, 20.3, 0.5, 'splash', 3, 0, 0.9, 0.9], [20.3, 22, 1.05, 'drum', 0, -34, 0.4, 1], [20.35, 22, 4.2, 'erhu', -5, -29, 0.45, 1], [6.1, 14, 5.6, 'erhu', -1.9, 9.3, 0.30, 0.9], [7.2, 19, 7.3, 'honk', 0, 0, 0.12, 1], [6.5, 18.6, 9.7, 'quack', -14, 0, 0.16, 1], [6.1, 17.9, 8.3, 'cluck', -14.5, -22.5, 0.20, 1], [6.3, 17.6, 11.9, 'cluck', 14.2, 21.4, 0.20, 1.08], [7, 18, 23, 'moo', -57, -33, 0.7, 1]];
+/** chimneys, and when somebody is cooking under them */
+const FIRES = [[-31.2, 7.6, -22.6, 0], [-19.6, 5.6, -28.6, 0.7], [17.2, 5.7, -14.6, 0.3], [-19.0, 8.2, 14.6, 0.5], [33.6, 5.7, 14.4, 0.9], [17.4, 5.6, 31.6, 0.2], [-34.6, 5.6, 45.2, 0.6], [-88, 5.2, -46, 0.4], [92, 5.2, -52, 0.8], [104, 5.2, 34, 0.1]];

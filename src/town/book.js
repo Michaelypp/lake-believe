@@ -1,6 +1,7 @@
 // The notebook: what Grandma said, what the others asked for, everybody you have met, and the map she drew.
 import { words } from './words.js';
 import { HOUSES, STAGE, TOWER, TREE, WELL, HOME } from './map.js';
+import { fields, PEAK, pathX, SCARECROW } from './country.js';
 import { FOLK } from './folk.js';
 import { el, fill } from '../ui/dom.js';
 import { save } from '../save.js';
@@ -24,7 +25,7 @@ export function notebook(v, page = null) {
     map: () => { const c = el('canvas.vmap', { role: 'img', 'aria-label': w.tabs.map }); requestAnimationFrame(() => drawMap(c, v)); return [c]; },
   };
   const tabs = TABS.map((k) => el('button.vtab', { onclick: () => turn(k) }, w.tabs[k]));
-  const turn = (k) => { tab = v.page = k; tabs.forEach((t, i) => { t.classList.toggle('on', TABS[i] === k); t.setAttribute('aria-pressed', String(TABS[i] === k)); }); fill(body, pages[k]()); g.sound.play('swish', { gain: 0.08, wet: 0.3 }); };
+  const turn = (k) => { tab = v.page = k; tabs.forEach((t, i) => { t.classList.toggle('on', TABS[i] === k); t.setAttribute('aria-pressed', String(TABS[i] === k)); }); fill(body, pages[k]()); body.closest('.vbook')?.classList.toggle('onmap', k === 'map'); g.sound.play('swish', { gain: 0.08, wet: 0.3 }); };
   const again = el('button.btn.ghost', { onclick: () => { if (!sure) { sure = true; again.textContent = w.sure; return; } v.restart(); } }, w.restart);
   g.hud.screen(el('div.screen.placeend.book.vbook', el('div.wrap', el('div.vhead', el('h2.hand', { text: w.roll }), el('span.vnum', { text: w.done(n, own.length) })), el('div.vtabs', tabs), body,
     el('div.row.vrow', el('button.btn.main', { onclick: () => v.resume() }, w.resume), el('button.btn.light', { onclick: () => g.screens.settings() }, w.settings), again, el('button.btn.ghost', { onclick: () => { v.leave(); g.toTitle(); } }, w.quit)))));
@@ -54,15 +55,26 @@ async function card(v, a, k) {
 
 /** drawn from memory, sixty years later, with a ball-point pen */
 export function drawMap(c, v) {
-  const w = words(), S = v.S, W = Math.min(1100, c.clientWidth || 900), k = Math.min(2, devicePixelRatio || 1), x0 = -48, x1 = 56, z0 = -60, z1 = 64, H = Math.round(W * (z1 - z0) / (x1 - x0)); c.width = W * k; c.height = H * k; c.style.aspectRatio = `${W} / ${H}`;
-  const x = c.getContext('2d'), s = W / (x1 - x0), X = (a) => (a - x0) * s, Z = (b) => (b - z0) * s, ink = '#33507e', red = '#d9482f'; x.scale(k, k);
+  const w = words(), S = v.S, W = Math.min(1100, c.clientWidth || 900), k = Math.min(2, devicePixelRatio || 1), fx = (a) => (a < -48 ? -48 + (a + 48) * 0.55 : a > 56 ? 56 + (a - 56) * 0.55 : a), fz = (b) => (b < -62 ? -62 + (b + 62) * 0.42 : b), x0 = fx(-72), x1 = fx(72), z0 = fz(-152), z1 = 64, H = Math.round(W * (z1 - z0) / (x1 - x0)); c.width = W * k; c.height = H * k; c.style.aspectRatio = `${W} / ${H}`;
+  const x = c.getContext('2d'), s = W / (x1 - x0), X = (a) => (fx(a) - x0) * s, Z = (b) => (fz(b) - z0) * s, ink = '#33507e', red = '#d9482f'; x.scale(k, k);
   let seed = 7; const r = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647 - 0.5; };
   x.fillStyle = '#f6f1e4'; x.fillRect(0, 0, W, H); x.strokeStyle = 'rgba(80,120,170,.16)'; x.lineWidth = 1; for (let y = 26; y < H; y += 26) { x.beginPath(); x.moveTo(0, y); x.lineTo(W, y); x.stroke(); }
   x.lineCap = x.lineJoin = 'round';
   /** nobody draws a straight line at that age */
   const line = (pts, o = {}) => { x.strokeStyle = o.c || ink; x.lineWidth = o.w || 2; x.beginPath(); pts.forEach(([a, b], i) => { if (!i) { x.moveTo(X(a), Z(b)); return; } const [p, q] = pts[i - 1], n = Math.max(1, Math.round(Math.hypot(a - p, b - q) / 5)); for (let j = 1; j <= n; j++) x.lineTo(X(p + (a - p) * j / n + r() * 0.35), Z(q + (b - q) * j / n + r() * 0.35)); }); if (o.f) { x.fillStyle = o.f; x.fill(); } x.stroke(); };
   const text = (t, a, b, size = 19, col = ink) => { x.fillStyle = col; x.font = `${size}px Hand, "Kaiti SC", KaiTi, serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineWidth = 5; x.strokeStyle = '#f6f1e4'; x.strokeText(t, X(a), Z(b)); x.fillText(t, X(a), Z(b)); };
-  const big = Math.max(13, Math.min(21, W / 46));
+  const big = Math.max(12, Math.min(21, W / 50));
+  // the fields: she knew whose each of them was, and what grew in it
+  for (const f of fields()) {
+    const [a, b] = f.c; if (Math.abs(a) > 74 || b < -112 || b > 53 || Math.hypot(a - PEAK.x, b - PEAK.z) < PEAK.r - 2) continue; line([...f.q, f.q[0]], { c: 'rgba(51,80,126,.30)', w: 1.3 });
+    for (let i = 0; i < 4; i++) { const u = (i % 2 ? 0.26 : -0.26) + r() * 0.16, t = (i < 2 ? -0.24 : 0.24) + r() * 0.16, p = f.q.reduce((o, q, j) => { const m = [(1 - 2 * u) * (1 - 2 * t), (1 + 2 * u) * (1 - 2 * t), (1 + 2 * u) * (1 + 2 * t), (1 - 2 * u) * (1 + 2 * t)][j] / 4; return [o[0] + q[0] * m, o[1] + q[1] * m]; }, [0, 0]);
+      if (f.kind === 'mustard') { x.fillStyle = 'rgba(236,178,30,.75)'; for (let j = 0; j < 4; j++) { x.beginPath(); x.arc(X(p[0]) + r() * 13, Z(p[1]) + r() * 10, 2.1, 0, 7); x.fill(); } } else if (f.kind === 'paddy') line([[p[0] - 1, p[1]], [p[0], p[1] - 0.5], [p[0] + 1, p[1]]], { c: 'rgba(43,98,234,.34)', w: 1.4 }); else for (const d of [-0.5, 0, 0.5]) line([[p[0] + d * 0.4, p[1] + 0.5], [p[0] + d * 1.4, p[1] - 0.7]], { c: 'rgba(77,138,68,.55)', w: 1.4 }); }
+  }
+  // the hill with the pagoda, much nearer than it was
+  line(Array.from({ length: 19 }, (_, i) => { const a = i / 18; return [PEAK.x - 40 + 80 * a, PEAK.z + 40 - 34 * Math.sin(Math.PI * a) ** 1.2]; }), { c: '#4d8a44', w: 2.4 }); line(Array.from({ length: 9 }, (_, i) => [PEAK.x + 22 + 34 * i / 8, PEAK.z + 34 - 14 * Math.sin(Math.PI * i / 8)]), { c: 'rgba(77,138,68,.6)', w: 2 });
+  for (let z = -68; z > -108; z -= 3.4) line([[pathX(z) - 1.3, z], [pathX(z) + 1.3, z]], { w: 1.8 });
+  { const px = X(PEAK.x), pz = Z(PEAK.z + 6), u = s * 0.95; x.strokeStyle = ink; x.lineWidth = 2.2; for (let i = 0; i < 5; i++) { const q = (2.5 - i * 0.32) * u, y = pz - i * 2.05 * u; x.beginPath(); x.moveTo(px - q * 0.62, y); x.lineTo(px - q * 0.56, y - 1.35 * u); x.moveTo(px + q * 0.62, y); x.lineTo(px + q * 0.56, y - 1.35 * u); x.moveTo(px - q * 1.25, y - 1.25 * u); x.quadraticCurveTo(px - q * 0.7, y - 1.5 * u, px, y - 2.05 * u); x.quadraticCurveTo(px + q * 0.7, y - 1.5 * u, px + q * 1.25, y - 1.25 * u); x.stroke(); } }
+  if (save.village.done.straw) { const [a, b] = SCARECROW; line([[a, b + 2.6], [a, b - 1.4]], { w: 2.4 }); line([[a - 2, b], [a + 2, b - 0.2]], { w: 2.4 }); line([[a - 1.3, b - 1.5], [a, b - 2.6], [a + 1.3, b - 1.5], [a - 1.3, b - 1.5]], { c: '#c08a1e', f: '#f6d876', w: 2 }); }
   // the canal, the lanes
   line([[-47, -4.4], [55, -4.4]]); line([[-47, 4.4], [55, 4.4]]); for (let i = 0; i < 22; i++) { const a = -45 + i * 4.6 + r() * 2, b = r() * 6; if (Math.abs(a) < 4) continue; line([[a, b], [a + 0.9, b - 0.5], [a + 1.8, b]], { c: 'rgba(43,98,234,.45)', w: 1.6 }); }
   for (const l of [[[-2.6, 8], [-2.6, 56], [-6, 70]], [[2.6, 8], [2.6, 56], [6, 70]], [[-46, 8.6], [-2.6, 8.6]], [[2.6, 8.6], [54, 8.6]], [[-46, -8.6], [-12, -8.6], [-12, -31], [12, -31], [12, -8.6], [54, -8.6]]]) line(l, { c: 'rgba(51,80,126,.4)', w: 1.4 });
@@ -73,7 +85,7 @@ export function drawMap(c, v) {
   for (const q of [3.4, 2.2]) line(Array.from({ length: 15 }, (_, i) => [TREE[0] + Math.sin(i / 14 * 6.283) * q + r() * 0.8, TREE[1] + Math.cos(i / 14 * 6.283) * q + r() * 0.8]), { c: '#4d8a44', w: 2 });
   line([[TOWER[0] - 2.6, TOWER[1] + 2.6], [TOWER[0] - 2.6, TOWER[1] - 2.6], [TOWER[0] + 2.6, TOWER[1] - 2.6], [TOWER[0] + 2.6, TOWER[1] + 2.6], [TOWER[0] - 2.6, TOWER[1] + 2.6], [TOWER[0], TOWER[1] - 6], [TOWER[0] + 2.6, TOWER[1] + 2.6]], { w: 2.4 });
   line(Array.from({ length: 11 }, (_, i) => [WELL[0] + Math.sin(i / 10 * 6.283) * 1.2, WELL[1] + Math.cos(i / 10 * 6.283) * 1.2]), { w: 2.6 });
-  const L = w.places; for (const [t, a, b] of [[L.arch, 0, 53.4], [L.rice, -14.6, 34.6], [L.tea, -16.2, 9.6 + 4], [L.photo, 16.6, 25.4], [L.bridge, 7.6, 0], [L.well, 11.4, -21.6], [L.tree, -7, -27.6], [L.stage, 0, -41.8], [L.tower, 25, -53.4], [L.school, 38, -31.4], [L.home, HOME[0], HOME[1] - 7], [L.canal, 40, 0.4]]) text(t, a, b, big);
+  const L = w.places; for (const [t, a, b] of [[L.arch, 0, 53.4], [L.rice, -14.6, 34.6], [L.tea, -16.2, 9.6 + 4], [L.photo, 16.6, 25.4], [L.bridge, 7.6, 0], [L.well, 11.4, -21.6], [L.tree, -7, -27.6], [L.stage, 0, -41.8], [L.tower, 25, -53.4], [L.school, 38, -31.4], [L.home, HOME[0], HOME[1] - 7], [L.canal, 40, 0.4], [L.pagoda, PEAK.x + 11, PEAK.z + 4], [L.fields, -60, -45]]) text(t, a, b, big);
   line([[-1.8, 59.4], [0, 61.6], [1.8, 59.4]], { c: red, w: 2.4 }); text(L.hill, lang.id === 'zh' ? -11 : -14, 60.4, big, red);
   // who is still waiting for something, and you
   if (!v.fin.on) for (const f of FOLK) { if (!f.ask || !save.village.met[f.id] || save.village.done[f.ask]) continue; x.fillStyle = '#ffcb2b'; x.beginPath(); x.arc(X(f.x), Z(f.z), big * 0.62, 0, 7); x.fill(); x.fillStyle = '#17131f'; x.font = `900 ${big * 0.85}px Round, sans-serif`; x.textAlign = 'center'; x.fillText('?', X(f.x), Z(f.z) + 1); }

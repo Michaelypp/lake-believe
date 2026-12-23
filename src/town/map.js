@@ -2,6 +2,8 @@
 import { Builder, Mesh, M, rnd, ragged } from './kit.js';
 import { house, arch, bridge, camphor, tree, hills, sign, lantern, SOIL, LANE, FLOOR } from './houses.js';
 import { P } from './props.js';
+import { country } from './country.js';
+import { today, roadside, T } from './today.js';
 
 export const WATER = { now: 0.735, then: 0.06 };          // how high the lake stands: over the paving by a finger, and far below the edge of the canal
 export const BRIDGE = { L: 10.6, wide: 3.6, top: 2.7, base: LANE, gap: [-2.4, 2.2] };
@@ -78,18 +80,18 @@ function land(B, now) {
   for (const [z, s] of [[4.42, 1], [-4.42, -1]]) for (let x = -45; x < 53; x += 2) { if (Math.abs(x + 1) < 3) continue; if ((Math.abs(x + 35) < 1.2 && s < 0) || (Math.abs(x - 11) < 1.2 && s > 0)) continue; B.box(x, x + 1.98, LANE - 0.25, LANE + 0.10, z - 0.16, z + 0.16, M.stone, { tint: 0.95 + 0.1 * rnd(x, z), low: 0.8 }); }
   for (const [x, z, turn] of [[-34, -4.4, 180], [12, 4.4, 0]]) B.in(x, z, turn, 0, () => { for (let i = 0; i < 6; i++) B.box(-1.15, 1.15, LANE - 0.9 - i * 0.2, LANE - 0.14 - i * 0.2, -0.34 - i * 0.34, 0.0 - i * 0.34, M.stone, { solid: true, tint: 0.95, low: 0.75 }); });
   // the road comes down the hill in the south
-  B.solid(-3.4, 3.4, -1, 4.2, 55, 74, { ramp: [4.2, LANE] }); B.solid(-12, 12, -3, 4.2, 74, 88); for (const q of [-1, 1]) { B.solid(q * 3.9 - 0.5, q * 3.9 + 0.5, -1, 7, 55.6, 74); B.solid(q * 9.6 - 3, q * 9.6 + 3, -1, 9, 73.2, 88); B.solid(q * 5.4 - 1.6, q * 5.4 + 1.6, -1, 9, 72.6, 74.2); }
+  B.solid(-198, 198, -3, 14, 51.6, 93, { h: hill });
   if (!B.geo) return;
   for (let i = 0; i < 19; i++) { const a = 55 + i, y = LANE + 3.5 * i / 19; B.sheet([-3.4, y, a], [-3.4, y + 3.5 / 19, a + 1], [3.4, y + 3.5 / 19, a + 1], [3.4, y, a], [0, 1, -0.18], M.flag, { tint: 0.92 }); }
   hillside(B, top);
 }
 /** how high the hill in the south is */
-const hill = (x, z) => {
-  const a = Math.abs(x), road = LANE - 0.03 + 3.5 * Math.min(1, Math.max(0, (z - 55) / 19)), t = Math.min(1, Math.max(0, (z - 52) / 20)), up = t * t * (3 - 2 * t), side = SOIL - 0.3 + up * (5.2 + 1.7 * Math.sin(x * 0.13 + 1.2) + 1.0 * Math.sin(x * 0.33 + z * 0.21) + (a > 30 ? (a - 30) * 0.10 : 0)), flat = z > 72 ? 6.4 : 3.5, k = Math.min(1, Math.max(0, (a - flat) / 5.5)), s = k * k * (3 - 2 * k), low = z > 86 ? (z - 86) * 0.5 : 0;
+export const hill = (x, z) => {
+  const a = Math.abs(x), road = LANE - 0.03 + 3.5 * Math.min(1, Math.max(0, (z - 55) / 19)), t = Math.min(1, Math.max(0, (z - 52) / 20)), up = t * t * (3 - 2 * t), side = SOIL - 0.3 + up * (5.2 + 1.7 * Math.sin(x * 0.13 + 1.2) + 1.0 * Math.sin(x * 0.33 + z * 0.21) + (a > 30 ? Math.min(a - 30, 46) * 0.10 : 0)), flat = z > 72 ? 6.4 : 3.5, k = Math.min(1, Math.max(0, (a - flat) / 5.5)), s = k * k * (3 - 2 * k), low = z > 86 ? (z - 86) * 0.5 : 0;
   return road + (side - road) * s - low;
 };
 function hillside(B, mat) {
-  const m = B.mesh, nx = 62, nz = 24, X = (i) => -62 + i * 2, Z = (j) => 51.5 + j * 1.75, id = [];
+  const m = B.mesh, nx = 96, nz = 24, X = (i) => { const k = i - 48; return Math.sign(k) * (Math.abs(k) <= 31 ? Math.abs(k) * 2 : 62 + (Math.abs(k) - 31) * 8); }, Z = (j) => 51.5 + j * 1.75, id = [];
   for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) { const x = X(i), z = Z(j), y = hill(x, z), e = 0.6; id.push(B.v(x, y, z, -(hill(x + e, z) - hill(x - e, z)) / (2 * e), 1, -(hill(x, z + e) - hill(x, z - e)) / (2 * e), mat, 0.94 + 0.12 * rnd(i, j), 1)); }
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i; m.q(id[a + nx + 1], id[a + nx + 2], id[a + 1], id[a]); }
 }
@@ -176,10 +178,12 @@ function dress(B, now) {
     put(9.5, -9.6, 0, () => P.jar(B, 0.4, 0.8, M.metal, false)); put(23.4, 6.9, 0, () => P.jar(B, 0.36, 0.7, M.metal, false)); put(-13.6, 6.8, 60, () => B.in(0, 0, 0, -0.1, () => P.boat(B, { roof: false, lamp: false })), SOIL); put(46, 2.0, 74, () => B.in(0, 0, 0, 0.0, () => P.boat(B, { roof: false, lamp: false, mat: M.wood })), WATER.now - 0.08);
     for (const [x, z] of [[-3.1, 44.4], [3.1, 26.0], [-3.1, 9.0], [11, -9.0], [-11, -9.0], [11, 9.0]]) put(x, z, 0, () => { B.box(-0.06, 0.06, 0, 1.4 + rnd(x, z) * 1.5, -0.06, 0.06, M.wood, { solid: true, tint: 0.8 }); });
     put(WELL[0], WELL[1], 0, () => P.well(B, true));
-    put(TREE[0], TREE[1], 0, () => perch(B, true));
+    put(TREE[0], TREE[1], 0, () => perch(B, true)); put(5.5, 52.3, -10, () => T.stele(B));
+    today(B); roadside(B, (x, z, turn, fn) => B.in(x, z, turn, hill(x, z) - 0.02, fn));
     return;
   }
   // Old Street
+  put(5.5, 52.3, -10, () => T.stele(B));
   for (const [x, z, turn] of LAMPS) put(x, z, turn, () => P.lamp(B, 0));
   put(-4.6, 48.4, 0, () => P.lion(B)); put(4.6, 48.4, 0, () => P.lion(B));
   for (const [z, w] of [[46.6, 5.4], [38.1, 5.6], [21.0, 5.6]]) put(0, z, 0, () => P.lights(B, w, 4.0, 5, 0.25)); for (const z of [42.4, 35.4, 26.4]) put(0, z, 0, () => P.flags(B, 5.4, 4.6)); put(0, 17.6, 0, () => P.washing(B, 6.0, 4.1, 3));
@@ -187,7 +191,7 @@ function dress(B, now) {
   // along the canal, south
   put(6.6, 7.2, 180, () => P.stall(B, { w: 2.4, cloth: M.blue, goods: 'fish', seed: 3 })); put(15.6, 7.4, 180, () => P.stall(B, { w: 2.2, cloth: M.red, goods: 'fruit', seed: 4 })); put(26, 7.4, 180, () => P.stall(B, { w: 2.2, cloth: M.leaf, goods: 'fruit', seed: 6 })); put(-14.4, 7.5, 180, () => P.stall(B, { w: 2.4, cloth: M.yellow, goods: 'cloth', seed: 5 })); put(-26, 7.4, 180, () => { P.crate(B, 0.7); B.in(0.8, 0.1, 15, 0, () => P.crate(B, 0.6)); B.in(0.3, 0, 40, 0.56, () => P.crate(B, 0.5)); }); put(40, 7.2, 180, () => { for (let i = 0; i < 4; i++) B.in(i * 0.85 - 1.2, (i % 2) * 0.3, i * 25, 0, () => (i % 2 ? P.crate(B, 0.75) : P.jar(B, 0.36, 0.72, M.orange))); });
   for (const x of [-22, -9, 9.5, 21, 33, 45]) { put(x, 8.6, 0, () => P.bamboo(B, 6, 4.2, x), SOIL); } for (const x of [-28, -9.5, 13.4, 27, 47]) put(x, -9.0, 0, () => P.bamboo(B, 7, 4.6, x), SOIL);
-  put(-30, 0.8, 0, () => P.lotus(B, 14, 3), WATER.then); put(-20, -2.4, 0, () => P.lotus(B, 10, 5), WATER.then); put(20, 2.6, 0, () => P.lotus(B, 12, 7), WATER.then); put(34, -2.6, 0, () => P.lotus(B, 9, 9), WATER.then);
+  put(-39, 1.2, 0, () => P.lotus(B, 14, 3), WATER.then); put(-20, -2.4, 0, () => P.lotus(B, 10, 5), WATER.then); put(20, 2.6, 0, () => P.lotus(B, 12, 7), WATER.then); put(34, -2.6, 0, () => P.lotus(B, 9, 9), WATER.then);
   put(-22.8, 2.9, 90, () => P.boat(B, { lit: 0.3 }), WATER.then); put(44, 3.0, 84, () => P.boat(B, { lit: 0.3 }), WATER.then); put(50, -2.2, 95, () => P.boat(B, { roof: false }), WATER.then); put(15.5, -3.0, 90, () => P.boat(B, { roof: true, lit: 0.3 }), WATER.then);
   // the square
   put(TREE[0], TREE[1], 0, () => perch(B, false)); put(WELL[0], WELL[1], 0, () => P.well(B)); put(0, -20, 0, () => { }); for (const s of [-1, 1]) { put(s * 9.4, -30.4, 0, () => P.bigdrum(B)); put(s * 10.4, -12, s * -90, () => P.stall(B, { w: 2.2, cloth: s > 0 ? M.red : M.yellow, goods: s > 0 ? 'toys' : 'sweets', seed: 8 + s })); }
@@ -212,7 +216,7 @@ export const LAMPS = [[-3.15, 44.4, 90], [3.15, 35.6, -90], [-3.0, 22.4, 90], [3
 /** everything that doesn't move, as a list of meshes, and what is solid in it */
 export function build(now, geo = true) {
   const chunks = [], solids = [], signs = [], part = (id, fn) => { const B = new Builder({ geo }); B.id = id; fn(B); if (geo) chunks.push(B.mesh); solids.push(...B.solids); if (B.signs) signs.push(...B.signs); return B; };
-  part('land', (B) => land(B, now));
+  part('land', (B) => land(B, now)); country(part, now);
   part('arch', (B) => B.in(0, 50, 0, LANE, () => arch(B, now)));
   part('bridge', (B) => { if (now) { bridge(B, { ...BRIDGE, to: BRIDGE.gap[0], bare: [1, 5] }); bridge(B, { ...BRIDGE, from: BRIDGE.gap[1] }); } else bridge(B, BRIDGE); });
   for (const h of HOUSES) part(h.id, (B) => B.in(h.x, h.z, h.turn, SOIL, () => house(B, h, now)));

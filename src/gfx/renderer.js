@@ -181,16 +181,19 @@ export class Renderer {
   }
 
   drawDots(scene, mirrored) {
-    const dots = scene.dots;
-    if (!dots || !dots.length) return;
+    if (!scene.dots?.length) return; const smoke = scene.dots.filter((d) => d.smoke); this.puffs(smoke.length ? scene.dots.filter((d) => !d.smoke) : scene.dots, mirrored); this.puffs(smoke, mirrored, true);
+  }
+  /** lights add to what is behind them; smoke covers it */
+  puffs(dots, mirrored, smoke = false) {
+    if (!dots.length) return;
     const gl = this.gl, a = new Float32Array(dots.length * 8);
     dots.forEach((d, i) => a.set([d.x, d.y, d.z, d.size, d.color[0], d.color[1], d.color[2], d.alpha ?? 1], i * 8));
     gl.bindBuffer(gl.ARRAY_BUFFER, this.dotBuf.vbo);
     gl.bufferData(gl.ARRAY_BUFFER, a, gl.DYNAMIC_DRAW);
     gl.enable(gl.BLEND);
-    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    if (smoke) gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE_MINUS_SRC_ALPHA); else gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     gl.depthMask(false);
-    this.dot.use().set({ uVP: mirrored ? this.VPM : this.VP, uPx: this.targetH / this.tan[1], uSoft: 0.6 });
+    this.dot.use().set({ uVP: mirrored ? this.VPM : this.VP, uPx: this.targetH / this.tan[1], uSoft: smoke ? 1 : 0.6, uBody: smoke ? 1 : 0.22 });
     gl.bindVertexArray(this.dotBuf.vao);
     gl.drawArrays(gl.POINTS, 0, dots.length);
     gl.depthMask(true);

@@ -10,7 +10,7 @@ const W = {
     tips: {
       raise: ['点一下鼠标，举起相机', '点快门，举起相机'], shoot: ['再点一下拍下来，右键放下', '再点快门拍下来'], walk: ['WASD 走，鼠标看，按住 Shift 快走', '左手拖着走，右手拖着看'],
       wheel: ['转滚轮：从前会往前走，也会往回倒', '拨动取景框底下的胶片，从前会往前走，也会倒回去'], keep: ['拍进照片的，会到现在来。你再拍一张，它就走', '拍进照片的，会到现在来。你再拍一张，它就走'], give: ['照片送给谁，里头的东西就留在谁那儿', '照片送给谁，里头的东西就留在谁那儿'],
-      list: ['按 Tab 翻纸条，按 H 问外婆', '点左上角的纸条翻看，点问号问外婆'], climb: ['对着往前走，就能爬上去', '对着往前走，就能爬上去'], stuck: ['按 H 问问外婆', '点纸条上的问号，问问外婆'], knob: ['点一下，把石头墩子拧开', '点快门，把石头墩子拧开'],
+      list: ['按 Tab 翻纸条，按 H 问外婆', '点左上角的纸条翻看，点问号问外婆'], climb: ['对着往前走，就能爬上去', '对着往前走，就能爬上去'], stuck: ['按 H 问问外婆', '点纸条上的问号，问问外婆'], knob: ['点一下，把石头墩子拧开', '点快门，把石头墩子拧开'], lead: ['跟着那只狗走', '跟着那只狗走'], lead2: ['跟着大黄走', '跟着大黄走'],
     },
     partial: '退远一点，拍全了才带得走', why: { near: '再走近一点', cut: '没拍全', hid: '被挡住了', more: '人还不够多' }, deep: '太深了', splash: '扑通。', barred: '从里头闩着', unbar: '门闩开了',
     asks: {
@@ -30,12 +30,17 @@ const W = {
       moons: ['月亮有两个。天上的归我哥，井里的归我。', '他说他那个大。我说我那个近。', '广场东边那口井。', '散戏以前，快十点了。'],
       jar: ['捉迷藏，我哥从天亮找到上学，也没找着我。', '我在缸里睡着了。他当我掉河里了，哭得满街都听见。', '我们家院子里，最大那口缸。墙高，你得站到大象背上，它下午两点在墙根底下歇脚。', '早上，天刚亮。'],
       far: ['我爸天天中午敲钟。他说从上头看，我们家只有指甲盖那么大。', '敲完了，他会朝家里挥挥手。我妈一次也没看见过。', '钟楼。楼下的门早砌死了，走钢丝的姑娘是从树上过去的。', '中午十二点。站到他后头，往家里看。'],
+      mirror: ['大象怕的不是人，是水里那一头。那天下午，他们俩又碰上了。我只要水里的那一头。', '一模一样。……胆子也一样小。', '就在我们家门口。隔着河，站到对岸来，往水里看。', '下午一点多，它在河边喝水。'],
+      kittens: ['那条鱼，猫只吃了一半，剩下的叼走了。我追出去，早没影了。', '……原来在这儿。三只。我找了它一下午。', '它顺着河边往西走的，贴着墙根。', '吃完就走，下午一点来钟。你跟着它。'],
+      ninth: ['镇上一共八盏路灯。老李说，他每天点九盏。', '第九盏不用添油。他说他够了一辈子，那天差点就够着了。', '最后一盏在桥北头的东边。你站近点，往上看。', '快十点，人都散了。'],
+      straw: ['全镇最老实的人，站了一整年，一句话没说。鸟都敢落他头上。', '那顶草帽是我爸的。他找了三天。', '他不在镇上。往西走，走到田里头。', '他什么时候都在。'],
+      ship: ['老人说，我们镇子是一条船，发大水也不怕。站到最高的地方看，桅杆都有。', '……他们没说错。六十年了，它还在。', '北边山上，塔底下。钟楼就是那根桅杆。', '点了灯以后最像。天擦黑再去。'],
     },
     wish: {
-      stream: '直播的小伙子：来点东西吧，什么都行。大点的。', bite: '钓鱼的大叔：哪怕来一条呢。', wed: '拍婚纱的：后头太空了。热闹点，人越多越好。', wait: '井边的老太太：他说他来。我等到开锣，他没来。', show: '小朋友：奶奶说这儿有大戏看。没有啊。', door: '找门的老先生：到了饭点，我妈会站在门口喊我。',
+      stream: '直播的小伙子：来点东西吧，什么都行。大点的。', bite: '钓鱼的大叔：哪怕来一条呢。', wed: '拍婚纱的：后头太空了。热闹点，人越多越好。', wait: '井边的老太太：他说他来。我等到开锣，他没来。', show: '小朋友：奶奶说这儿有大戏看。没有啊。', door: '找门的老先生：到了饭点，我妈会站在门口喊我。', dance: '跳舞的阿姨：音响有，扇子有，就缺一个领头的。',
     },
     hint: {
-      stream: ['大的？……大象就是从牌坊底下走进来的。', '一大早，不到七点半。'], bite: ['老周的桶，天天搁在摊子边上。', '白天都在。'], wed: ['人都在广场上，他俩后头。', '走钢丝的时候，全镇的人都在。站到桥头来拍。'], wait: ['你问她等到几点。……她走了以后呢？', '九点前后。他是跑着来的。'], show: ['戏台上啊。', '晚上八点半开锣，唱到散场。'], door: ['孙家老二？他妈喊他，半个镇子都听得见。戏台西边那一排。', '六点来钟，天还亮着。'],
+      stream: ['大的？……大象就是从牌坊底下走进来的。', '一大早，不到七点半。'], bite: ['老周的桶，天天搁在摊子边上。', '白天都在。'], wed: ['人都在广场上，他俩后头。', '走钢丝的时候，全镇的人都在。站到桥头来拍。'], wait: ['你问她等到几点。……她走了以后呢？', '九点前后。他是跑着来的。'], show: ['戏台上啊。', '晚上八点半开锣，唱到散场。'], door: ['孙家老二？他妈喊他，半个镇子都听得见。戏台西边那一排。', '六点来钟，天还亮着。'], dance: ['领头的得会蹦。广场上就有一个，脸画得花花绿绿的。', '半上午到下午两点多，他一直在那儿蹦。'],
     },
     folk: {
       streamer: { near: ['家人们，这就是那个水底下的镇子。', '……对，就这些。还有三个人在看。'], done: '家！人！们！！！', after: ['十万人了。……它吃什么？'], she: '你把它留给人家了？它一天要吃一百斤草。' },
@@ -44,16 +49,23 @@ const W = {
       snapper: { near: ['笑一个。……再笑一个。', '后头太空了，拍出来跟证件照似的。'], done: '好好好，人够了！都看镜头，看镜头！……行吧，看天也行。', after: ['这一组，绝了。'], she: '全镇都喝喜酒去了？' },
       oldlady: { near: ['他说，看戏以前，到井边来一趟。', '我等到开锣。他没来。'], done: '……鞋是湿的。', done2: '他来过。', after: ['傻子。掉河里了，也不说一声。'], she: '让她坐一会儿吧。' },
       kid: { near: ['奶奶说，这儿有大戏看。', '没有啊。'], done: '有！真有！', after: ['嘘。开始了。'], she: '让他坐前头，后头看不见。' },
+      vendor: { near: ['烤肠！五块一根，十块三根！', '水底下的镇子，开张做生意的就我一个。'], after: ['慢走啊，回来再来一根。', '那只狗？不是我的。它就爱看。'] },
+      tourist: { near: ['这水，还真就到脚脖子。', '我拍了四百多张了。……一张没看。'], after: ['等我回去慢慢看。'] },
+      scarfa: { near: ['风来了，快拍快拍！', '……拍了没有？'], after: ['再来一张！刚才我闭眼了。'] },
+      guide: { near: ['大家跟上！这条就是当年最热闹的街。', '……怎么个热闹法，我也没见过。'], after: ['左手边，墙。右手边，也是墙。'] },
+      netkid: { near: ['我看见一条鱼！这么大！', '……又跑了。'], after: ['嘘，它就在那底下。'] },
+      painter: { near: ['别动。……哦，我说的是云。', '这片紫色，我调了一上午。'], after: ['画到一半，它又变了。'] },
+      dancer: { near: ['一二三四，二二三四！', '停停停，没个领头的，全乱了。'], done: '哎哟，这个带劲！', done2: '跟上跟上，都跟着他！', after: ['五六七八，再来一遍！'], she: '他下了台，从来不笑的。……他笑了？' },
       oldman: { near: ['我家就在这一排。', '……都长一个样了。哪个门是我的？'], done: '妈。', done2: '我回来晚了。', after: ['她说，菜都热了三回了。'], she: '' },
     },
-    saw: '……他在桥上磨蹭什么呢？',
+    saw: '……他在桥上磨蹭什么呢？', dog: { who: '那是谁家的狗？……跟大黄一个样。', name: '……你叫它一声大黄，看它应不应。', two: '两个大黄。' },
     open: '行了，过了桥就不用我领着了。剩下的，你自己逛。',
     nudge: { rubble: '路断了？……米铺门口，早上总停着一辆板车。', home: '门推不开？里头闩着呢。那天大象在我们家墙根底下打过盹。', tower: '上不去？走钢丝的姑娘上得去。', tea: '楼上啊……点灯的老李傍晚才来，他有梯子。', gap: '桥断了？你举起来看看。' },
     held: {
       elephant: '你把它带回来干什么？它一天要吃一百斤草。', brother: '……他就在那儿站着？他还是那么高？', brother2: '他才十二。', mother: '妈？……你问问她，饭好了没有。', father: '我爸不爱照相，别让他看见。', girl: '那个扎辫子的，是我。', goose: '离那只鹅远点。', cart: '米铺的车。轮子是歪的，你当心。', ladder: '老李的梯子？他从来不借人。', rope: '你可别上去。……你上去了？', clown: '他下了台，从来不笑。', postman: '你问问他，有没有我们家的信。', teacher: '快，把背挺直了。', lamplighter: '他一来，天就黑了。', ferry: '坐船两分钱。', singer: '她卸了妆，谁都认不出来。', fishman: '问问他，那条鱼还要不要钱。', cat: '你把它放下，它自己会去找椅子。', fiddler: '他看不见，可是谁来了他都知道。', landlady: '赊账免谈。', acrobat: '全镇的男孩子都想娶她。我哥也想。', photoman: '他叫你别动，你就别动。', dog: '它谁家的饭都吃。', mahout: '他跟大象说的话，比跟人说的多。', tot: '这是谁家的孩子？……想不起来了。', ming: '这小子，一天到晚在河边转。', zhen: '她那条裙子，全镇就一条。', sunma: '孙家的。她喊儿子回家，我们也跟着往家跑。', boy1: '功课还没有我好。', uncleB: '一个橘子能跟你说半天。', boy2: '上课老睡觉，后来当了校长。', sonny: '喊三遍才肯回家。', auntA: '她家的梨要泡过水才卖。', auntB: '一匹布能裁出两匹来。', auntC: '两毛钱一包，她给我多抓了两颗。', uncleA: '他说他去过上海。', boatman: '唱得比那个唱戏的好。', carter: '那辆车，他一个人的。',
     },
     names: {
-      girl: '我', brother: '我哥', mother: '我妈', father: '我爸', elephant: '大象', mahout: '赶象的', clown: '小丑', acrobat: '走钢丝的', lamplighter: '点灯的老李', fishman: '卖鱼的老周', singer: '唱戏的', teacher: '老师', photoman: '照相的', landlady: '茶馆老板娘', postman: '邮差', goose: '那只鹅', fiddler: '拉胡琴的', boy1: '老师的儿子', boy2: '他同桌', tot: '不知道是谁家的', dog: '大黄', cat: '茶馆的猫', zhen: '阿珍', ming: '阿明', sunma: '孙家妈妈', sonny: '孙家老二', auntA: '卖水果的', auntB: '卖布的', auntC: '摆糖摊的', uncleA: '码头上的', uncleB: '卖橘子的', boatman: '撑船的', carter: '米铺的',
+      girl: '我', brother: '我哥', mother: '我妈', father: '我爸', elephant: '大象', mahout: '赶象的', clown: '小丑', acrobat: '走钢丝的', lamplighter: '点灯的老李', fishman: '卖鱼的老周', singer: '唱戏的', teacher: '老师', photoman: '照相的', landlady: '茶馆老板娘', postman: '邮差', goose: '那只鹅', fiddler: '拉胡琴的', boy1: '老师的儿子', boy2: '他同桌', tot: '不知道是谁家的', dog: '大黄', cat: '茶馆的猫', zhen: '阿珍', ming: '阿明', sunma: '孙家妈妈', sonny: '孙家老二', scarecrow: '稻草人', herd: '放牛的', auntA: '卖水果的', auntB: '卖布的', auntC: '摆糖摊的', uncleA: '码头上的', uncleB: '卖橘子的', boatman: '撑船的', carter: '米铺的',
     },
     fin: {
       gone: '（电话里只有水声。）', gone2: '红椅子那位？她从堤上绕过去了，往西。她说她有钥匙。', slip: '外婆不在椅子上了。',
@@ -66,7 +78,7 @@ const W = {
     done: (n, all) => `${n} / ${all}`, book: '本子', resume: '接着逛', restart: '从头再来', settings: '设置', quit: '回标题', close: '合上', sure: '会清掉这一卷的照片。再点一次就清。', loading: '水正在退',
     then: '那天', now: '今天', compare: '对比今天和那天', save: '存下来', saved: '存好了', cantSave: '这里存不了，截张图吧',
     tabs: { said: '外婆说的', folk: '别人托我的', map: '外婆画的地图', all: '镇上的人' }, people: (n, all) => `认识了 ${n} 个，还有 ${all - n} 个`, unknown: '还没碰上', here: '你在这儿', askHer: '问外婆', steps: (n) => `${n} 步`,
-    places: { arch: '牌坊', street: '老街', rice: '米铺', tea: '茶馆', photo: '照相馆', bridge: '桥', well: '井', tree: '大树', stage: '戏台', tower: '钟楼', school: '学校', home: '我们家', canal: '河', hill: '我坐在这儿' },
+    places: { arch: '牌坊', street: '老街', rice: '米铺', tea: '茶馆', photo: '照相馆', bridge: '桥', well: '井', tree: '大树', stage: '戏台', tower: '钟楼', school: '学校', home: '我们家', canal: '河', pagoda: '塔', fields: '田', hill: '我坐在这儿' },
   },
   en: {
     name: 'Huli', enter: 'Walk into the village', again: 'Back to the village', album: 'Grandma’s album', roll: 'The day the circus came',
@@ -75,7 +87,7 @@ const W = {
     tips: {
       raise: ['Click to hold up the camera', 'Tap the shutter to hold up the camera'], shoot: ['Click again to take the picture, right click to put it down', 'Tap the shutter again to take the picture'], walk: ['WASD to walk, mouse to look, Shift to go faster', 'Drag on the left to walk, on the right to look'],
       wheel: ['Turn the wheel: the past runs on, or back', 'Slide the film under the picture: the past runs on, or back'], keep: ['What’s in the photograph comes into today. Take another one and it’s gone', 'What’s in the photograph comes into today. Take another one and it’s gone'], give: ['Give a photograph away, and what’s in it stays with them', 'Give a photograph away, and what’s in it stays with them'],
-      list: ['Tab turns the notes, H asks Grandma', 'Tap the note to turn it, the question mark to ask Grandma'], climb: ['Keep walking against it to climb up', 'Keep walking against it to climb up'], stuck: ['Press H to ask Grandma', 'Tap the question mark to ask Grandma'], knob: ['Click to twist off the stone knob', 'Tap the shutter to twist off the stone knob'],
+      list: ['Tab turns the notes, H asks Grandma', 'Tap the note to turn it, the question mark to ask Grandma'], climb: ['Keep walking against it to climb up', 'Keep walking against it to climb up'], stuck: ['Press H to ask Grandma', 'Tap the question mark to ask Grandma'], knob: ['Click to twist off the stone knob', 'Tap the shutter to twist off the stone knob'], lead: ['Follow the dog', 'Follow the dog'], lead2: ['Follow Biscuit', 'Follow Biscuit'],
     },
     partial: 'Step back. It has to fit into the picture', why: { near: 'A little closer', cut: 'It has to fit in', hid: 'Something is in the way', more: 'Not enough of them yet' }, deep: 'Too deep', splash: 'Splash.', barred: 'Barred from the inside', unbar: 'The bar slides back',
     asks: {
@@ -95,12 +107,17 @@ const W = {
       moons: ['There were two moons. The one in the sky was my brother’s. Mine was in the well.', 'He said his was bigger. I said mine was closer.', 'The well is on the east side of the square.', 'Nearly ten, before the show was over.'],
       jar: ['Hide and seek. My brother looked for me from first light until school. He never found me.', 'I’d fallen asleep in the water jar. He thought I was in the river. The whole street heard him cry.', 'The biggest jar in our yard. The wall is high. Stand on the elephant, he was resting beside it at two in the afternoon.', 'Early. It had only just got light.'],
       far: ['My father rang the bell at noon. From up there, he said, our house was as small as a fingernail.', 'When he was done he always waved home. My mother never once noticed.', 'The bell tower. They bricked up the door long ago, but the girl on the rope got there from the tree.', 'Twelve o’clock. Stand behind him and look towards our house.'],
+      mirror: ['It wasn’t people the elephant was afraid of. It was the one in the water. In the afternoon those two met again. I only want the one in the water.', 'Exactly the same. … And just as scared.', 'Right outside our gate. Stand on the other side of the canal and look down into the water.', 'A little past one, when he was drinking.'],
+      kittens: ['The cat ate half of that fish and ran off with the rest. By the time I got outside he was gone.', '… So that’s where. Three of them. I looked for him all afternoon.', 'He went west along the canal, close to the wall.', 'Right after he’d eaten, about one. Follow him.'],
+      ninth: ['There were eight street lamps in the village. The lamplighter said he lit nine every night.', 'The ninth never needed any oil. All his life he’d been trying to reach it. That night he nearly did.', 'The last lamp is north of the bridge, on the east side. Stand close and look up.', 'Nearly ten, when everybody was going home.'],
+      straw: ['The most honest man in the village stood there all year and never said a word. Even the birds sat on his head.', 'That straw hat was my father’s. He looked for it for three days.', 'He didn’t live in the village. Go west, out into the fields.', 'He was there all day long.'],
+      ship: ['The old people said our village was a ship, so a flood couldn’t hurt it. From high enough you could see it, even the mast.', '… They were right. Sixty years, and it’s still there.', 'On the hill in the north, below the pagoda. The bell tower is the mast.', 'It looks most like one when the lamps are lit. Go at dusk.'],
     },
     wish: {
-      stream: 'The boy with the phone: give me something, anything. Something big.', bite: 'The angler: even one would do.', wed: 'The wedding photographer: it’s so empty behind them. The more people the better.', wait: 'The lady at the well: he said he’d come. I waited until the drums began. He didn’t.', show: 'The kid: Granny said there’s a big show here. There isn’t.', door: 'The old man looking for his door: at supper time my mother stood outside and called me.',
+      stream: 'The boy with the phone: give me something, anything. Something big.', bite: 'The angler: even one would do.', wed: 'The wedding photographer: it’s so empty behind them. The more people the better.', wait: 'The lady at the well: he said he’d come. I waited until the drums began. He didn’t.', show: 'The kid: Granny said there’s a big show here. There isn’t.', door: 'The old man looking for his door: at supper time my mother stood outside and called me.', dance: 'The dancing ladies: we’ve got music, we’ve got fans. All we need is somebody to lead.',
     },
     hint: {
-      stream: ['Something big? … The elephant came in through the gate.', 'First thing in the morning, before half past seven.'], bite: ['Old Zhou always had a bucket beside his stall.', 'It stood there all day.'], wed: ['Everybody was on the square, right behind those two.', 'When she walked the rope, the whole village was there. Take it from the bridge.'], wait: ['Ask her how long she waited. … And after she’d gone?', 'About nine. He came running.'], show: ['On the stage, where else.', 'It began at half past eight and went on until the end.'], door: ['The Suns’ second boy? When his mother called, half the village heard it. The row west of the stage.', 'About six. It was still light.'],
+      stream: ['Something big? … The elephant came in through the gate.', 'First thing in the morning, before half past seven.'], bite: ['Old Zhou always had a bucket beside his stall.', 'It stood there all day.'], wed: ['Everybody was on the square, right behind those two.', 'When she walked the rope, the whole village was there. Take it from the bridge.'], wait: ['Ask her how long she waited. … And after she’d gone?', 'About nine. He came running.'], show: ['On the stage, where else.', 'It began at half past eight and went on until the end.'], door: ['The Suns’ second boy? When his mother called, half the village heard it. The row west of the stage.', 'About six. It was still light.'], dance: ['Somebody who can jump. There was one on the square, with paint all over his face.', 'He was hopping about there from mid-morning until past two.'],
     },
     folk: {
       streamer: { near: ['So, everyone, this is it. The village under the lake.', '… Yeah. That’s all there is. Three people watching.'], done: 'EVERYONE!!!', after: ['A hundred thousand viewers. … What does it eat?'], she: 'You left him the elephant? It eats a hundredweight of grass a day.' },
@@ -109,16 +126,23 @@ const W = {
       snapper: { near: ['Smile. … Smile more.', 'It’s so empty behind you. Looks like a passport photo.'], done: 'Yes! That’s a crowd! Everybody look here. Here! … Fine, look at the sky.', after: ['Best set I’ve ever done.'], she: 'So the whole village went to a wedding.' },
       oldlady: { near: ['Before the show, he said, come to the well.', 'I waited until the drums began. He didn’t come.'], done: '… His shoe is wet.', done2: 'He came.', after: ['Silly boy. Fell into the canal and never said a word.'], she: 'Let her sit for a while.' },
       kid: { near: ['Granny said there’s a big show here.', 'There isn’t.'], done: 'There is! There is!', after: ['Shh. It’s starting.'], she: 'Let him sit in front, or he won’t see a thing.' },
+      vendor: { near: ['Sausages! One for five, three for ten!', 'I’m the only shop still open in the whole drowned village.'], after: ['Come back for another one.', 'That dog? Not mine. He just likes to watch.'] },
+      tourist: { near: ['It really only goes up to your ankles.', 'I’ve taken four hundred pictures. … Haven’t looked at one.'], after: ['I’ll look at them when I’m home.'] },
+      scarfa: { near: ['Here comes the wind! Quick, quick!', '… Did you get it?'], after: ['One more! I had my eyes shut.'] },
+      guide: { near: ['Stay together, please! This was once the liveliest street.', '… How lively? I never saw it either.'], after: ['On your left, a wall. On your right, another wall.'] },
+      netkid: { near: ['I saw a fish! This big!', '… Gone again.'], after: ['Shh. It’s right under there.'] },
+      painter: { near: ['Don’t move. … Oh, I meant the cloud.', 'I’ve been mixing that purple all morning.'], after: ['Halfway through, and it’s changed again.'] },
+      dancer: { near: ['One, two, three, four!', 'Stop, stop. Without a leader it’s a mess.'], done: 'Ooh, he’s got it!', done2: 'Everybody follow him!', after: ['Five, six, seven, eight, and again!'], she: 'Off stage he never smiled. … He’s smiling?' },
       oldman: { near: ['We lived in this row.', '… They all look the same now. Which door was mine?'], done: 'Mum.', done2: 'I’m late.', after: ['She says supper’s been warmed up three times.'], she: '' },
     },
-    saw: '… What is he fiddling with, on the bridge?',
+    saw: '… What is he fiddling with, on the bridge?', dog: { who: 'Whose dog is that? … He looks just like Biscuit.', name: '… Call him Biscuit. See if he comes.', two: 'Two Biscuits.' },
     open: 'There. You don’t need me to show you around any more. The rest you’ll find by yourself.',
     nudge: { rubble: 'The road’s blocked? … In the mornings there was always a handcart outside the rice shop.', home: 'The gate won’t open? It’s barred from the inside. The elephant had a nap right by our wall that day.', tower: 'No way up? The girl on the rope got there.', tea: 'Upstairs … The lamplighter comes in the evening. He has a ladder.', gap: 'The bridge is broken? Hold up the camera.' },
     held: {
       elephant: 'What did you bring him back for? He eats a hundredweight of grass a day.', brother: '… He’s standing there? Is he still that small?', brother2: 'He was only twelve.', mother: 'Mum? … Ask her if dinner’s ready.', father: 'My father hates having his picture taken. Don’t let him see you.', girl: 'The one with the pigtails, that’s me.', goose: 'Stay away from that goose.', cart: 'That’s the rice shop’s. Careful, one wheel is crooked.', ladder: 'The lamplighter’s ladder? He never lends it to anyone.', rope: 'Don’t you dare go up there. … You did, didn’t you?', clown: 'Off stage he never smiled.', postman: 'Ask him if there’s a letter for us.', teacher: 'Quick, sit up straight.', lamplighter: 'When he came round, it was night.', ferry: 'The ferry is two fen.', singer: 'Without the make-up nobody knew her.', fishman: 'Ask him if he still wants the money for that fish.', cat: 'Put him down. He’ll find himself a chair.', fiddler: 'He can’t see, but he always knew who it was.', landlady: 'No credit.', acrobat: 'Every boy in the village wanted to marry her. So did my brother.', photoman: 'If he says don’t move, don’t move.', dog: 'He had dinner at every house.', mahout: 'He talked more to the elephant than to people.', tot: 'Whose little one is that? … I can’t remember.', ming: 'That boy. Always hanging about by the canal.', zhen: 'There was only one dress like that in the village.', sunma: 'The Suns’ mother. When she called, all of us ran home.', boy1: 'My marks were better.', uncleB: 'He sold a story with each orange.', boy2: 'Slept through every lesson. Became a headmaster.', sonny: 'He had to be called three times.', auntA: 'She soaked her pears before she weighed them.', auntB: 'She could cut two bolts out of one.', auntC: 'Twenty fen a bag. She gave me two extra.', uncleA: 'He said he’d been to Shanghai.', boatman: 'He sang better than the singer.', carter: 'Nobody else was allowed to touch that cart.',
     },
     names: {
-      girl: 'me', brother: 'my brother', mother: 'my mother', father: 'my father', elephant: 'the elephant', mahout: 'his friend', clown: 'the clown', acrobat: 'the girl on the rope', lamplighter: 'the lamplighter', fishman: 'old Zhou', singer: 'the singer', teacher: 'our teacher', photoman: 'the photographer', landlady: 'the teahouse lady', postman: 'the postman', goose: 'that goose', fiddler: 'the fiddler', boy1: 'the teacher’s son', boy2: 'his friend', tot: 'nobody knows', dog: 'Biscuit', cat: 'the teahouse cat', zhen: 'Ah Zhen', ming: 'Ah Ming', sunma: 'the Suns’ mother', sonny: 'the Suns’ second boy', auntA: 'the fruit seller', auntB: 'the cloth seller', auntC: 'the sweets lady', uncleA: 'from the wharf', uncleB: 'the orange man', boatman: 'the ferryman', carter: 'from the rice shop',
+      girl: 'me', brother: 'my brother', mother: 'my mother', father: 'my father', elephant: 'the elephant', mahout: 'his friend', clown: 'the clown', acrobat: 'the girl on the rope', lamplighter: 'the lamplighter', fishman: 'old Zhou', singer: 'the singer', teacher: 'our teacher', photoman: 'the photographer', landlady: 'the teahouse lady', postman: 'the postman', goose: 'that goose', fiddler: 'the fiddler', boy1: 'the teacher’s son', boy2: 'his friend', tot: 'nobody knows', dog: 'Biscuit', cat: 'the teahouse cat', zhen: 'Ah Zhen', ming: 'Ah Ming', sunma: 'the Suns’ mother', sonny: 'the Suns’ second boy', scarecrow: 'the scarecrow', herd: 'the herd boy', auntA: 'the fruit seller', auntB: 'the cloth seller', auntC: 'the sweets lady', uncleA: 'from the wharf', uncleB: 'the orange man', boatman: 'the ferryman', carter: 'from the rice shop',
     },
     fin: {
       gone: '(Only the sound of water on the phone.)', gone2: 'The lady on the red chair? She went round by the dam, over to the west. She said she had a key.', slip: 'Grandma isn’t on her chair.',
@@ -131,7 +155,7 @@ const W = {
     done: (n, all) => `${n} / ${all}`, book: 'Notebook', resume: 'Keep walking', restart: 'Start over', settings: 'Settings', quit: 'Title', close: 'Close', sure: 'This clears the pictures on this roll. Press again to clear it.', loading: 'The water is going down',
     then: 'That day', now: 'Today', compare: 'Compare that day and today', save: 'Save', saved: 'Saved', cantSave: 'Can’t save here. Take a screenshot',
     tabs: { said: 'What Grandma said', folk: 'What the others asked for', map: 'Grandma’s map', all: 'Everybody in Huli' }, people: (n, all) => `You’ve met ${n}, ${all - n} to go`, unknown: 'Not met yet', here: 'you are here', askHer: 'Ask Grandma', steps: (n) => `${n} steps`,
-    places: { arch: 'the gate', street: 'Old Street', rice: 'rice shop', tea: 'teahouse', photo: 'photographer', bridge: 'the bridge', well: 'the well', tree: 'the big tree', stage: 'the stage', tower: 'bell tower', school: 'school', home: 'home', canal: 'the canal', hill: 'I’m sitting here' },
+    places: { arch: 'the gate', street: 'Old Street', rice: 'rice shop', tea: 'teahouse', photo: 'photographer', bridge: 'the bridge', well: 'the well', tree: 'the big tree', stage: 'the stage', tower: 'bell tower', school: 'school', home: 'home', canal: 'the canal', pagoda: 'the pagoda', fields: 'fields', hill: 'I’m sitting here' },
   },
 };
 export const words = () => W[lang.id] || W.en;

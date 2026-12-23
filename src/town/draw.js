@@ -60,7 +60,7 @@ void main() {
   float dist = length(uEye - vW), near = exp(-dist * .05);
   float g = n2(q * .21) - .5, f = n2(q * 1.7) - .5, tint = vT.x, glow = 0., emit = 0., gloss = .35;
   float age = uAge;
-  if (uAge > 0. && uPass < .5) { float k = 0., e = n2(w.xz * .22) * 2.6 - 1.3; for (int i = 0; i < 24; i++) { vec4 p = uSpot[i]; if (p.w <= 0.) continue; float r = p.z * p.w; k = max(k, smoothstep(r + 1.2, r * .55, length(w.xz - p.xy) + e)); } age *= 1. - .92 * k; if (m == 1) base = mix(base, uPal[0], .75 * k); }      // where somebody has remembered
+  if (uAge > 0. && uPass < .5) { float k = 0., e = n2(w.xz * .22) * 2.6 - 1.3; for (int i = 0; i < 24; i++) { vec4 p = uSpot[i]; if (p.w <= 0.) continue; float r = p.z * p.w; k = max(k, smoothstep(r + 1.2, r * .55, length(w.xz - p.xy) + e)); } age *= 1. - .90 * k; if (m == 1) { base = mix(base, uPal[0], .60 * k); tint *= 1. - .10 * k; } }      // where somebody has remembered
   if (m <= 1 || m == 16) {                                     // plaster: damp at the foot, streaked under the eaves
     tint *= 1. + g * .11 + f * .05;
     float run = n2(vec2(q.x * .9, q.y * .05)) - .5;
@@ -86,7 +86,9 @@ void main() {
     vec2 e = vec2(fract(u) * wd, fract(k.y / .74) * .74); float j = min(min(e.x, wd - e.x), min(e.y, .74 - e.y)), h = hash(vec2(c, r));
     tint *= mix(1., (.84 + .24 * h) * mix(.58, 1., smoothstep(.0, .05, j)), clamp(near * 1.7, 0., 1.)) * (1. + f * .10);
     n = normalize(n + vec3(hash(vec2(c, r + 4.)) - .5, 0., hash(vec2(c + 4., r)) - .5) * .06);
-  } else if (m == 19 || m == 12 || m == 23) { tint *= 1. + g * .5 + f * .35; base = mix(base, base * vec3(1.35, 1.15, .7), clamp(g + .5, 0., 1.) * .5); gloss = .1; }
+  } else if (m == 19 || m == 12 || m == 23) { tint *= 1. + g * .5 + f * .35; base = mix(base, base * vec3(1.35, 1.15, .7), clamp(g + .5, 0., 1.) * .5); gloss = .1; if (m == 12 && vT.z > .5) { float r = abs(fract((q.x * .94 + q.y * .34 + g * .5) / .46) - .5) * 2.; tint *= mix(1., .80 + .32 * smoothstep(.1, .8, r), clamp(near * 1.4, 0., 1.)); } }
+  else if (m == 10 && vT.z > .5) { float s = n2(q * 2.3) * .6 + n2(q * 5.1) * .4, k = smoothstep(.36, .54, s); base = mix(uPal[12] * 1.05, uPal[10] * 1.04, mix(.86, k, near)); tint *= 1. + g * .25; gloss = .1; }      // mustard in flower
+  else if (m == 17) { tint *= 1. + (n2(vec2(q.x * 3.1, q.y * .5)) - .5) * .42 * near + g * .12; gloss = .2; }
   else if (m == 13) { tint *= 1. + g * .35 + f * .2; gloss = .1; }
   else if (m == 8) { emit = vT.z * mix(.10, 1.5, uLamps) * .9; glow = vT.z * uLamps * .55; }
   else if (m == 15) { emit = mix(.25, 1.35, max(uLamps, vT.z)); glow = mix(.1, .75, max(uLamps, vT.z)); }
@@ -141,7 +143,7 @@ void main() {
   vec2 q = vW.xz, a1 = q * .11 + vec2(t * .010 + uFlow * t * .03, t * .014), a2 = q.yx * .23 + vec2(-t * .017, t * .008 + uFlow * t * .05); float e = .02;
   float h0 = n2(a1) + n2(a2) * .6, hx = n2(a1 + vec2(e, 0.)) + n2(a2 + vec2(0., e)) * .6, hz = n2(a1 + vec2(0., e)) + n2(a2 + vec2(e, 0.)) * .6;
   vec4 bd = texture(uBed, q / ${SIZE.toFixed(1)} + .5);
-  float in_ = step(max(abs(q.x), abs(q.y)), ${(SIZE / 2 - 0.5).toFixed(1)});
+  float in_ = smoothstep(${(SIZE / 2 - 0.5).toFixed(1)}, ${(SIZE / 2 - 9).toFixed(1)}, max(abs(q.x), abs(q.y)));
   float ground = mix(-3., bd.a * ${SPAN.toFixed(1)} + (${LOW.toFixed(1)}), in_), depth = max(uLift - ground, 0.);
   float calm = smoothstep(.0, .5, depth);
   vec2 slope = vec2(hx - h0, hz - h0) * .40 * mix(.30, 1., fade) * mix(.22, 1., calm) * (1. - uStill);

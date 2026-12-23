@@ -7,12 +7,12 @@ import { spanSolids } from '../../src/town/stock.js';
 import { at, DAY, HOUR } from '../../src/town/paths.js';
 import { fovFor } from '../../src/core/walk.js';
 
-export const START = [0.4, 76.4, 4.2, 0], BOUNDS = [-46, 54, -58, 80];
-export function world({ phone = false } = {}) {
+export const START = [0.4, 76.4, 4.2, 0], BOUNDS = [-46, 54, -58, 80];      // the village itself. The fields around it would take the walkers an hour
+export function world({ phone = false, bounds = BOUNDS } = {}) {
   const T = build(false, false), past = new Solids(T.solids), N = build(true, false);
   setSpan(spanSolids());
   const cast = castFor((x, z, y) => past.floor(x, z, y)), aspect = phone ? 0.47 : 1.78;
-  return { make(start = START) { const S = new Town({ solids: new Solids(N.solids), past, day: { length: DAY, from: 0, cast: cast.list, asks: ASKS }, start, water: WATER.now, bounds: BOUNDS }); S.setView(aspect, fovFor(aspect)); return S; }, cast, past };
+  return { make(start = START) { const S = new Town({ solids: new Solids(N.solids), past, day: { length: DAY, from: 0, cast: cast.list, asks: ASKS }, start, water: WATER.now, bounds }); S.setView(aspect, fovFor(aspect)); return S; }, cast, past };
 }
 const G = 0.6, key = (x, y, z) => `${Math.round(x / G)},${Math.round(z / G)},${Math.round(y / 1.1)}`;
 /** everywhere the feet can get from here, with what is held right now. The real walking, a third of a second at a time */
@@ -52,10 +52,10 @@ export function solve(S, places, ask, step = 1.5, limit = 400) {
     if (places.length) S.y = places[0][1];
     if (who.length && !ask.parts.every((p) => !p.when || !p.of || [].concat(p.of).filter((id) => { const m = S.day.cast.find((c) => c.id === id), w = m.at(t); S.tau = t; return !w.hide && (p.when.length < 2 || true) && when(p, m, w, S); }).length >= (p.n ?? [].concat(p.of).length))) continue;
     for (const p of places) {
-      const aims = who.map((id) => S.day.cast.find((c) => c.id === id)).map((m) => [m, m.at(t)]).filter(([, w]) => !w.hide), c = aims.length ? aims.reduce((a, [m, w]) => [a[0] + w.x, a[1] + (w.y || 0) + (m.h || 1) * 0.5, a[2] + w.z], [0, 0, 0]).map((v) => v / aims.length) : [0, 1.5, -18];
+      const aims = who.map((id) => S.day.cast.find((c) => c.id === id)).map((m) => [m, m.at(t)]).filter(([, w]) => !w.hide), c = aims.length ? aims.reduce((a, [m, w]) => [a[0] + w.x, a[1] + (w.y || 0) + (m.h || 1) * 0.5, a[2] + w.z], [0, 0, 0]).map((v) => v / aims.length) : [0, 1.5, -18], c0 = ask.aim || c;
       const between = (a, b) => { const u = Math.hypot(a[0] - p[0], a[2] - p[2]), w = Math.hypot(b[0] - p[0], b[2] - p[2]); return [p[0] + ((a[0] - p[0]) / u + (b[0] - p[0]) / w) * 5, p[1] + 1.52 + ((a[1] - p[1] - 1.52) / u + (b[1] - p[1] - 1.52) / w) * 5, p[2] + ((a[2] - p[2]) / u + (b[2] - p[2]) / w) * 5]; };
-      for (const target of ask.id === 'far' ? [between([aims[0][1].x, aims[0][1].y + 1.0, aims[0][1].z], [-34, 5, -21])] : [c]) {
-        const d = aim(S, p, ...target); if (d < 0.8 || d > 60) continue;
+      for (const target of ask.id === 'far' ? [between([aims[0][1].x, aims[0][1].y + 1.0, aims[0][1].z], [-34, 5, -21])] : [c0]) {
+        const d = aim(S, p, ...target); if (d < 0.8 || (d > 60 && !ask.aim)) continue;
         S.tau = t; S.asks.forEach((a) => { a.shut = a.id !== ask.id; a.done = false; a.ready = false; }); tried++;
         const v = S.look(); if (S.judge(v).length) { const l = v.filter((o) => who.includes(o.id)); out.push({ p: [...p], t, h: t / HOUR + 6, yaw: S.yaw, pitch: S.pitch, nice: l.reduce((n, o) => n + Math.min(0.55, o.size) * o.seen - 0.4 * Math.hypot(o.X, o.Y), 0) / Math.max(1, l.length) }); if (out.length >= limit) return out; }
       }
