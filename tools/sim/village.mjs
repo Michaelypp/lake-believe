@@ -82,7 +82,7 @@ if (process.argv[1]?.endsWith('village.mjs')) {
   const C = grow(br.p, 'with the bridge'); say('  over the canal?', has(C, 0, -12), ' yard?', has(C, -34, -13), ' balcony?', has(C, -2.2, 12, 3.66), ' perch?', has(C, -7, -22, 5.95), ' gallery?', has(C, 25, -40.8, 7), ' belfry?', has(C, 25, -44, 11.6, 2.2));
   const tryAll = (id, a, b, label, side, check) => { let best = null; for (const s of shots(S, thin(C.filter(side), 700), id, range(a, b, 10), 14)) { hold(S, s); const r = reach(S, s.p), l = [...r.values()]; if (check(l)) { best = l; for (const [k, p] of r) if (!all.has(k)) all.set(k, p); say(label.padEnd(34), 'yes, at', (s.t / HOUR + 6).toFixed(2), 'from', s.p.map((v) => v.toFixed(1)).join(' ')); break; } } if (!best) say(label.padEnd(34), 'NO'); return best; };
   const D = tryAll('ladder', 19.15, 20.1, 'the ladder up to the balcony', (p) => p[2] > 5 && p[2] < 26, (l) => has(l, -2.2, 12, 3.66));
-  const E = tryAll('elephant', 13.6, 14.4, 'the elephant over the wall', (p) => p[2] < -5 && p[1] < 2, (l) => has(l, -34, -13));
+  const E = tryAll('elephant', 13.75, 14.4, 'the elephant over the wall', (p) => p[2] < -5 && p[1] < 2, (l) => has(l, -34, -13));
   const F = tryAll('ropeladder', 13, 17.4, 'the ladder up the tree', (p) => p[2] < -5 && p[1] < 2, (l) => has(l, -7, -22, 5.95));
   if (F) { const up = F.filter((p) => p[1] > 5.5); const r = shots(S, up, 'rope', range(13, 17.4, 3), 1)[0]; if (!r) say('the rope', 'NO'); else { hold(S, r); const l = grow(r.p, 'over the rope'); say('  gallery?', has(l, 25, -40.8, 7), ' belfry?', has(l, 25, -44, 11.6, 2.2)); } }
   S.let_go();

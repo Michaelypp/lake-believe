@@ -8,7 +8,53 @@ The whole game is a set of consequences of that sentence.
 
 It is a rule people understand by watching for three seconds, and one that only works on a screen with an edge.
 
-There are two games in it. On foot, a photograph is something you compose. In the seven days, it is a hand you play.
+There are three games in it. In the village, a photograph is something you take with you. On foot, it is something you compose. In the seven days, it is a hand you play.
+
+# The village
+
+## What playtesting said
+
+The version before this one had good single ideas and a wrong shape. Players were bored. Nearly every request came down to getting things onto one line, the places were empty and small, some photographs took minutes because nobody could tell what was still missing, and others were solved before the sentence was read. So the village started from those five complaints rather than from a feature.
+
+| Complaint | Answer |
+| --- | --- |
+| Boring | A photograph does something. What is in it comes into today, and you can walk on it, climb it or give it away. |
+| Everything on one line | A sentence asks who, when and from where. The three are looked for in different ways: by asking, by turning the film, by walking. |
+| Empty | Two populations. That day has thirty people with timetables; today has more than twenty who came to look, and who react. |
+| Small | One connected valley with height in it: under the stage, up a tree, along a rope, onto a hill. |
+| The judging takes forever | Lights fill gradually, and a picture that is nearly right says what is wrong with it. |
+| Too obvious | Grandma describes what it felt like, not what it looks like. The answer is never the noun in the sentence. |
+
+## Two times in one frame
+
+The past could have been a level you switch to. It is a window instead, held up in front of the present and exactly aligned with it, because the comparison is the point: this wall, that wall. It costs one more render of the scene inside the finder. It pays for itself in play, since you can walk with the camera up and use the past as a map of the present.
+
+The day runs on by itself while you look, and the wheel turns it. Everybody’s place is a pure function of the hour, so turning back is as cheap as turning on, and a hint can say “a little past nine” and be right.
+
+## A photograph as a tool
+
+One photograph is held at a time. That one rule makes all the others: to get a ladder here and a bridge there you have to plan, and whoever is in the picture by accident comes along as well. That is where most of the jokes come from.
+
+It would also be a dead end, because nothing you do could last. So a photograph can be given to somebody who wants it, and then what is in it stays. It is how the village fills up again, and at the end it is what counts: the lights in the lake are the photographs you gave away.
+
+## Judging
+
+- Sizes, angles and hiding are measured on outlines, as on foot.
+- Every part of a sentence has its own light, and it fills from the moment you’re on the right track. A light that is stuck at three quarters means closer, not somewhere else. When you press the button anyway, the print says in red what is missing: *right one, wrong time*, or *only the one in the water*. The time is never given away before that, because looking through the finder is still searching, and pressing is an answer.
+- After a third of a second the finder names the problem, but only one of three: too far, cut off, something in the way.
+- The sentence that fits best comes to the front by itself. You never lose a picture because the wrong note was on top.
+
+## Hints in three steps
+
+The first tells you where in her words, the second when, and with the second a piece of the film lights up and the dog runs ahead. He isn’t a quest arrow with fur. When there is no hint to follow he runs about, sits down when you stand still and digs for what was lost, so that following him is already a habit when you need it.
+
+## What walking is for
+
+Walking had to be worth something between two sentences. The people of today react to whoever turns up next to them; there are about ninety such lines, and which ones you hear depends on where you were standing with whom. Fourteen lost things lie along the ways people take anyway. One of them gives a child in the photographs his name back.
+
+## Something to take home
+
+Three things were made for people who will never play it: then and now side by side on a card, the twelve-second film that repeats what you did, and a picture of yourself with somebody who was twelve sixty years ago.
 
 # On foot
 

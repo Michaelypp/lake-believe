@@ -1,7 +1,7 @@
 {
   "name": "lake-believe",
-  "version": "0.2.0",
-  "description": "What the Lake Remembers is a photography game about filling Grandma’s album on a lake where everything changes when you look away.",
+  "version": "0.3.0",
+  "description": "What the Lake Remembers is a photography game. Hold up Grandma’s camera in a drowned village, see it as it was sixty years ago, and bring some of it along into today.",
   "author": "Michaelyp",
   "license": "MIT",
   "private": true,

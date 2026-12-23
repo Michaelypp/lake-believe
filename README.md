@@ -1,14 +1,47 @@
 # What the Lake Remembers
 
-**Grandma is starting to forget. The lake still remembers.**
+**Grandma’s village is at the bottom of a lake. This winter the water went down.**
 
-[**Play it in your browser**](https://michaelypp.github.io/lake-believe/). Desktop or phone, nothing to install. [中文说明](README.zh.md)
+[**Play it in your browser**](https://michaelypp.github.io/lake-believe/#village). Desktop or phone, nothing to install. [中文说明](README.zh.md)
+
+![Turning the film: a whole day goes by inside the finder, on a square that is a grey lake today](docs/media/day-en.webp)
+
+You walk through what is left of the village with Grandma’s old camera. Hold it up, and in the finder the same spot is sixty years younger: it’s the day the circus came. Turn the film, and the day goes by. Take a picture, and whatever is in it comes along into today.
+
+So the broken bridge can be crossed, because that day it wasn’t broken. A ladder that leaned on the teahouse at half past seven leans there again. You can stand on the elephant to look over a wall. The next picture lets it all go.
+
+## In the village
+
+- **Grandma remembers in sentences.** “Everybody looked up when she walked the rope. I had climbed higher than anybody. I looked down, and it was all nostrils.” Where was that, when, and from where do you have to look? There are twenty-one of these. The lights under her sentence fill up as the picture gets closer, and it tells you what is wrong when it is nearly right.
+- **Other people are here today,** and seven of them are waiting for something. Give them the photograph, and what is in it stays with them. The boy who streams wants something big. The old lady at the well has been waiting for sixty years.
+- **They notice.** Whoever stands next to an elephant that wasn’t there a second ago has something to say about it.
+- **A yellow dog** has decided that you will do. He knows the way when you don’t, and he can smell the fourteen things that are still lying in the mud. Grandma knows whose they were.
+- **Stand next to them.** Press V, run round to the front of the camera, three, two, one. This is how you get a picture of yourself with your grandmother when she was eight.
+- **Make a film of it.** Every solved photograph can be turned into a twelve-second upright video, recorded in the browser.
+- **It’s a whole valley.** Old Street, the canal, the square, a bell tower you can only get to on a tightrope, fields, and a pagoda on a hill.
+- Nothing can be lost, and there is no clock. Ask Grandma (H) and she’ll remember more. Ask twice and the dog shows you the way. When you have done enough of them, she gets up from her chair.
+
+| | |
+| --- | --- |
+| ![Two children on a bench from sixty years ago, a dog, and you in a yellow raincoat](docs/media/together.jpg) | ![The village from the pagoda, half of it a grey lake, half of it that evening](docs/media/pagoda.jpg) |
+| ![The elephant on Old Street today, and the boy with the phone next to it](docs/media/elephant-en.jpg) | ![Ming, who is still twenty, and the woman who waited for him at the well](docs/media/wait-en.jpg) |
+
+| | Desktop | Phone |
+| --- | --- | --- |
+| Walk, look | WASD, mouse, Shift to go faster | left thumb, right thumb |
+| Camera up, take the picture | click, click again. Right click puts it down | the red button |
+| Turn the day | mouse wheel, or Q and E | slide the film |
+| Turn the notes, ask Grandma | Tab, H | tap the note, tap the question mark |
+| A picture together | V | Together |
+| Notebook and map | P, M | the button in the corner |
+
+## Also on the lake
+
+The village is the newest part. The lake itself has a rule of its own: **whatever you can’t see changes**, behind your back and behind a column too. The one thing it holds on to is your last photograph.
 
 ![Walking around a ring of columns: every time one of them passes, something else stands in the middle](docs/media/ring.webp)
 
-You are out on a lake with a camera. Whatever you can’t see changes: behind your back, and behind a column too. The one thing the lake holds on to is your last photograph. What is on it waits for you.
-
-## How to play
+### Grandma’s album
 
 **Grandma’s album** has fourteen pages and forty photographs. She gives you a sentence for each picture. What you photograph in the fog on page eight goes on the envelope in *A reply*. On page ten she wants a picture of all four of you. You’re alone on the lake.
 
@@ -20,7 +53,7 @@ After the first page, open the album from **All places**. Swipe or use the left 
 
 Choose **Show gaps** to find unfinished pages. You can return to the album after each retake. Leaving a page halfway through keeps your earlier choices intact.
 
-### One Last Roll
+#### One Last Roll
 
 Open the album after the ending to find three extra chapters. You can also try them directly below. The nine prints have their own counter and leave your ending intact.
 
@@ -30,7 +63,7 @@ Open the album after the ending to find three extra chapters. You can also try t
 
 Press H or gamepad X, or tap the question mark. Follow the arrow on foot, then turn the camera yourself. Get all nine prints to read the note on the envelope. Save the roll as a single picture or take it with you in an album backup.
 
-### Progress and controls
+#### Progress and controls
 
 **Moving to a new device?** Open Settings on the title screen and select **Export backup**. On the other device, choose **Open backup**, select the JSON file, check the page count and choose **Merge albums**. This fills gaps and keeps existing pictures and choices. A backup contains Grandma’s album only. Other modes and settings stay on the original device.
 
@@ -49,7 +82,7 @@ Use I / K to look up or down and Q / E to zoom out or in. For a story hint and a
 | ![An elephant that seems to sit in a boat](docs/media/boat-en.jpg) | ![The moon on the roof of a house at night](docs/media/roof-en.jpg) |
 | ![Taking the photo of the day again, 100 % alike](docs/media/same-en.jpg) | ![Somebody else on the lake](docs/media/other.jpg) |
 
-### And when you’re through
+### And more
 
 - **Photo of the day.** One photograph a day, the same for everybody. Find where it was taken, wait for the right things to turn up, stand in the same spot, and see how alike yours is.
 - **Dare a friend.** Any photograph you take can be sent as a link. It opens the same place on the lake, with your picture to copy.
@@ -64,17 +97,20 @@ No engine, no libraries, no downloaded art or sound. The game and its tools use 
 
 | Part | How |
 | --- | --- |
-| Rendering | Hand-written WebGL2: planar reflections, procedural water, soft contact shadows, fog, a lens pass. Resolution adapts to the device. |
+| Rendering | Hand-written WebGL2: planar reflections, procedural water, sun shadows, soft contact shadows, fog, a lens pass. Resolution adapts to the device. |
+| Two villages | One set of masonry calls builds the village twice: as it stood, and as the lake left it. Holding up the camera draws both in one frame, the past only inside the finder ([`src/town`](src/town)). What you bump into comes from the same calls. |
+| One day | Everybody in the village has a timetable for the whole day, and their place is a pure function of the hour. That is why the film can be turned both ways ([`day1.js`](src/town/day1.js), [`paths.js`](src/town/paths.js)) |
 | Photographs | A photograph is judged by geometry, not by pixels: every outline is projected into the picture, along with what hides it, its mirror image, the sun, and the place on a boat or a roof where something could seem to sit ([`src/core/walk.js`](src/core/walk.js), [`asks.js`](src/core/asks.js)) |
 | Links | A photograph fits into about a hundred letters: the place, the camera and what stood where. That is enough to rebuild it anywhere and to compare two of them ([`src/core/same.js`](src/core/same.js)) |
 | Photo of the day | The game takes a few thousand pictures of one unseen place and keeps the best looking one. No server. |
-| Models | 57 models sculpted in Python as signed distance fields, then turned into meshes with baked shading ([`tools/sculpt`](tools/sculpt)). Each is stored as a walk over its surface; together they take 810 KB, and the title is up after the first 160. |
+| Models | More than a hundred models sculpted in Python as signed distance fields, then turned into meshes with baked shading ([`tools/sculpt`](tools/sculpt)). Each is stored as a walk over its surface. The title is up after the first 160 KB. |
 | Clouds | A small volumetric ray marcher in C, baked to two panoramas ([`tools/clouds`](tools/clouds)) |
 | Sound | Every sound is synthesised in the browser. Each kind of thing is a step of the scale and each colour an octave, so turning your head plays the lake like a music box ([`src/audio`](src/audio)) |
 | Trailer | The game films itself from a storyboard, one frame at a time, and writes its own sound ([`tools/film`](tools/film)) |
 
 ### Checked by players who aren’t there
 
+- In the village, walkers go everywhere their feet can get with what each photograph brings along. The tests fail if a sentence can’t come true, if somebody has to be in two places at once, or if a lost thing lies where nobody can reach it.
 - A solver looks for a place to stand for each of the 36 photographs, on a wide screen and on a phone. If one couldn’t be taken, the tests would fail.
 - A test player walks through all twelve places at human speed, using only what it has seen. Its runs set the number of photographs that earns a star.
 - For the seven days, three simulated players of different skill play hundreds of weeks: the beginner gets through 18 % of them, the average player 44 %, the expert 60 %.
@@ -83,6 +119,7 @@ The reasoning behind the design is in [docs/DESIGN.md](docs/DESIGN.md).
 
 ```sh
 npm start         # serves the folder on localhost:8123
+node tools/sim/village.mjs       # can the village be finished?
 npm test          # controls, story, places, words and models
 node tools/sim/pages.mjs window  # check the school window on wide, square and phone screens
 node tools/sim/onfoot.mjs 11-14 --story --runs 5  # walk from Birthday through My turn

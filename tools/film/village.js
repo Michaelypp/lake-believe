@@ -58,7 +58,7 @@ export class Director {
     if (this.hours) { const h = this.hours; S.tau = at(h.a + (h.b - h.a) * smooth((this.t - h.from) / h.secs)); } S.still = true;
   }
   /** her song: n lines of it, from now on; the music box joins in on the second round */
-  music(n) { const s = this.g.sound; if (!s.ctx) return; s.musicOn = false; s.applyMix(); let t = s.ctx.currentTime + 0.05; for (let i = 0; i < n; i++) { const t0 = t; t = this.phrase(i, { at: t0, tempo: 0.3, gain: 0.19, box: false }); if (i > 5) this.phrase(i, { at: t0, tempo: 0.3, gain: 0.12 }); } }
+  music(n) { const s = this.g.sound; if (!s.ctx) return; s.musicOn = false; s.applyMix(); let t = s.ctx.currentTime + 0.05; for (let i = 0; i < n; i++) { const t0 = t, k = Math.min(1, i / 9); t = this.phrase(i, { at: t0, tempo: 0.3, gain: 0.11 + 0.09 * k, box: false }); if (i > 6) this.phrase(i, { at: t0, tempo: 0.3, gain: 0.13 }); } }
   text(s, { y = this.tall ? 0.74 : 0.79, size = 1, url = false } = {}) { if (this.plain || !s) return () => {}; const n = document.createElement('div'), u = this.tall ? innerWidth / 1080 : innerHeight / 1080; n.className = `film-text${url ? ' url' : ''}`; n.textContent = this.tall ? s : s.replace(/\n/g, lang.id === 'zh' ? '' : ' '); n.style.setProperty('--s', `${(this.tall ? 74 : 66) * u * size}px`); n.style.top = `${y * 100}%`; this.layer.append(n); return () => { n.classList.add('out'); setTimeout(() => n.remove(), 360); }; }
   async say(s, secs, o) { const off = this.text(s, o); await this.wait(secs); off(); }
   black(end = false) { const n = document.createElement('div'); n.className = `film-black${end ? ' end' : ''}`; this.layer.append(n); if (!end) setTimeout(() => n.remove(), 720); }
@@ -94,7 +94,7 @@ export const SCENES = {
   wait: { beats: 2, async run(D) { const v = D.town([[0, 5.2, -19.0, 113, -0.05], [3.6, 5.6, -18.8, 115, -0.05]], { dog: false, glow: ['wait'] }); v.S.regive([['ming', at(21.0)]]); v.folk.get('oldlady').done = true; const off = D.text(D.words.wait); await D.wait(3.1); off(); } },
   /* the dog has found something */
   find: { beats: 2, async run(D) {
-    const v = D.town([[0, 11.9, -25.2, 39, -0.24], [1.2, 12.7, -26.3, 40, -0.36], [3.6, 12.8, -26.4, 40, -0.26]], { folk: false }), l = v.lost.list.find((q) => q.id === 'rattle'); for (const q of ['pen', 'wrapper', 'chess', 'marble', 'egg', 'nose']) { v.lost.list.find((o) => o.id === q).got = true; } v.dog.x = 15.1; v.dog.z = -28.3; v.dog.y = 0.7; v.dog.prey = l; v.dog.till = 99; const off = D.text(D.words.find); await D.wait(1.15); off(); v.lost.take(l); v.voiceEnd = 0;
+    const v = D.town([[0, 11.9, -25.2, 39, -0.15], [1.2, 12.7, -26.3, 40, -0.26], [3.6, 12.8, -26.4, 40, -0.20]], { folk: false }), l = v.lost.list.find((q) => q.id === 'rattle'); for (const q of ['pen', 'wrapper', 'chess', 'marble', 'egg', 'nose']) { v.lost.list.find((o) => o.id === q).got = true; } v.dog.x = 15.1; v.dog.z = -28.3; v.dog.y = 0.7; v.dog.prey = l; v.dog.till = 99; const off = D.text(D.words.find); await D.wait(1.15); off(); v.lost.take(l); v.voiceEnd = 0;
   } },
   /* three, two, one */
   pose: { beats: 4, async run(D) {
