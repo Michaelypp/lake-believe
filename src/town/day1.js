@@ -14,6 +14,11 @@ const DEG = Math.PI / 180, BALC = SOIL + 3.06, PERCH = ROPE.y0, BELFRY = LANE + 
 const row = (i, back = 0) => [[-4.4 + i * 1.1, back ? -29.5 : -28.3], { look: 0 }];
 const both = (a, b) => (t) => t >= at(a) && t < at(b);
 
+/** when your own picture appears in the photographer's window. null: he hasn't taken one yet */
+export const MINE = { at: null };
+/** where that sentence leads: first to him, and once he has his picture, to the window */
+export const shopAt = (a) => { a.hours = MINE.at === null ? [8.4, 9.8] : [MINE.at / HOUR + 6, 21.8]; a.stand = MINE.at === null ? [1.6, 6.4] : [0.3, 25.6]; };
+
 export function castFor(ground) {
   const T = (keys, o) => timetable(keys, ground, o);
   const list = [], who = {};
@@ -39,7 +44,7 @@ export function castFor(ground) {
 
   // the circus
   const EL = T([[6, [2.75, 70.2], { look: 180 }], [6.22, [2.75, 69.4], { via: [] }], [7.0, [3.15, 50.0], { via: [[2.9, 60]] }], [8.25, [0, 6.6], { via: [[3.0, 48.6], [1.35, 45.5], [1.3, 30], [1.2, 14]] }], [9.2, [0, 6.6], { look: 180 }], [9.72, [0, -6.2], { via: [[0, 5], [0, 0], [0, -5]] }], [10.4, [7.0, -23.4]], [11.5, [7.0, -23.4], { look: -40 }], [13.1, [-31.4, -5.45], { via: [[2.6, -13], [0, -9], [-10, -6.6], [-24, -6.3]] }], [13.55, [-31.4, -5.45], { look: 0, do: 'drink' }], [13.72, [-30.0, -7.95], { via: [[-32.6, -6.8]] }], [14.4, [-30.0, -7.95], { look: 0, do: 'drink' }], [16.0, [6.6, -26.4]], [17.6, [6.6, -26.4], { look: 0 }], [19.5, [-32.4, -6.7]], [19.7, [-35.6, -6.7]], [20.1, 'far'], [20.2, 'far', { gone: true }]], { hop: 0.05, slow: 0.8 });
-  put('elephant', 'elephant', '#8fa3bd', EL, { w: 0.86, d: 1.15, h: 2.35, need: 0.4, solids: (p) => box(p, 0.62, 1.10, 0, 1.70), person: false, big: true, useful: true });
+  put('elephant', 'ele', '#8fa3bd', EL, { w: 0.86, d: 1.15, h: 2.35, need: 0.4, solids: (p) => box(p, 0.62, 1.10, 0, 1.70), person: false, big: true, useful: true });
   const beside = (f, dx, dz, o = {}) => (t) => { const p = f(t); if (p.hide) return p; const c = Math.cos(p.yaw), s = Math.sin(p.yaw), x = p.x + dx * c + dz * s, z = p.z - dx * s + dz * c, y = ground(x, z, p.y + 0.3); return { ...p, x, z, y: (y > -100 ? y : p.y) + (p.walk ? 0.06 * Math.abs(Math.sin(t * 7)) : 0), ...o }; };
   put('mahout', 'mahout', '#2f9187', beside(EL, 1.25, 0.9));
   put('clown', 'clown', '#4a8be0', [[6, [-1.75, 66.4], { look: 24, do: 'jump' }], [6.4, [-1.75, 66.4], { look: 24, do: 'jump' }], [8.0, [-2.0, 9.0], { look: 'c' }], [9.3, [-2.0, 9.0], { look: 'c', do: 'jump' }], [9.75, 'q0'], [10.4, [3.0, -15], { look: 0 }], [14.6, [3.0, -15], { look: 0, do: 'jump' }], [15.0, [3.4, -20], { look: 0 }], [15.8, [3.4, -20], { look: 0, do: 'jump' }], ...g(16.4, 7), [17.6, [5.2, -26], { look: 0 }], [19.5, [-30.4, -6.3]], [20.1, [-42, -6.4]], [20.2, [-42, -6.4], { gone: true }]], { k: 0.98, h: 1.9 });
@@ -99,6 +104,7 @@ export function castFor(ground) {
   thing('letter', 'letter', (t) => { const l = t >= at(11.44) && t < at(11.95), q = l ? who.mother.at(t) : who.postman.at(t); if (!l && !(t > at(11.36) && t < at(11.44))) return { hide: true }; return { x: q.x + Math.sin(q.yaw) * 0.40, y: q.y + 1.12, z: q.z + Math.cos(q.yaw) * 0.40, yaw: q.yaw }; }, { w: 0.15, h: 0.20, need: 0.4, least: 0.02 });
   thing('creel', 'creel', (t) => (t > at(6.8) && t < at(19.6) ? { x: 8.35, z: 6.35, y: LANE, yaw: 0.4 } : { hide: true }), { w: 0.26, d: 0.26, h: 0.62, need: 0.45, least: 0.05, useful: true });
   thing('drawing', 'drawing', (t) => (t < at(8.36) ? { x: 31.52, z: -25.62, y: SOIL + 1.31, yaw: 90 * DEG } : { hide: true }), { w: 1.76, d: 0.02, h: 1.02, cols: [-0.92, -0.46, 0, 0.46, 0.97], rows: [0.15, 0.5, 0.85], need: 0.85, least: 0.12 });      // until the bell rings
+  thing('portrait', 'portrait', (t) => (MINE.at !== null && t >= MINE.at ? { x: 2.835, z: 25.615, y: LANE + 1.25, yaw: -90 * DEG } : { hide: true }), { w: 0.29, d: 0.02, h: 0.58, cols: [-0.9, 0, 0.9], rows: [0.1, 0.5, 0.9], need: 0.8, least: 0.12, useful: true });      // an hour after he has taken it
   thing('tripod', 'tripod', (t) => { const p = who.photoman.at(t); return { ...p, x: p.x + Math.sin(p.yaw) * 0.62, z: p.z + Math.cos(p.yaw) * 0.62, roll: 0 }; }, { w: 0.3, h: 1.5 });
   thing('dinner', 'dinner', (t) => (t > at(18.75) && t < at(20.6) ? { x: MARKS.table[0], z: MARKS.table[1], y: YARD, yaw: 0 } : { hide: true }), { w: 0.62, h: 0.8, useful: true, solids: (p) => box(p, 0.5, 0.5, 0, 0.72) });
   thing('wellmoon', 'wellmoon', (t) => (t > at(20.3) ? { x: WELL[0], z: WELL[1], y: LANE + 0.765, yaw: 0 } : { hide: true }), { w: 0.4, d: 0.4, h: 0.02, rows: [0.5], need: 0.5, least: 0.06 });
@@ -154,6 +160,9 @@ function ninth(v, S) {
 /** the mast, and at least two more pieces of the ship */
 function ship(v, S) { const c = v.cam, on = (x, y, z) => { const f = S.project(c, x, y, z); return f[2] > 1 && Math.abs(f[0]) < 0.99 && Math.abs(f[1]) < 0.99; }; if (!on(TOWER[0], 12, TOWER[1])) return 0.3; let n = 0; for (const p of [[0, 5, -35], [TREE[0], 8, TREE[1]], [0, 3, 0], [0, 6, 50], [38, 3, -25], [HOME[0], 6, HOME[1]]]) if (on(...p)) n++; return Math.min(1, 0.3 + n * 0.35); }
 
+/** is the glass case by his door in the picture? */
+const showcase = (v, S) => { const f = S.project(v.cam, 2.8, LANE + 1.55, 25.6); return f[2] > 0.4 && f[2] < 6 && Math.abs(f[0]) < 0.9 && Math.abs(f[1]) < 0.9; };
+
 /** her sentences, and what the others wish for. Each part of one is a light under it.
     by: who is asking, if it isn't her. gives: this photograph stays with whoever asked, and so does what is in it.
     from, to: the hours it can be done; stand: a good place for it, for when somebody is stuck; spot: where colour comes back */
@@ -171,6 +180,9 @@ export const ASKS = [
   { id: 'two', parts: [{ of: 'girl', seen: 0.4, when: inHour(17.2, 17.71) }, { of: 'brother', seen: 0.4, when: inHour(17.2, 17.71) }], hours: [17.25, 17.7], stand: [3.4, 25.4], spot: [7, 24, 8] },
   { id: 'tin', after: 'two', parts: [{ test: (v, S) => !!S.know.hide }, { test: (v, S) => !!S.know.tin }], hours: [18.15, 18.35], stand: [0.9, -3.5], spot: [0, -8, 6] },
   { id: 'five', after: 'two', gives: ['drawing'], parts: [{ of: 'drawing', seen: 0.92, size: 0.16, kept: true }], hours: [6, 8.3], stand: [38.8, -25.5], spot: [37, -20, 11] },
+  // he has to take it first, and then it takes him an hour
+  { id: 'shop', after: 'five', gives: ['portrait'], parts: [{ of: 'portrait', seen: 0.8, size: 0.14, kept: true, why: (n, v, S, tried) => (n || !tried || !showcase(v, S) ? null : MINE.at === null ? 'empty' : S.tau < MINE.at ? 'soon' : null) }], hours: [8.4, 9.8], stand: [1.6, 6.4], spot: [5, 27, 7] },
+  { id: 'post', after: 'five', parts: [{ test: (v, S) => !!S.know.mail, why: (n, v, S, tried) => null }], hours: [10.5, 10.8], stand: [-13.4, -6.4], spot: [-17, -7, 7] },
   { id: 'letter', parts: [{ of: 'mother', seen: 0.4, when: inHour(11.44, 11.96) }, { of: 'letter', seen: 0.4, size: 0.02 }], hours: [11.45, 11.95], stand: [-34, -7.6], spot: [-34, -8, 6] },
   { id: 'under', parts: [{ of: 'girl', seen: 0.3, when: inHour(20.94, 21.26) }, { of: 'brother', seen: 0.3, when: inHour(20.94, 21.26) }], hours: [20.95, 21.25], stand: [-7.8, -34.6], spot: [0, -35, 9] },
   { id: 'moons', parts: [{ of: 'wellmoon', seen: 0.5, size: 0.2 }, { of: 'girl', seen: 0.16, when: inHour(21.6, 22.2) }, { of: 'brother', seen: 0.16, when: inHour(21.6, 22.2) }], hours: [21.66, 22], stand: [8.6, -20.6], spot: [7.4, -19.5, 7] },

@@ -15,7 +15,7 @@ export class TownHud {
     this.slip = el('button.vslip.hand', { onclick: () => this.onTurn?.(1) }); this.query = el('button.vask', { onclick: () => this.onAsk?.() }, '?'); this.way = el('div.vway', el('i'), el('span')); this.box = el('div.vbox', el('div.vpad', this.slip, this.query), this.way);
     this.talk = el('div.vtalk'); this.said = [];
     this.last = el('div.vlast');
-    this.tip = el('div.vtip', { role: 'status' }); this.found_ = el('div.vfound', { role: 'status' }); this.poseb = el('button.vposeb', { onclick: () => this.onPose?.() }, el('b', { text: 'V' }), el('span')); this.three = el('div.vthree', { 'aria-hidden': 'true' }); this.posed_ = el('div.vposed');
+    this.tip = el('div.vtip', { role: 'status' }); this.found_ = el('div.vfound', { role: 'status' }); this.poseb = el('button.vposeb', { onclick: () => this.onPose?.() }, el('b', { text: 'V' }), el('span')); this.three = el('div.vthree', { 'aria-hidden': 'true' }); this.posed_ = el('div.vposed'); this.wet_ = el('div.vwet', { 'aria-hidden': 'true' });
     this.voice = el('div.voice.phone', el('i', el('img', { alt: '' })), el('p.hand', { role: 'status' }));
     this.pause = el('button.round.halt', { html: UI_ICON.pause, onclick: () => this.onPause?.() });
     this.down = el('button.round.vdown', { html: UI_ICON.close, onclick: () => this.onDown?.() });
@@ -30,10 +30,10 @@ export class TownHud {
   show(town) {
     this.t = town; this.voice.querySelector('img').src = this.g.icon('granny', 'blue');
     this.pause.setAttribute('aria-label', words().book); this.down.setAttribute('aria-label', words().close); this.query.setAttribute('aria-label', words().askHer);
-    this.h.over.append(this.talk, this.finder, this.box, this.last, this.tip, this.found_, this.three, this.posed_, this.voice); this.h.root.append(this.poseb); this.poseb.lastChild.textContent = words().pose; this.posing(false); fill(this.posed_); this.bubbles([]); this.arrow(null); this.band(null); fill(this.last); this.none(); this.h.root.append(this.pause, this.down, this.ring);
+    this.h.over.append(this.wet_, this.talk, this.finder, this.box, this.last, this.tip, this.found_, this.three, this.posed_, this.voice); this.h.root.append(this.poseb); this.poseb.lastChild.textContent = words().pose; this.posing(false); fill(this.posed_); this.bubbles([]); this.arrow(null); this.band(null); fill(this.last); this.none(); this.h.root.append(this.pause, this.down, this.ring);
     this.stick(null); this.say(''); this.hint(''); this.lit = '';
   }
-  hide() { for (const n of [this.talk, this.finder, this.box, this.last, this.tip, this.found_, this.three, this.posed_, this.poseb, this.voice, this.pause, this.down, this.ring]) n.remove(); }
+  hide() { fill(this.wet_); this.mail_?.remove(); this.mail_ = null; for (const n of [this.wet_, this.talk, this.finder, this.box, this.last, this.tip, this.found_, this.three, this.posed_, this.poseb, this.voice, this.pause, this.down, this.ring]) n.remove(); }
 
   /** e: how far up the camera is, 0 to 1. rect: where the picture stands, in the picture's own measure from the lower left */
   raise(e, rect) {
@@ -68,8 +68,14 @@ export class TownHud {
   arrow(a, steps) { const w = this.way; w.classList.toggle('on', a !== null); if (a === null) return; const here = a === 'here'; w.classList.toggle('here', here); if (!here) w.firstChild.style.transform = `rotate(${a}rad)`; const t = here ? '' : words().steps(steps); if (t !== this.stepped) { this.stepped = t; w.lastChild.textContent = t; } }
   /** what the people around you are saying, over their heads */
   bubbles(list) {
+    const used = [];
     while (this.said.length < list.length) { const n = el('div.vbub', el('span.hand')); this.said.push(n); this.talk.append(n); }
-    this.said.forEach((n, i) => { const o = list[i]; n.classList.toggle('on', !!o); if (!o) { n.dataset.t = ''; return; } if (n.dataset.t !== o.text) { n.dataset.t = o.text; fill(n.firstChild, phrases(o.text)); letters(n.firstChild, o.text, o.at); restart(n, 'come'); n.w = 0; } const [x, y] = this.room(n, o); n.style.left = `${x}px`; n.style.top = `${y}px`; n.style.setProperty('--k', o.k.toFixed(2)); });
+    this.said.forEach((n, i) => { const o = list[i]; n.classList.toggle('on', !!o); n.classList.toggle('then', !!o?.then); if (!o) { n.dataset.t = ''; return; } if (n.dataset.t !== o.text) { n.dataset.t = o.text; fill(n.firstChild, phrases(o.text)); letters(n.firstChild, o.text, o.at); restart(n, 'come'); n.w = 0; } const [x, y] = this.apart(n, o, used, this.room(n, o)); n.style.left = `${x}px`; n.style.top = `${y}px`; n.style.setProperty('--k', o.k.toFixed(2)); });
+  }
+  /** one above the other, when two of them talk at once */
+  apart(n, o, used, [x, y]) {
+    const w = n.w * o.k + 8, h = n.t * o.k + 14; for (let i = 0; i < 4; i++) { const q = used.find((r) => Math.abs(r[0] - x) < (r[2] + w) / 2 && y - h < r[1] && r[1] - r[3] < y); if (!q) break; const up = q[1] - q[3]; if (up - h > 6) y = up; else y = q[1] + h; }
+    used.push([x, y, w, h]); return [x, y];
   }
   /** where a bubble can stand without covering her sentence or the button in the corner */
   room(n, o) {
@@ -95,6 +101,18 @@ export class TownHud {
   count(n) { this.three.textContent = n || ''; if (n) restart(this.three, 'come'); }
   /** the two of you, on paper */
   posed(src, line) { fill(this.posed_, el('figure', el('img', { src, alt: '' }), el('figcaption.hand', phrases(line)))); restart(this.posed_, 'come'); }
+  /** a letter. One tap and all of it is there, another and it is put away */
+  mail(lines, at, done) {
+    let k = 0; const ps = lines.map((t, i) => el(`p${i === 0 ? '.to' : i === lines.length - 1 ? '.from' : ''}`, { text: t })); if (at) ps.forEach((p, i) => { letters(p, lines[i], at.slice(k, k + lines[i].length)); k += lines[i].length + 1; });
+    this.mail_?.remove(); const n = this.mail_ = el('div.vmail', { onclick: () => this.mailTap() }, el('div.vletter.hand', { role: 'dialog' }, el('div.venv', el('b', { text: lines[0].replace(/[：:,，]$/, '') }), el('i')), el('div.vruled', ps), el('span.vput', { text: words().mailTip }))); n.done = done; n.end = performance.now() + (at?.length ? at[at.length - 1] * 1000 + 700 : 900); this.h.over.append(n); requestAnimationFrame(() => n.classList.add('on'));
+  }
+  mailTap() { const n = this.mail_; if (!n || !n.classList.contains('on')) return; if (!n.all && performance.now() < n.end) { n.all = true; n.classList.add('all'); this.g.sound.mum?.('mail'); return; } n.classList.remove('on'); this.mail_ = null; setTimeout(() => n.remove(), 420); n.done?.(); }
+
+  /** drops on the glass */
+  wet(n) {
+    const l = Array.from({ length: n }, (_, i) => { const r = 16 + 44 * Math.random() ** 2, a = Math.random() * 6.283, k = 0.30 + 0.24 * Math.random(), d = el('i', { style: { left: `${50 + Math.cos(a) * k * 100}%`, top: `${46 + Math.sin(a) * k * 88}%`, width: `${r}px`, height: `${r * (1 + 0.35 * Math.random())}px`, animationDelay: `${Math.random() * 1.6}s`, animationDuration: `${3.6 + Math.random() * 2.4}s` } }); d.style.setProperty('--fall', `${30 + Math.random() * 150}px`); return d; });
+    fill(this.wet_, l); clearTimeout(this.dry); this.dry = setTimeout(() => fill(this.wet_), 8000);
+  }
   unpose() { this.posing(false); this.posed_.classList.remove('come'); }
   /** you have picked something up */
   found(name, n, all) { fill(this.found_, el('b.hand', { text: name }), el('span', { text: `${n} / ${all}` })); restart(this.found_, 'come'); }

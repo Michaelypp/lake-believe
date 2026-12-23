@@ -57,7 +57,7 @@ export class Folk {
   happy(id) { const f = this.get(id), w = words().folk[id], v = this.v; f.done = true; f.happyAt = v.t; f.line = ''; f.queue = [w.done, w.done2].filter(Boolean); f.rest = v.t + 0.9; f.i = 0; if (f.then) v.later(2.4, () => { f.walk = { t: 0, from: [f.x, f.z], secs: 6.5 }; }); if (id === 'snapper') for (const t of [2.2, 3.4, 4.3]) v.later(t, () => { v.g.lens.flash = Math.max(v.g.lens.flash, 0.35); v.g.sound.play('shutter', { gain: 0.25, rate: 1.2 }); }); if (w.she) v.later(9.5, () => { if (!v.voiceEnd) v.speak(w.she, 4.6); }); }
 
   /** somebody out of a photograph is suddenly standing among them */
-  behold(keeps, given) {
+  behold(keeps, given, lines = 0) {
     const v = this.v, W = words(), t = v.t, S = v.S; this.told ||= {}; let n = 0; if (v.fin.on) return; const gone = new Set(given.map(([a]) => a.by));
     for (const o of [...keeps].sort((a, b) => b.size - a.size).slice(0, 4)) {
       const x = o.p.x, z = o.p.z, near = this.list.filter((f) => !f.gone && !f.walk && !gone.has(f.id) && !gone.has(f.with) && Math.hypot(f.x - x, f.z - z) < 9.5 && Math.hypot(f.x - S.x, f.z - S.z) < 15 && Math.abs((o.p.y || 0) - f.y) < 4).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z));
@@ -65,7 +65,7 @@ export class Folk {
       const own = near.filter((f) => W.folk[f.id] && !this.told[f.id + o.id]), any = W.meet.any[o.id]; let said = 0;
       for (const f of own) {
         if (n > 2 || said > 1) break; const m = W.meet[f.id], line = m?.[o.id] || (said || !any ? m?.any : null) || (any && any[Math.min(said, any.length - 1)]) || m?.any; if (!line) continue;
-        this.told[f.id + o.id] = 1; f.line = ''; f.queue = [line]; f.rest = t + 0.75 + n * 1.5; n++; said++;
+        this.told[f.id + o.id] = 1; f.line = ''; f.queue = [line]; f.rest = t + 0.75 + n * 1.5 + (lines ? 1.1 + lines * 1.2 : 0); n++; said++;
       }
     }
   }
@@ -90,7 +90,7 @@ export class Folk {
       if (d < NEAR && !S.up && !v.voiceEnd) { const l = f.done ? w.after : f.ask || !save.village.met[f.id] ? w.near : w.after; f.said = l.length; this.say(f, l[Math.min(f.i, l.length - 1)]); if (!f.done && f.ask && f.i === l.length - 1 && !save.village.met[f.id]) v.later(1.4, () => this.met(f)); out.push(f); }
     }
     if (S.up || v.g.state !== 'village') { v.hud.bubbles([]); return; }
-    v.hud.bubbles(out.map((f) => { const p = v.spotOn(f.x, f.y + f.h * f.k + 0.22, f.z); return p && { id: f.id, text: f.line, at: f.at, x: p.x, y: p.y, k: clamp(1.15 - p.d * 0.05, 0.62, 1) }; }).filter(Boolean));
+    v.hud.bubbles([...v.alive.talking(), ...out].map((f) => { const p = v.spotOn(f.put?.x ?? f.x, (f.put?.y ?? f.y) + f.h * f.k + 0.22, f.put?.z ?? f.z); return p && { id: f.id, text: f.line, at: f.at, then: f.then === true, x: p.x, y: p.y, k: clamp(1.15 - p.d * 0.05, 0.62, 1) }; }).filter(Boolean));
   }
   /** now you know what they want */
   met(f) {
@@ -105,7 +105,8 @@ export class Folk {
     for (const f of this.list) {
       if (f.gone || this.apart && Math.hypot(f.x - v.S.x, f.z - v.S.z) < this.apart) continue; const D = f.dance !== undefined, quick = D && (f.id === 'dancer' ? f : this.get('dancer')).done, B = D ? t * (quick ? 4.2 : 2.1) + (quick ? 0 : (f.dance * 0.37) % 1) : 0, mesh = M[D ? (Math.floor(B) % 2 ? 'danceb' : 'dancea') : f.mesh]; if (!mesh) continue;
       const u = t - f.happyAt, hop = f.hops && u > 0.6 && u < 5 ? Math.abs(Math.sin((u - 0.6) * 8)) * 0.16 * smooth(5, 3.5, u) : t - f.startAt > 0 && t - f.startAt < 0.8 ? Math.abs(Math.sin((t - f.startAt) * 7.85)) * 0.13 : 0, lead = f.with && this.get(f.with), up = lead?.done, talk = f.line ? Math.sin(t * 11) * 0.014 : 0;
-      things.push({ mesh, x: f.x, y: f.y - lift + hop + (f.step ? 0.05 * Math.abs(Math.sin(t * 6 + f.x)) : 0) + (D ? 0.10 * Math.abs(Math.sin(Math.PI * B)) : 0), z: f.z, yaw: f.yaw + (D ? 0.22 * Math.sin(Math.PI * B) : 0), scale: f.k, color: f.col, squash: 1 + Math.sin(t * 1.6 + f.x) * 0.010 + talk, tilt: f.step ? 0.05 * Math.sin(t * 6 + f.x) : D ? 0.06 * Math.sin(Math.PI * B) : 0, nod: up ? -0.26 : f.bow ? 0.20 : 0, base: 0.5, wide: 1.2, phase: f.x, fade: v.close(f) });
+      const P = f.put, still = P && P.x !== undefined;      // busy with something out of a photograph
+      things.push({ mesh, x: P?.x ?? f.x, y: (P?.y ?? f.y) - lift + hop + (P?.hop || 0) + (f.step ? 0.05 * Math.abs(Math.sin(t * 6 + f.x)) : 0) + (D && !still ? 0.10 * Math.abs(Math.sin(Math.PI * B)) : 0), z: P?.z ?? f.z, yaw: (P?.yaw ?? f.yaw) + (P?.turn || 0) + (D && !still ? 0.22 * Math.sin(Math.PI * B) : 0), scale: f.k, color: f.col, squash: 1 + Math.sin(t * 1.6 + f.x) * 0.010 + talk, tilt: (P?.tilt || 0) + (f.step ? 0.05 * Math.sin(t * 6 + f.x) : D && !still ? 0.06 * Math.sin(Math.PI * B) : 0), nod: P?.nod || (up ? -0.26 : f.bow ? 0.20 : 0), base: 0.5, wide: 1.2, phase: f.x, fade: v.close(still ? P : f) });
     }
   }
 }
@@ -114,15 +115,21 @@ export class Folk {
 const PERCH = [[-7.6, 9.4], [12.6, 10.0], [-13.4, -10.2], [24.0, 9.4], [-25, 8.9], [30, -9.6], [6.0, -29.2], [-12.6, -20.4], [14.6, -29.6], [-29, 9.6], [35.6, -12.4], [-9.4, 33.6], [10.6, 36.4], [-14.0, 47.5], [12.4, 50.6], [-3.6, -38.2], [2.6, -33.4], [28.6, -37], [-24.6, -30.6], [19.6, 20.6]];
 export class Birds {
   constructor(v) { this.v = v; const S = v.S; this.at = PERCH.map(([x, z]) => { const y = S.now.floor(x, z, 3.2); return { x, z, y: y > -5 ? y : 0.6, free: true }; }); this.list = [0, 2, 4, 6, 11, 14, 17].map((i, k) => { const p = this.at[i]; p.free = false; return { p, x: p.x, y: p.y, z: p.z, yaw: k * 2.1, ph: k * 1.3, wait: 12 + k * 9 }; }); }
+  /** there is somebody over there who wouldn't hurt a bird */
+  call(x, y, z, yaw) {
+    const c = Math.cos(yaw), s = Math.sin(yaw); [[-0.62, 1.42], [0.62, 1.42], [0, 1.98]].forEach(([a, h], i) => {
+      const b = this.list.filter((q) => !q.f && !q.sat).sort((p, q) => Math.hypot(p.x - x, p.z - z) - Math.hypot(q.x - x, q.z - z))[0]; if (!b) return; const p = { x: x + a * c, y: y + h, z: z - a * s, free: false, once: true }, l = Math.hypot(p.x - b.x, p.z - b.z); b.p.free = !b.p.once; b.p = p; b.sat = true; b.f = { t: -i * 0.06, a: [b.x, b.y, b.z], secs: 1.6 + l / 9, up: Math.min(9, 2 + l * 0.16) }; this.v.noise('swish', b.x, b.z, 0.35, 0.8, 0.4);
+    });
+  }
   tick(dt) {
     const v = this.v, S = v.S;
     for (const b of this.list) {
       if (b.f) {
-        const f = b.f; f.t = Math.min(1, f.t + dt / f.secs); const u = f.t, k = u * u * (3 - 2 * u); b.x = f.a[0] + (b.p.x - f.a[0]) * k; b.z = f.a[2] + (b.p.z - f.a[2]) * k; b.y = f.a[1] + (b.p.y - f.a[1]) * k + Math.sin(Math.PI * Math.min(1, u * 1.04)) * f.up; b.yaw = Math.atan2(b.p.x - f.a[0], b.p.z - f.a[2]) + Math.sin(u * 3) * 0.3; b.beat = u < 0.72; if (u >= 1) { b.f = null; b.wait = 16 + Math.random() * 30; v.ripples.push({ x: b.x, z: b.z, age: 0, k: 0.5 }); } continue;
+        const f = b.f; f.t = Math.min(1, f.t + dt / f.secs); const u = f.t, k = u * u * (3 - 2 * u); b.x = f.a[0] + (b.p.x - f.a[0]) * k; b.z = f.a[2] + (b.p.z - f.a[2]) * k; b.y = f.a[1] + (b.p.y - f.a[1]) * k + Math.sin(Math.PI * Math.min(1, u * 1.04)) * f.up; b.yaw = Math.atan2(b.p.x - f.a[0], b.p.z - f.a[2]) + Math.sin(u * 3) * 0.3; b.beat = u < 0.72; if (u >= 1) { b.f = null; b.wait = b.sat ? 11 + Math.random() * 6 : 16 + Math.random() * 30; if (!b.sat) v.ripples.push({ x: b.x, z: b.z, age: 0, k: 0.5 }); } continue;
       }
-      b.wait -= dt; const d = Math.hypot(S.x - b.x, S.z - b.z); if (d > 5.2 && b.wait > 0) continue; if (d > 46 && d > 5.2) { b.wait = 9; continue; }
+      b.wait -= dt; const d = Math.hypot(S.x - b.x, S.z - b.z); if (d > (b.sat ? 2.4 : 5.2) && b.wait > 0) continue; if (d > 46 && !b.sat) { b.wait = 9; continue; }
       const free = this.at.filter((p) => p.free && Math.hypot(p.x - S.x, p.z - S.z) > 12); if (!free.length) { b.wait = 4; continue; }
-      const p = free[Math.floor(Math.random() * free.length)], l = Math.hypot(p.x - b.x, p.z - b.z); b.p.free = true; p.free = false; b.f = { t: 0, a: [b.x, b.y, b.z], secs: 1.6 + l / 7.5, up: Math.min(9, 3 + l * 0.18) }; b.p = p; v.noise('swish', b.x, b.z, 0.35, 0.8, 0.4); v.ripples.push({ x: b.x, z: b.z, age: 0, k: 0.6 });
+      const p = free[Math.floor(Math.random() * free.length)], l = Math.hypot(p.x - b.x, p.z - b.z); b.p.free = !b.p.once; b.sat = false; p.free = false; b.f = { t: 0, a: [b.x, b.y, b.z], secs: 1.6 + l / 7.5, up: Math.min(9, 3 + l * 0.18) }; b.p = p; v.noise('swish', b.x, b.z, 0.35, 0.8, 0.4); v.ripples.push({ x: b.x, z: b.z, age: 0, k: 0.6 });
     }
   }
   draw(things, lift) { const v = this.v, M = v.g.R.meshes, white = [0.98, 0.98, 0.97]; for (const b of this.list) { const s = b.f ? (b.beat && Math.floor(v.t * 7 + b.ph) % 2 ? 'egretdown' : 'egretup') : 'egret', mesh = M[s]; if (mesh) things.push({ mesh, x: b.x, y: b.y - lift + (b.f ? 0.55 : 0), z: b.z, yaw: b.yaw + (b.f ? 0 : Math.sin(v.t * 0.23 + b.ph) * 0.5), scale: 0.95, color: white, squash: 1, base: b.f ? 0 : 0.16, phase: b.ph }); } }

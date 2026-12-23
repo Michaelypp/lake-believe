@@ -177,7 +177,7 @@ function dress(B, now) {
     put(-4.6, 48.4, 30, () => P.lion(B, true)); put(3.0, 47.2, -70, () => { B.in(0, 0, 0, -0.25, () => P.lion(B, true)); }); put(-28.75, -7.9, 0, () => { B.box(-0.55, 0.55, -0.1, 0.82, -0.46, 0.46, M.stone, { solid: true, low: 0.65, tint: 0.9 }); });
     put(9.5, -9.6, 0, () => P.jar(B, 0.4, 0.8, M.metal, false)); put(23.4, 6.9, 0, () => P.jar(B, 0.36, 0.7, M.metal, false)); put(-13.6, 6.8, 60, () => B.in(0, 0, 0, -0.1, () => P.boat(B, { roof: false, lamp: false })), SOIL); put(46, 2.0, 74, () => B.in(0, 0, 0, 0.0, () => P.boat(B, { roof: false, lamp: false, mat: M.wood })), WATER.now - 0.08);
     for (const [x, z] of [[-3.1, 44.4], [3.1, 26.0], [-3.1, 9.0], [11, -9.0], [-11, -9.0], [11, 9.0]]) put(x, z, 0, () => { B.box(-0.06, 0.06, 0, 1.4 + rnd(x, z) * 1.5, -0.06, 0.06, M.wood, { solid: true, tint: 0.8 }); });
-    put(WELL[0], WELL[1], 0, () => P.well(B, true));
+    put(2.87, 25.85, -90, () => P.showcase(B, true)); put(WELL[0], WELL[1], 0, () => P.well(B, true));
     put(TREE[0], TREE[1], 0, () => perch(B, true)); put(5.5, 52.3, -10, () => T.stele(B));
     today(B); roadside(B, (x, z, turn, fn) => B.in(x, z, turn, hill(x, z) - 0.02, fn));
     return;
@@ -185,6 +185,7 @@ function dress(B, now) {
   // Old Street
   put(5.5, 52.3, -10, () => T.stele(B));
   for (const [x, z, turn] of LAMPS) put(x, z, turn, () => P.lamp(B, 0));
+  put(2.87, 25.85, -90, () => P.showcase(B, false));
   put(-4.6, 48.4, 0, () => P.lion(B)); put(4.6, 48.4, 0, () => P.lion(B));
   for (const [z, w] of [[46.6, 5.4], [38.1, 5.6], [21.0, 5.6]]) put(0, z, 0, () => P.lights(B, w, 4.0, 5, 0.25)); for (const z of [42.4, 35.4, 26.4]) put(0, z, 0, () => P.flags(B, 5.4, 4.6)); put(0, 17.6, 0, () => P.washing(B, 6.0, 4.1, 3));
   put(-2.1, 39.0, 90, () => P.stall(B, { w: 1.7, cloth: M.blue, goods: 'toys', seed: 2 })); put(2.15, 45.6, -90, () => P.pots(B, 2)); put(2.2, 38.0, -90, () => P.bench(B)); put(2.1, 29.0, -90, () => { P.crate(B); B.in(0.6, 0.1, 20, 0, () => P.basket(B, 0.3, 0.3, 3)); }); put(-2.2, 22.6, 90, () => { P.jar(B, 0.34, 0.7, M.orange); B.in(0.75, 0, 0, 0, () => P.jar(B, 0.28, 0.56, M.metal)); }); put(2.2, 17.2, -90, () => P.bench(B)); put(-2.4, 8.0, 100, () => P.pots(B, 9)); put(2.4, 34.8, -90, () => P.pots(B, 11)); put(-2.3, 46.9, 90, () => P.pots(B, 12));

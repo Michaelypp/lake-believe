@@ -4,6 +4,7 @@ nobody. And from the fields of back then: a buffalo, a woman planting rice, hens
 import numpy as np
 
 import family
+import things
 
 from family import CREAM, EARTH, GREY, HAIR, LEAF, LINEN, NAVY, OLIVE, PINK, RED, SKIN, STEEL, WOOD, YELLOW, _raincoat, cheeks, dots, shut_eyes
 from sdf import (F, SDF, Part, Thing, bez, box, cap, cone, cyl, disc_z, ell, extrude, half, lathe, rcone, sphere, torus, torus_z, tube, union,
@@ -172,8 +173,8 @@ def hen():
     return Thing('hen', [Part(union(body, hd, k=.03), MAIN, tris=640, res=100), Part(comb, RED, tris=160, res=44), Part(rcone((0, .515, .225), (0, .505, .285), .024, .004), YELLOW, tris=50, res=30), Part(feet, YELLOW, tris=140, res=50), Part(ell(.022, .080, .130, (.137, .285, -.02)).mx(), DARK, tris=150, res=50), dots(.050, .54, .205, .012)], {}, wide=.3)
 
 
-def traveller(name, run):
-    """you, in front of the camera for once"""
+def traveller(name, run, cam=False):
+    """you, in front of the camera for once; cam: with your own at your eye"""
     coat, hood, face = _raincoat()
     if run:
         arms = union(tube(bez([(-.20, 1.16, .0), (-.36, .98, -.10), (-.26, .92, -.30)], 7), [.085, .075, .066]), tube(bez([(.20, 1.16, .0), (.37, 1.00, .10), (.24, 1.06, .32)], 7), [.085, .075, .066]))
@@ -181,19 +182,25 @@ def traveller(name, run):
         legs = cap((-.11, .56, 0), (-.12, .20, .24), .07) | cap((.11, .56, 0), (.12, .24, -.26), .07)
         boot = lambda x, y, z, a: union(cyl(.095, .14, .04, (0, .14, 0)), ell(.10, .075, .16, (0, .045, .05)), k=.04).rx(a).t(x, y, z)
         boots = boot(-.12, .02, .26, -14) | boot(.12, .13, -.34, 48)
+    elif cam:
+        arms = tube(bez([(.20, 1.16, .0), (.46, 1.06, .20), (.155, 1.42, .30)], 8), [.085, .075, .062]).mx()
+        hands = union(sphere(.056, (.135, 1.455, .325)), cap((.155, 1.43, .345), (.085, 1.42, .375), .022), k=.012).mx()
+        legs = cap((.11, .56, 0), (.12, .14, 0), .07).mx()
+        boots = union(cyl(.095, .15, .04, (.12, .16, 0)), ell(.10, .075, .16, (.12, .065, .05)), k=.04).mx()
     else:
         arms = union(tube(bez([(-.20, 1.16, .0), (-.47, 1.02, .10), (-.36, 1.36, .20)], 8), [.085, .075, .064]), tube(bez([(.20, 1.16, .0), (.38, 1.00, .05), (.16, .94, .26)], 7), [.085, .075, .066]))
         hands = union(sphere(.056, (-.355, 1.405, .21)), cap((-.372, 1.43, .215), (-.415, 1.575, .235), .021), cap((-.342, 1.43, .215), (-.318, 1.58, .235), .021), cap((-.352, 1.40, .245), (-.33, 1.425, .262), .020), k=.012) | sphere(.056, (.135, .945, .295))
         legs = cap((.11, .56, 0), (.12, .14, 0), .07).mx()
         boots = union(cyl(.095, .15, .04, (.12, .16, 0)), ell(.10, .075, .16, (.12, .065, .05)), k=.04).mx()
     pocket = skin(coat, box(.09, .07, 1, .02, (.16, .80, .5)).mx(), .014)
-    cam = box(.105, .068, .045, .022, (0, 1.00, .285)) | box(.040, .024, .035, .012, (0, 1.08, .285))
-    lens = disc_z(.050, .045, .012, (0, 1.00, .345))
-    strap = tube(bez([(.10, 1.03, .28), (.17, 1.22, .17), (.13, 1.32, -.05)], 7), .013).mx()
+    cy, cz = (1.475, .325) if cam else (1.00, .285)
+    box_ = box(.105, .068, .045, .022, (0, cy, cz)) | box(.040, .024, .035, .012, (0, cy + .08, cz))
+    lens = disc_z(.050, .045, .012, (0, cy, cz + .06))
+    strap = tube(bez([(.10, cy + .01, cz - .01), (.21, 1.30, .22), (.13, 1.30, -.05)] if cam else [(.10, 1.03, .28), (.17, 1.22, .17), (.13, 1.32, -.05)], 7), .013).mx()
     fringe = union(ell(.085, .042, .05).rz(-22).t(.055, 1.592, .165), ell(.075, .040, .05).rz(24).t(-.055, 1.592, .165), k=.02)
     grin = ell(.052, .052, .026, (0, 1.398, .192)).cut(half('y', 1.398, -1), .006)
     parts = [Part(coat.u(arms, .05), MAIN, tris=1250, res=116), Part(hood, MAIN, tris=640, res=80), Part(face, SKIN, tris=260, res=50), Part(fringe, HAIR, tris=100, res=40), Part(hands, SKIN, tris=300, res=96), Part(legs, NAVY, tris=140, res=60),
-             Part(boots, DARK, tris=360, res=70), Part(pocket, DARK, tris=160, res=70), Part(cam, INK, tris=200, res=60), Part(lens, DARK, tris=90, res=30), Part(strap, INK, tris=160, res=70),
+             Part(boots, DARK, tris=360, res=70), Part(pocket, DARK, tris=160, res=70), Part(box_, INK, tris=200, res=60), Part(lens, DARK, tris=90, res=30), Part(strap, INK, tris=160, res=70),
              shut_eyes(.068, 1.450, .195, .034, .011), cheeks(.118, 1.40, .172, .036), Part(grin, INK, tris=90, res=44)]
     return Thing(name, parts, {}, wide=.5)
 
@@ -206,9 +213,62 @@ def merun():
     return traveller('merun', True)
 
 
+def mecam():
+    return traveller('mecam', False, True)
+
+
+def _ele(name, up):
+    """the elephant once more, looking where it is going; up: with its trunk in the air"""
+    body = union(ell(.60, .58, .80, (0, 1.12, -.25)), ell(.5, .5, .5, (0, 1.2, .2)), k=.15)
+    legs = union(rcone((.33, .8, .28), (.34, .12, .30), .23, .20).mx(), rcone((.33, .8, -.70), (.34, .12, -.70), .23, .20).mx(), k=0)
+    body = body.u(legs, .09)
+    head = union(ell(.42, .44, .42, (0, 1.62, .68)), ell(.25, .22, .2, (.17, 1.85, .62)).mx(), k=.12)
+    way = [(0, 1.56, .98), (0, 1.22, 1.52), (0, 1.86, 1.86), (0, 2.34, 1.42), (0, 2.66, 1.44), (0, 2.80, 1.66)] if up else [(0, 1.58, .98), (0, 1.15, 1.35), (0, .72, 1.2), (0, .42, 1.45), (0, .62, 1.72), (0, .86, 1.70)]
+    trunk = tube(bez(way, 18), [.20, .165, .125, .10, .085], .02)
+    trunk = trunk.bump(lambda p: F(.007) * np.cos((p[:, 1] + p[:, 2] * F(.6)) * F(42)))
+    ear = lambda s: ell(.42, .47, .06, (.40 * s, -.04, 0)).ry(28 * s).t(.32 * s, 1.72, .56)
+    pink = lambda s: ell(.32, .37, .05, (.42 * s, -.05, .03)).ry(28 * s).t(.32 * s, 1.72, .56)
+    tusk = tube(bez([(.19, 1.38, .95), (.25, 1.2, 1.16), (.24, 1.25, 1.36)], 7), [.07, .06, .025]).mx()
+    nails = union(*[ell(.055, .05, .03, (.34 + dx, .07, z + .19)) for dx in (-.11, 0, .11) for z in (.30,)], k=0).mx()
+    tail = tube(bez([(0, 1.3, -1.0), (0, 1.1, -1.25), (0, .75, -1.15)], 6), [.04, .03]) | ell(.05, .09, .05, (0, .70, -1.14))
+    parts = [Part(head.u(trunk, .09).u(body, .10), MAIN, tris=3000, res=150), Part(ear(1), MAIN, 1, tris=460, res=70), Part(ear(-1), MAIN, 2, tris=460, res=70), Part(pink(1), LIGHT, 1, tris=260, res=60), Part(pink(-1), LIGHT, 2, tris=260, res=60),
+             Part(tusk, CREAM, tris=240, res=70), Part(nails, CREAM, tris=300, res=80), Part(tail, DARK, tris=160, res=60)] + things.eyes(.30, 1.68, .985, .048, .7)
+    g = {i: dict(pivot=[.32 * s, 1.72, .56], axis=[0, 1, 0], kind='flap', amp=15 * s, speed=1.3) for i, s in ((1, 1), (2, -1))}
+    return Thing(name, parts, g, wide=1.12)
+
+
+def ele():
+    return _ele('ele', False)
+
+
+def eleup():
+    return _ele('eleup', True)
+
+
+def _wild(name, up):
+    """the goose, when it has made up its mind: neck out, wings up or down"""
+    body = union(ell(.20, .18, .32, (0, .42, -.04)), ell(.08, .07, .14, (0, .54, -.33)).rx(24), k=.08)
+    neck = tube(bez([(0, .48, .20), (0, .64, .36), (0, .70, .56), (0, .74, .74)], 10), [.095, .07, .055, .058])
+    hd = ell(.080, .074, .10, (0, .765, .80))
+    beak = union(ell(.043, .020, .088, (0, .775, .925)).rx(0), ell(.036, .016, .070, (0, .725, .905)), k=.004)
+    knob = sphere(.034, (0, .825, .865))
+    a, n = (52 if up else -20), 6
+    wing = union(ell(.30, .030, .17, (.30, 0, 0)), *[cap((.18 + .09 * i, 0, -.06), (.24 + .105 * i, -.004, -.30 + .035 * i), .034) for i in range(n - 1)], k=.03).rz(a).t(.14, .50, -.02).mx()
+    feet = union(cap((.075, .28, 0), (.10 if up else .06, .07, .10 if up else -.10), .020), ell(.055, .014, .075, (.10 if up else .06, .035, .16 if up else -.05))).mx()
+    return Thing(name, [Part(union(body, neck, hd, k=.05), LINEN, tris=1100, res=130), Part(wing, LINEN, tris=700, res=130), Part(beak | knob, YELLOW, tris=200, res=60), Part(feet, YELLOW, tris=220, res=60), dots(.060, .800, .835, .017)], {}, wide=.6)
+
+
+def goosefly():
+    return _wild('goosefly', True)
+
+
+def goosefly2():
+    return _wild('goosefly2', False)
+
+
 def girlwave():
     """she has seen you"""
     return family.girl('girlwave', True)
 
 
-ALL = [me, merun, girlwave, dancea, danceb, scarfa, vendor, guide, tourist, netkid, painter, pupstand, puprun, puprun2, pupsit, buffalo, planter, duck, hen]
+ALL = [me, merun, mecam, girlwave, ele, eleup, goosefly, goosefly2, dancea, danceb, scarfa, vendor, guide, tourist, netkid, painter, pupstand, puprun, puprun2, pupsit, buffalo, planter, duck, hen]

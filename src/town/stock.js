@@ -24,7 +24,12 @@ export const STOCK = {
   shut: (B) => { B.lathe(0, 0, [[0.02, -0.35], [0.05, -0.1], [0.07, 0.4], [0.015, 0.62]], M.red, { seg: 8 }); },
   fish: (B) => { B.blob(0, 0.05, 0, 0.17, M.metal, { seg: 9, flat: 0.45, rough: 0.02, tint: 1.45 }); B.sheet([-0.16, 0.05, 0], [-0.30, -0.04, 0], [-0.27, 0.05, 0], [-0.30, 0.14, 0], [0, 0.2, 1], M.metal, { both: true, tint: 1.3 }); B.blob(0.12, 0.09, 0.05, 0.02, M.black, { seg: 5 }); },
   tripod: (B) => P.camera(B),
-  dinner: (B) => { P.table(B, 1.0, 0.72, false); for (const [x, z, m, h] of [[0, 0, M.white, 0.10], [0.26, 0.10, M.blue, 0.06], [-0.24, 0.16, M.white, 0.06], [0.06, -0.28, M.blue, 0.06]]) { B.lathe(x, z, [[0.05, 0.72], [0.11, 0.72 + h * 0.6], [0.13, 0.72 + h], [0.11, 0.72 + h]], m, { seg: 9 }); B.blob(x, 0.72 + h * 0.95, z, 0.095, x === 0 ? M.orange : z > 0.12 ? M.leaf : M.white, { seg: 7, flat: 0.5 }); } for (const [x, z] of [[0.38, 0.38], [-0.38, 0.38], [0.38, -0.38], [-0.38, -0.38]]) { B.lathe(x, z, [[0.03, 0.72], [0.065, 0.76], [0.07, 0.79]], M.white, { seg: 8 }); B.blob(x, 0.79, z, 0.055, M.white, { seg: 6, flat: 0.6 }); } },
+  /** one of the four he keeps in the air */
+  ball: (B) => { const n = 9, r = 0.105; B.lathe(0, 0, Array.from({ length: n + 1 }, (_, i) => [Math.max(0.001, Math.sin(i / n * Math.PI) * r), -Math.cos(i / n * Math.PI) * r]), M.red, { seg: 14 }); },
+  lamp: (B) => P.lamp(B, 1),
+  portrait: (B) => { B.box(-0.312, 0.312, -0.022, 0.602, 0.012, 0.022, M.white, { flat: true }); },
+  dinner: (B) => { P.table(B, 1.0, 0.72, false); for (const [x, z, m] of [[0, 0.40, M.white], [0, -0.40, M.white], [-0.40, -0.02, M.white], [0.40, -0.02, M.white], [-0.35, 0.36, M.yellow]]) { B.lathe(x, z, [[0.035, 0.72], [0.07, 0.755], [0.078, 0.79], [0.066, 0.79]], m, { seg: 10 }); B.blob(x, 0.785, z, 0.055, M.white, { seg: 7, flat: 0.5, rough: 0.1 }); }      // four of them, and five bowls
+    for (const [x, z, m, h] of [[0, 0, M.white, 0.10], [0.26, 0.10, M.blue, 0.06], [-0.24, 0.16, M.white, 0.06], [0.06, -0.28, M.blue, 0.06]]) { B.lathe(x, z, [[0.05, 0.72], [0.11, 0.72 + h * 0.6], [0.13, 0.72 + h], [0.11, 0.72 + h]], m, { seg: 9 }); B.blob(x, 0.72 + h * 0.95, z, 0.095, x === 0 ? M.orange : z > 0.12 ? M.leaf : M.white, { seg: 7, flat: 0.5 }); } for (const [x, z] of [[0.38, 0.38], [-0.38, 0.38], [0.38, -0.38], [-0.38, -0.38]]) { B.lathe(x, z, [[0.03, 0.72], [0.065, 0.76], [0.07, 0.79]], M.white, { seg: 8 }); B.blob(x, 0.79, z, 0.055, M.white, { seg: 6, flat: 0.6 }); } },
   wellmoon: (B) => { B.lathe(0, 0, [[0.40, 0.0], [0.36, 0.012], [0.001, 0.02]], M.glow, { seg: 20, ex: 1 }); for (const [x, z, r] of [[-0.12, 0.05, 0.07], [0.10, 0.12, 0.05], [0.06, -0.14, 0.06]]) B.lathe(x, z, [[r, 0.021], [0.001, 0.024]], M.yellow, { seg: 9, ex: 1 }); },
   ferry: (B) => P.boat(B, { lit: 0.4 }),
   letter: (B) => { B.box(-0.15, 0.15, 0, 0.20, -0.006, 0.006, M.white, { flat: true }); B.box(-0.15, 0.15, 0.17, 0.20, -0.008, 0.008, M.straw, { flat: true }); B.box(0.07, 0.12, 0.12, 0.17, 0.004, 0.010, M.red, { flat: true }); for (let i = 0; i < 3; i++) B.box(-0.11, 0.04 + i * 0.02, 0.045 + i * 0.035, 0.055 + i * 0.035, 0.004, 0.009, M.dark, { flat: true }); },
@@ -55,4 +60,14 @@ export const STOCK = {
   leaf: (B) => { B.boards(0, 0.72, 0.03, 2.5, 0, M.lacquer, { n: 3, seed: 4, tint: 0.92 }); for (const y of [0.5, 2.0]) B.box(0, 0.72, y - 0.05, y + 0.05, -0.06, -0.03, M.wood, {}); B.in(0.58, 0.045, 0, 1.22, () => { B.lathe(0, 0, [[0.001, 0], [0.05, 0.02], [0.001, 0.06]], M.gold, { seg: 8 }); B.tube([[0, 0, 0.02], [0.05, -0.07, 0.03], [0, -0.13, 0.03], [-0.05, -0.07, 0.03], [0, 0, 0.02]], 0.010, M.gold, { seg: 4 }); }); },
   gauge: (B) => { for (let i = 0; i < 12; i++) B.box(-0.07, 0.07, -1.2 + i * 0.3, -0.9 + i * 0.3, -0.02, 0.02, i % 2 ? M.red : M.white, { flat: true }); },
 };
+/** a real photograph, made of as many small tiles as it has points: px is n by n, red green blue alpha */
+export function portrait(px, n, size = 0.58) {
+  return make((B) => {
+    B.box(-size / 2 - 0.022, size / 2 + 0.022, -0.022, size + 0.022, 0.012, 0.022, M.white, { flat: true }); const at = (i, j) => { const k = (Math.min(n - 1, Math.max(0, j)) * n + Math.min(n - 1, Math.max(0, i))) * 4; return [px[k], px[k + 1], px[k + 2]]; }, lum = (c) => (0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2]) / 255, s = size / n;
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+      const c = at(i, j), y = c[0] - c[2] > 62, m = y ? M.yellow : M.white, x0 = -size / 2 + i * s, y1 = size - j * s, v = (a, b) => { const l = (lum(at(i + a - 1, j + b - 1)) + lum(at(i + a, j + b - 1)) + lum(at(i + a - 1, j + b)) + lum(at(i + a, j + b))) / 4; return B.v(x0 + a * s, y1 - b * s, 0.0235, 0, 0, 1, m, y ? (l * 1.5) ** 1.7 : l ** 1.9 * 1.12, 1, 0.12); };
+      B.mesh.q(v(0, 1), v(1, 1), v(1, 0), v(0, 0));
+    }
+  }).mesh;
+}
 export function stockMeshes() { const out = {}; for (const k in STOCK) { const B = make(STOCK[k]); if (B.mesh.ni) out[k] = B.mesh; } return out; }

@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { world, reach, shots, solve, hold, START } from '../tools/sim/village.mjs';
-import { ASKS } from '../src/town/day1.js';
+import { ASKS, MINE, shopAt } from '../src/town/day1.js';
 import { FOLK } from '../src/town/folk.js';
 import { LOST } from '../src/town/lost.js';
 import { DAY, HOUR, at } from '../src/town/paths.js';
@@ -38,11 +38,20 @@ test('every sentence can come true, also from where Grandma sends you', () => {
   for (let a of ASKS) {
     if (OUTSIDE[a.id]) continue;
     if (a.id === 'tin') { a = { ...a, parts: [{ of: 'brother', seen: 0.36, size: 0.07, when: (o) => o.p.do === 'hide' }] }; S.asks[S.asks.findIndex((q) => q.id === 'tin')].parts = a.parts; }
+    if (a.id === 'post') continue;                 // he brings it himself, see the test below
+    if (a.id === 'shop') { assert.deepEqual(solve(S, thin(all.filter((p) => Math.hypot(p[0] - 0.3, p[2] - 25.6) < 3.2), 160), a, 0.6, 1), [], 'the window is empty before he has taken it'); MINE.at = 54; shopAt(a = { ...a }); }
     const up = { far: 10, nose: 2, jar: 2, fish: 2 }[a.id] ?? -9, near = all.filter((p) => Math.hypot(p[0] - a.stand[0], p[2] - a.stand[1]) < 3.2 && p[1] > up);
     assert.ok(near.length, `${a.id}: somewhere to stand`); assert.ok(solve(S, thin(near, 160), a, a.id === 'fly' ? 0.2 : 0.6, 1).length, `${a.id} from (${a.stand})`);
   }
 });
 const lies = (l, S, places) => { const y = S.now.floor(l.x, l.z, (l.y ?? 0.9) + 0.6); return y > -5 && places.some((p) => Math.hypot(p[0] - l.x, p[2] - l.z) < 1.9 && Math.abs(p[1] - y) < 1.2); };
+test('your own picture hangs in his window an hour after he has taken it, and the letter needs a postman', () => {
+  const p = S.day.cast.find((m) => m.id === 'portrait'), a = S.asks.find((q) => q.id === 'shop'); S.know = {}; for (const q of S.asks) { q.done = false; q.shut = false; }
+  MINE.at = null; shopAt(a); assert.ok(p.at(100).hide && a.hours[0] < 9, 'first she sends you to him'); MINE.at = 60; shopAt(a); assert.ok(p.at(59).hide && !p.at(61).hide && a.hours[0] === 11 && a.stand[1] > 20, 'then to the window');
+  S.let_go(); S.x = 0.6; S.z = 25.6; S.y = S.now.floor(0.6, 25.6, 1.4); S.yaw = Math.PI / 2; S.pitch = 0; const why = () => { const v = S.look(); S.judge(v); return S.why(a, v, true); };
+  S.tau = 50; assert.equal(why(), 'soon'); MINE.at = null; assert.equal(why(), 'empty'); MINE.at = 40; S.shoot(); assert.ok(a.done && S.kept.some((h) => h.id === 'portrait'), 'and it stays there, today as well');
+  const l = S.asks.find((q) => q.id === 'post'); S.judge(S.look()); assert.ok(!l.ready); S.know.mail = 1; S.judge(S.look()); assert.ok(l.ready); MINE.at = null; S.kept = []; S.let_go();
+});
 test('everything that was lost can be picked up', () => {
   for (const l of LOST) if (!['frog', 'harp'].includes(l.id)) assert.ok(lies(l, S, all), l.id);
 });
@@ -70,7 +79,7 @@ test('both languages say everything', () => {
   const shape = (o) => (Array.isArray(o) ? o.map(shape) : typeof o === 'object' ? Object.fromEntries(Object.keys(o).sort().map((k) => [k, shape(o[k])])) : typeof o);
   const was = lang.id; lang.id = 'zh'; const zh = words(); lang.id = 'en'; const en = words(); lang.id = was;
   assert.deepEqual(shape(zh), shape(en));
-  for (const a of ASKS) { assert.ok(a.by ? zh.wish[a.id] && zh.hint[a.id].length === 2 : zh.asks[a.id].length === 4, a.id); if (a.by) assert.ok(FOLK.some((f) => f.id === a.by && f.ask === a.id)); }
+  for (const a of ASKS) { assert.ok(a.by ? zh.wish[a.id] && zh.hint[a.id].length === 2 : zh.asks[a.id].length >= 4, a.id); if (a.by) assert.ok(FOLK.some((f) => f.id === a.by && f.ask === a.id)); }
   for (const f of FOLK) if (!f.with) { assert.ok(zh.folk[f.id]?.near.length, f.id); assert.ok(zh.meet[f.id]?.any, f.id); }
   for (const l of LOST) assert.equal(zh.lost[l.id]?.length, 2, l.id);
   for (const id in zh.with) if (!['both', 'drawing'].includes(id)) assert.ok(zh.names[id], `${id} is somebody`);

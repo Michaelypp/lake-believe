@@ -58,9 +58,9 @@ export class Finale {
   /** they are all here */
   sit() {
     const v = this.v, w = words().fin, S = v.S; this.stage = 3; this.t = 0; this.busy = true; this.lamp = 1; v.hud.none(); v.marker = null;
-    let t = 2.6; const say = (text, look, pause = 1.2) => { const secs = v.takes(text, 2.0 + text.length * (lang.id === 'zh' ? 0.17 : 0.062)); v.voice.load(text); v.later(t, () => { v.speak(text, secs); this.look = look; }); t += secs + pause; };
+    let t = 2.6; const say = (text, look, pause = 1.2) => { const secs = v.takes(text, 2.0 + text.length * (lang.id === 'zh' ? 0.17 : 0.062)); v.voice.load(text); v.later(t, () => { v.speak(text, secs); this.look = look ?? Math.atan2(S.x - HERS[0], S.z - HERS[1]); }); t += secs + pause; };
     const [, W, , E] = SEATS, to = (p) => Math.atan2(p[0] - HERS[0], p[1] - HERS[1]);
-    say(w.talk[0], Math.PI, 1.8); say(w.talk[1], to(E), 1.6); say(w.talk[2], to(W), 1.8); for (const q of w.talk.slice(3, 6)) say(q, to(W), 1.3); say(w.talk[6], to(W), 3.4);
+    say(w.talk[0], Math.PI, 1.8); say(w.talk[1], to(E), 1.6); if (S.know.mail) say(w.bowl, null, 1.6); say(w.talk[2], to(W), 1.8); for (const q of w.talk.slice(3, 6)) say(q, to(W), 1.3); say(w.talk[6], to(W), 3.4);
     v.later(t, () => { v.speak(w.water, 2.4); this.tide = 0.96; v.g.sound.play('splash', { gain: 0.22, rate: 0.55, wet: 0.8 }); }); t += 3.6;
     v.later(t, () => { this.her.mesh = 'granny'; this.her.y = null; this.look = Math.PI; }); t += 0.8;
     say(w.keep, Math.PI, 1.0); say(w.go, 0, 0.2);
