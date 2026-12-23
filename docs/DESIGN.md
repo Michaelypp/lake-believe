@@ -41,7 +41,7 @@ The day runs on by itself while you look, and the wheel turns it. Everybody’s 
 
 *(This gives something away.)* For most of the game the finder is a one-way window. Then there is a drawing on the blackboard: she was told to draw her family, and there is one too many, all in yellow, with a box in front of the face. She asks what you are wearing today.
 
-From then on she looks back. Whenever the finder finds her standing still, she turns round and waves, and if you take the picture she stands in today and waves there too. It is the only thing in the past that isn’t a function of the hour, which is why it works, and it costs one more pose of one figure.
+From then on she looks back. Whenever the finder finds her standing still, she turns round and waves, and if you take the picture she stands in today and waves there too. For a long time it is the only thing in the past that isn’t a function of the hour, which is why it works, and it costs one more pose of one figure.
 
 The drawing comes after the picture at the photographer’s, because by then the self-timer has shown everybody their own raincoat, and before the end, because the end is about who gets to stay.
 
@@ -50,6 +50,22 @@ Then it goes on, twice. A picture hung in the photographer’s window for years,
 Three puzzles work like that: something you do today changes that day. The goose is the funny one. Grandma says it never cared about anybody until, one day, it began to glare at everyone in yellow. So it has to get to know you first. The pear is the sad one. *Share a pear and you’ll be parted, my brother said. We shared it.* The pear woman lets everybody taste one, and a girl of eight is only one photograph away. She says she’ll save half for her brother. Then there is a tree in the yard that wasn’t there this morning and is sixty years old, in flower, in December. The last chapter is played under it.
 
 And the postman has been carrying a letter around that he couldn’t deliver, because the envelope says *To the One in Yellow*. It ends with *We eat when it gets dark. I’ll keep a bowl for you.* There are five bowls on the table in the last chapter. There always were.
+
+## Two hours at once
+
+One photograph, one moment: for a long time that was the whole grammar, and after an hour people had learnt it. The second half of the game needed a verb of its own.
+
+It is an old fault. Cameras like hers don’t stop you from forgetting to wind the film on, and then two pictures end up on the same piece of it. Press X, and what is in the finder stays there, half transparent, while you turn to another hour or walk to another place. The next picture goes on top, and everybody from both of them comes along.
+
+It opens up the one thing a photograph can’t do, which is to bring people together who weren’t. She waited at the well until twenty past eight, and he came running at ten to nine. The photographer kept a gap for himself in the middle of the big group photograph, pressed, ran, and didn’t make it. The girl who is asleep in a water jar at half past six in the morning can be told something by the girl who is having supper that evening: *Get up, quick. Today is going to be so good.* The first lesson is a joke, though. Her brother used to boast that he could surround her all by himself.
+
+It can’t be got wrong. The second press always ends in a photograph, so at worst it is a strange one, and two of the same goose is its own reward.
+
+## She hides, you look
+
+All the other sentences wait until you get there. This one runs away. While her note about it is in front of you, the girl isn’t where that evening usually has her but in one of five places, and each has a line to go with it: *The third time, I was higher up than anybody. The fourth time, my hiding place could walk.* You find her by looking, not by pressing. She jumps, laughs, and is off to the next one, and if you have no idea you can listen for the giggling.
+
+The last line is *The last time, I didn’t hide.* She is standing exactly opposite to where you were looking when you raised the camera, so putting it down and turning round doesn’t help: she will be behind you again. You have to turn round with the camera up.
 
 ## A few seconds
 

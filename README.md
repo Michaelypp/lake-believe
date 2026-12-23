@@ -12,8 +12,10 @@ So the broken bridge can be crossed, because that day it wasn’t broken. A ladd
 
 ## In the village
 
-- **Grandma remembers in sentences.** “Everybody looked up when she walked the rope. I had climbed higher than anybody. I looked down, and it was all nostrils.” Where was that, when, and from where do you have to look? There are twenty-six of these. The lights under her sentence fill up as the picture gets closer, and it tells you what is wrong when it is nearly right.
-- **Other people are here today,** and nine of them are waiting for something. Give them the photograph, and what is in it stays with them. The boy who streams wants something big. The old lady at the well has been waiting for sixty years.
+- **Grandma remembers in sentences.** “Everybody looked up when she walked the rope. I had climbed higher than anybody. I looked down, and it was all nostrils.” Where was that, when, and from where do you have to look? There are thirty of these. The lights under her sentence fill up as the picture gets closer, and it tells you what is wrong when it is nearly right.
+- **Other people are here today,** and ten of them are waiting for something. Give them the photograph, and what is in it stays with them. The boy who streams wants something big. The old lady at the well has been waiting for sixty years.
+- **Two pictures on one piece of film.** Her camera has a fault: if you forget to wind it on, two hours end up on top of each other, and everybody in both of them comes along. So two people who missed each other by half an hour can meet after all, and the photographer gets into his own group photograph.
+- **She hides, you look.** Hide and seek through the finder, sixty years apart. She laughs when you have found her and runs on to the next place. The last time, she doesn’t hide.
 - **A photograph has a few seconds left in it.** Whoever comes along looks round and gets on with it. The goose goes for the bridegroom. The fishmonger is asked if he takes cards, and says: takes what? Her mother wants to know if that is all you’re wearing.
 - **The town has a group chat, and you are in it.** While you take pictures of sixty years ago, the people of today take pictures of you doing it. Press G. Every thread can be saved as a picture.
 - **There is somebody in yellow** in an old photograph, in a chalk drawing and on an envelope that never found its address. You may want to look at what you’re wearing.
@@ -26,7 +28,7 @@ So the broken bridge can be crossed, because that day it wasn’t broken. A ladd
 | | |
 | --- | --- |
 | ![Two children on a bench from sixty years ago, a dog, and you in a yellow raincoat](docs/media/together.jpg) | ![The village from the pagoda, half of it a grey lake, half of it that evening](docs/media/pagoda.jpg) |
-| ![The elephant on Old Street today, blowing water at a rainbow. Its keeper: he says the water’s fine](docs/media/elephant-en.jpg) | ![Ming, who is still twenty, and the woman who waited for him at the well](docs/media/wait-en.jpg) |
+| ![The elephant on Old Street today, blowing water at a rainbow. Its keeper: he says the water’s fine](docs/media/elephant-en.jpg) | ![Two pictures on one piece of film: Zhen, who waited at the well until twenty past eight, and Ming, who came at ten to nine](docs/media/late-en.jpg) |
 
 <p align="center"><img src="docs/media/chat-en.jpg" width="430" alt="The town’s group chat. A photograph of you in a yellow raincoat, taking a picture of an elephant. Whose elephant is this? Who’s the one in yellow? Grandma: Mine."></p>
 
@@ -36,6 +38,7 @@ So the broken bridge can be crossed, because that day it wasn’t broken. A ladd
 | Camera up, take the picture | click, click again. Right click puts it down | the red button |
 | Turn the day | mouse wheel, or Q and E | slide the film |
 | Turn the notes, ask Grandma | Tab, H | tap the note, tap the question mark |
+| Two pictures on one | X | Two on one |
 | A picture together | V | Together |
 | Notebook, map, town chat | P, M, G | the button in the corner |
 
