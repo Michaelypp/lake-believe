@@ -12,7 +12,7 @@ So the broken bridge can be crossed, because that day it wasn’t broken. A ladd
 
 ## In the village
 
-- **Grandma remembers in sentences.** “Everybody looked up when she walked the rope. I had climbed higher than anybody. I looked down, and it was all nostrils.” Where was that, when, and from where do you have to look? There are twenty-four of these. The lights under her sentence fill up as the picture gets closer, and it tells you what is wrong when it is nearly right.
+- **Grandma remembers in sentences.** “Everybody looked up when she walked the rope. I had climbed higher than anybody. I looked down, and it was all nostrils.” Where was that, when, and from where do you have to look? There are twenty-six of these. The lights under her sentence fill up as the picture gets closer, and it tells you what is wrong when it is nearly right.
 - **Other people are here today,** and nine of them are waiting for something. Give them the photograph, and what is in it stays with them. The boy who streams wants something big. The old lady at the well has been waiting for sixty years.
 - **A photograph has a few seconds left in it.** Whoever comes along looks round and gets on with it. The goose goes for the bridegroom. The fishmonger is asked if he takes cards, and says: takes what? Her mother wants to know if that is all you’re wearing.
 - **The town has a group chat, and you are in it.** While you take pictures of sixty years ago, the people of today take pictures of you doing it. Press G. Every thread can be saved as a picture.

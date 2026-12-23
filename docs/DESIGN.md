@@ -45,7 +45,9 @@ From then on she looks back. Whenever the finder finds her standing still, she t
 
 The drawing comes after the picture at the photographer’s, because by then the self-timer has shown everybody their own raincoat, and before the end, because the end is about who gets to stay.
 
-Then it goes on, twice. A picture hung in the photographer’s window for years, and nobody could say who it was. Go and look, and there is an empty place in the glass case. The photographer can’t see a stranger without wanting a picture, so bring him here and stand in front of him. An hour later, in the past, it hangs there. It really is that picture, with whatever was behind you and with the yellow put on by hand, rebuilt out of nine thousand small tiles. This is the only puzzle in which something you do today changes that day.
+Then it goes on, twice. A picture hung in the photographer’s window for years, and nobody could say who it was. Go and look, and there is an empty place in the glass case. The photographer can’t see a stranger without wanting a picture, so bring him here and stand in front of him. An hour later, in the past, it hangs there. It really is that picture, with whatever was behind you and with the yellow put on by hand, rebuilt out of nine thousand small tiles.
+
+Three puzzles work like that: something you do today changes that day. The goose is the funny one. Grandma says it never cared about anybody until, one day, it began to glare at everyone in yellow. So it has to get to know you first. The pear is the sad one. *Share a pear and you’ll be parted, my brother said. We shared it.* The pear woman lets everybody taste one, and a girl of eight is only one photograph away. She says she’ll save half for her brother. Then there is a tree in the yard that wasn’t there this morning and is sixty years old, in flower, in December. The last chapter is played under it.
 
 And the postman has been carrying a letter around that he couldn’t deliver, because the envelope says *To the One in Yellow*. It ends with *We eat when it gets dark. I’ll keep a bowl for you.* There are five bowls on the table in the last chapter. There always were.
 

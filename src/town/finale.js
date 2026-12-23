@@ -47,7 +47,7 @@ export class Finale {
   /** a photograph has been taken. Is it one of ours? */
   shot(r, src) {
     const v = this.v, S = v.S; if (!this.on) return false;
-    if (this.stage === 2) { const l = this.table(r.v); if (l.every(Boolean)) { save.village.dinner = src.keep; this.sit(); return true; } }
+    if (this.stage === 2) { const l = this.table(r.v); if (l.every(Boolean)) { const m = S.day.cast.find((c) => c.id === 'dinner'), p = m.at(S.tau); if (!p.hide && !S.held.some((h) => h.id === 'dinner')) S.held.push(S.bring(m, p, S.tau)); save.village.dinner = src.keep; this.sit(); return true; } }      // the table as well, however little of it was in the picture
     if (this.stage === 5) {
       this.lamp = 0; if (!this.dark) { this.dark = true; v.g.sound.note?.('bell', 57, { gain: 0.30, wet: 1 }); v.g.sound.note?.('felt', 45, { gain: 0.30, wet: 0.9, at: undefined }); }
       if (r.keep.some((o) => o.id === 'bridge')) { this.stage = 6; this.busy = true; this.t = 0; v.marker = null; v.hud.none(); v.later(1.2, () => { this.walk(OVER, () => { this.stage = 7; this.t = 0; }); }); v.later(4.5, () => v.speak(words().fin.over, 3)); }
