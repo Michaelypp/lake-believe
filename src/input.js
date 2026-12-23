@@ -62,22 +62,28 @@ export class Look {
     on(document, 'pointerlockerror', () => { if (!this.had) { this.noLock = true; this.onRefused?.(); } });
     on(window, 'keydown', (e) => this.key(e, true));
     on(window, 'keyup', (e) => this.key(e, false));
+    // A tap on the viewfinder controls should leave Space free for the shutter.
+    // Keyboard clicks have detail 0 and keep their focus for the next activation.
+    on(window, 'click', (e) => {
+      if (e.detail && this.on && this.walk) e.target.closest?.('.walk > button')?.blur();
+    });
     on(window, 'blur', () => this.stop());
     on(el, 'contextmenu', (e) => e.preventDefault());
     on(el, 'wheel', (e) => { if (!this.on || !this.walk) return; e.preventDefault(); this.lens(this.zoom * Math.exp(-e.deltaY * (e.deltaMode ? 0.045 : 0.0014))); }, { passive: false });
     on(el, 'touchstart', (e) => { if (this.on && e.cancelable) e.preventDefault(); }, { passive: false });
   }
 
+  get canLock() { return !this.touch && !this.noLock && typeof this.el.requestPointerLock === 'function'; }
   lock() {
     this.wantLock = true;
-    if (this.touch || this.noLock || this.locked || !this.el.requestPointerLock) return;
+    if (this.locked || !this.canLock) return;
     // a page that never got the mouse isn't allowed to have it: drag instead. One that had it before was only
     // asked too soon after Esc, so it asks again in a moment
     const refused = () => { if (!this.had) { this.noLock = true; this.onRefused?.(); return; } clearTimeout(this.again); this.again = setTimeout(() => { if (this.wantLock && !this.locked) this.lock(); }, 1350); };
     try { const p = this.el.requestPointerLock(); if (p && p.catch) p.catch(refused); } catch { refused(); }
   }
   /** the mouse should be ours but isn't yet */
-  get waiting() { return !this.pad && this.wantLock && !this.locked && !this.noLock && !this.touch && !!this.el.requestPointerLock; }
+  get waiting() { return !this.pad && this.wantLock && !this.locked && this.canLock; }
   unlock() { this.wantLock = false; if (document.pointerLockElement) document.exitPointerLock(); }
 
   /** on foot you can also look at the ground and the sky */
@@ -131,8 +137,8 @@ export class Look {
   down(e) {
     if (!this.on) { if (this.locked) this.tap?.(); return; }
     if (e.pointerType === 'touch') this.touch = true;
-    if (this.locked) { if (e.button === 0) this.shoot(); return; }
-    if (e.pointerType === 'mouse' && this.wantLock && !this.noLock) { this.lock(); return; }
+    if (this.locked && e.pointerType !== 'touch') { if (e.button === 0) this.shoot(); return; }
+    if (e.pointerType === 'mouse' && this.wantLock && this.canLock) { this.lock(); return; }
     if (this.walk && !this.stick && e.pointerType === 'touch' && e.clientX < innerWidth * 0.42 && e.clientY > innerHeight * 0.45) {
       this.stick = { id: e.pointerId, sx: e.clientX, sy: e.clientY, x: e.clientX, y: e.clientY };
       this.onStick?.(this.stick);
@@ -152,7 +158,7 @@ export class Look {
 
   move(e) {
     if (!this.on) return;
-    if (this.locked) {
+    if (this.locked && e.pointerType !== 'touch') {
       const k = this.scale() * (this.walk ? 0.95 : 1.15);
       // Check the individual samples, not their sum, even on a slow frame.
       const samples = e.getCoalescedEvents?.();
@@ -180,15 +186,21 @@ export class Look {
     if (!d || d.id !== e.pointerId) return;
     this.drag = null;
     // a click without dragging also takes the picture (mouse without pointer lock)
-    if (e.type === 'pointerup' && e.pointerType === 'mouse' && this.moved < 5 && performance.now() - d.st < 350) this.shoot();
+    if (e.type === 'pointerup' && e.pointerType === 'mouse' && e.button === 0 && this.moved < 5 && performance.now() - d.st < 350) this.shoot();
   }
 
   key(e, down) {
-    const k = /^Key[A-Z]$/.test(e.code || '') && !e.ctrlKey && !e.metaKey && !e.altKey ? e.code[3].toLowerCase() : (e.key || '').toLowerCase();      // letters by where they are, so that WASD stays together on every keyboard
-    if (down && !e.repeat && this.onKey?.(k, e)) { e.preventDefault(); return; }
+    const k = /^Key[A-Z]$/.test(e.code || '') ? e.code[3].toLowerCase() : (e.key || '').toLowerCase();      // letters by where they are, so that WASD stays together on every keyboard
+    // Release even if focus or a modifier changed while the key was held.
+    if (!down) { this.keys.delete(k); return; }
+    const target = e.target, shutter = k === ' ' || k === 'enter';
+    if (e.defaultPrevented || e.isComposing || e.ctrlKey || e.metaKey || e.altKey || target?.isContentEditable) return;
+    if (target?.matches?.('input, textarea, select') && !(target.type === 'range' && k === 'p')) return;
+    if (shutter && target?.closest?.('button:not(#shutter), a[href], summary')) return;
+    if (!e.repeat && this.onKey?.(k, e)) { e.preventDefault(); return; }
     if (!this.on) return;
-    if (['arrowleft', 'arrowright', 'a', 'd'].includes(k) || (this.walk && ['w', 's', 'i', 'k', 'q', 'e', 'arrowup', 'arrowdown', 'shift'].includes(k))) { down ? this.keys.add(k) : this.keys.delete(k); e.preventDefault(); }
-    if (down && !e.repeat && (k === ' ' || k === 'enter')) { e.preventDefault(); this.shoot(); }
+    if (['arrowleft', 'arrowright', 'a', 'd'].includes(k) || (this.walk && ['w', 's', 'i', 'k', 'q', 'e', 'arrowup', 'arrowdown', 'shift'].includes(k))) { this.keys.add(k); e.preventDefault(); }
+    if (shutter) { e.preventDefault(); if (!e.repeat) this.shoot(); }
   }
 
   turn(dyaw, dpitch) {

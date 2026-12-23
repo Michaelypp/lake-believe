@@ -18,6 +18,67 @@ function aim() {
 const key = (l, key, down) => l.key({ key, preventDefault() {} }, down);
 const turn = (l, n) => Array.from({ length: n }, () => l.step(1 / 60)).reduce((a, b) => a + b, 0);
 
+test('an unavailable mouse lock still allows dragging and left clicks, including on tablets', () => {
+  for (const mode of ['unsupported', 'coarse', 'denied']) {
+    const l = aim(), mouse = { pointerType: 'mouse', pointerId: 1, button: 0, clientX: 700, clientY: 160 };
+    l.locked = false;
+    let shots = 0, requests = 0;
+    l.shoot = () => shots++;
+    if (mode !== 'unsupported') l.el.requestPointerLock = () => { requests++; throw new Error('denied'); };
+    l.touch = mode === 'coarse';
+    l.lock();
+    assert.equal(l.waiting, false);
+    l.down(mouse);
+    l.move({ ...mouse, clientX: 680 });
+    l.up({ ...mouse, type: 'pointerup' });
+    assert.ok(Math.abs(turn(l, 60) - 20 * l.scale() * 1.2) < 1e-8);
+    assert.equal(shots, 0);
+    for (const button of [0, 2]) {
+      l.down({ ...mouse, button });
+      l.up({ ...mouse, button, type: 'pointerup' });
+    }
+    assert.equal(shots, 1);
+    assert.equal(requests, mode === 'denied' ? 1 : 0);
+  }
+});
+
+test('a touchscreen swipe with a captured mouse neither shoots nor doubles the turn', () => {
+  const l = aim(), finger = { pointerType: 'touch', pointerId: 2, button: 0, clientX: 700, clientY: 160 };
+  l.shoot = () => assert.fail('unexpected shutter');
+  l.down(finger);
+  l.move({ ...finger, clientX: 675, movementX: -25, movementY: 0 });
+  l.up({ ...finger, type: 'pointerup' });
+  assert.ok(Math.abs(turn(l, 60) - 25 * l.scale() * 1.35) < 1e-8);
+});
+
+test('buttons and sliders receive their native keys and cannot trap a held arrow', () => {
+  const l = aim(), button = { closest: () => true }, slider = { type: 'range', matches: () => true };
+  const send = (key, target, down = true) => l.key({ key, target, preventDefault: () => assert.fail('blocked control') }, down);
+  l.shoot = () => assert.fail('unexpected shutter');
+  send('Enter', button);
+  send(' ', button);
+  send('ArrowRight', slider);
+  assert.equal(turn(l, 2), 0);
+  key(l, 'ArrowRight', true);
+  assert.ok(turn(l, 2) > 0);
+  send('ArrowRight', slider, false);
+  assert.equal(turn(l, 2), 0);
+  l.key({ key: 'h', ctrlKey: true, preventDefault: () => assert.fail('blocked shortcut') }, true);
+});
+
+test('a tap on a viewfinder button releases focus while a keyboard click keeps it', () => {
+  const l = aim();
+  let blurred = 0, shots = 0;
+  l.shoot = () => shots++;
+  window.closest = () => ({ blur: () => blurred++ });
+  window.dispatchEvent(Object.assign(new Event('click'), { detail: 0 }));
+  assert.equal(blurred, 0);
+  window.dispatchEvent(Object.assign(new Event('click'), { detail: 1 }));
+  assert.equal(blurred, 1);
+  key(l, ' ', true);
+  assert.equal(shots, 1);
+});
+
 test('gamepad ignores drift, fires once per press and stops when disconnected', () => {
   const l = aim(), pad = { axes: [0, 0.1, 0.1, 0], buttons: Array.from({ length: 16 }, () => ({ pressed: false, value: 0 })) };
   let shots = 0;
