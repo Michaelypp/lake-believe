@@ -35,10 +35,15 @@ VOICES = {
     '4': dict(sid=57, speed=.84, old=dict(semis=-.6, tremor=.022, rough=.006, formant=.97, breath=.02, tilt=-3)),
     'en': dict(sid=2, speed=.86, old=dict(semis=.8, tremor=.020, rough=.005, breath=.018, tilt=-2)),
 }
-# what is written, and how it has to be written for the model to say it right
-SAY = {'zh': [('大黄', '大煌')], 'en': [('’', "'"), ('‘', "'")]}      # a dog, not the medicine: dà, not dài
 
-NAMES = {'zhou': 'ʤ ˈ O', 'zhen': 'ʤ ˈ ʌ n', 'ming': 'm ˈ ɪ ŋ', 'xiaoman': 'ʃ ˈ W m ˌ ɑ n', 'huli': 'h ˈ u l i', 'pigtail': 'p ˈ ɪ ɡ t ˌ A l'}
+
+def spelled(lang, t):
+    """how it has to be written for the model to say it right"""
+    if lang == 'zh':
+        return t.replace('大黄', '大煌')                                      # a dog, not the medicine: dà, not dài
+    return re.sub(r'[‘’“”"]', '', re.sub(r"(?<=[A-Za-z])’(?=[A-Za-z])", "'", t))
+
+NAMES = {'zhou': 'ʤ ˈ O', 'zhen': 'ʤ ˈ ʌ n', 'ming': 'm ˈ ɪ ŋ', 'xiaoman': 'ʃ ˈ W m ˌ ɑ n', 'huli': 'h ˈ u l i', 'pigtail': 'p ˈ ɪ ɡ t ˌ A l', 'shh': 'ʃ ʃ ʃ'}
 
 
 def endings(d, words):
@@ -51,6 +56,10 @@ def endings(d, words):
     more = {k: v for k, v in NAMES.items()}
     for w in words:
         if w in known:
+            continue
+        short = next((s for s in (("'ll", ' ᵊ l'), ("'d", ' d'), ("'ve", ' v')) if w.endswith(s[0]) and w[:-len(s[0])] in known), None)
+        if short:
+            more[w] = known[w[:-len(short[0])]] + short[1]
             continue
         for tail, cut, put in (("'s", 2, ''), ('ies', 3, 'y'), ('ied', 3, 'y'), ('ed', 2, ''), ('ed', 1, ''), ('s', 1, '')):
             base = w[:-cut] + put
@@ -157,9 +166,7 @@ def main():
                 continue
             if not o.again and not o.only and key in done and os.path.exists(path):
                 continue
-            t = text
-            for p, q in SAY[lang]:
-                t = t.replace(p, q)
+            t = spelled(lang, text)
             x, note = say(tts, t, v, i + 1), ''
             if ears:
                 r, h = listen(ears, x, text)
