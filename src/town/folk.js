@@ -17,7 +17,7 @@ export const FOLK = [
   { id: 'bride', mesh: 'bride', color: '#fdfaf4', x: 0.72, z: -11.2, look: -8, with: 'snapper' },
   { id: 'groom', mesh: 'groom', color: '#2f3950', x: -0.42, z: -11.25, look: 6, with: 'snapper' },
   { id: 'oldlady', mesh: 'oldlady', color: '#a58ac0', x: 8.9, z: -17.9, look: -40, ask: 'wait', h: 1.5 },
-  { id: 'kid', mesh: 'kid', color: '#ffcb2b', x: 0.7, z: -27.3, look: 180, ask: 'show', h: 1.35, k: 0.78, hops: true },
+  { id: 'kid', mesh: 'kid', color: '#4fa9e0', x: 0.7, z: -27.3, look: 180, ask: 'show', h: 1.35, k: 0.78, hops: true },
   // on the road in, where the sausages are
   { id: 'vendor', mesh: 'vendor', color: '#e8a13a', x: -6.15, z: 59.3, look: 84, y: hill(-6.15, 59.3) - 0.02, turns: true },
   { id: 'tourist', mesh: 'tourist', color: '#7fb4d8', x: 2.55, z: 56.6, look: -160, y: hill(2.55, 56.6) - 0.02 },

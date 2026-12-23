@@ -59,6 +59,7 @@ test('both languages say everything', () => {
   for (const a of ASKS) { assert.ok(a.by ? zh.wish[a.id] && zh.hint[a.id].length === 2 : zh.asks[a.id].length === 4, a.id); if (a.by) assert.ok(FOLK.some((f) => f.id === a.by && f.ask === a.id)); }
   for (const f of FOLK) if (!f.with) { assert.ok(zh.folk[f.id]?.near.length, f.id); assert.ok(zh.meet[f.id]?.any, f.id); }
   for (const l of LOST) assert.equal(zh.lost[l.id]?.length, 2, l.id);
+  for (const id in zh.with) if (id !== 'both') assert.ok(zh.names[id], `${id} is somebody`);
 });
 test('the hand font has every character that is spoken in the village', () => {
   const src = readFileSync(new URL('../tools/fonts/build.py', import.meta.url), 'utf8'); assert.match(src, /town\/words\.js/); assert.match(src, /town\/map\.js/);

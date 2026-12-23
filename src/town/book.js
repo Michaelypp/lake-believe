@@ -5,14 +5,14 @@ import { fields, PEAK, pathX, SCARECROW } from './country.js';
 import { FOLK } from './folk.js';
 import { LOST } from './lost.js';
 import { el, fill } from '../ui/dom.js';
-import { save } from '../save.js';
+import { save, keep } from '../save.js';
 import { lang, T } from '../ui/i18n.js';
 import { saveCanvas, save as saveFile } from '../album.js';
 import { shoot, filmType } from '../film.js';
 import { Reel } from './reel.js';
 import { UI_ICON } from '../ui/icons.js';
 
-const TABS = ['said', 'folk', 'all', 'found', 'map'];
+const TABS = ['said', 'folk', 'all', 'found', 'poses', 'map'];
 
 export function notebook(v, page = null) {
   const g = v.g, w = words(), S = v.S, d = save.village; let tab = page || v.page || 'said', sure = false;
@@ -27,6 +27,7 @@ export function notebook(v, page = null) {
     folk: () => [el('div.vleaves', S.asks.filter((a) => a.by).map(leaf))],
     all: () => { const ids = Object.keys(w.names), got = ids.filter((id) => d.people[id]).length; return [el('p.vnum', { text: w.people(got, ids.length) }), el('div.vfaces', [...ids].sort((a, b) => !!d.people[b] - !!d.people[a]).map(face))]; },
     found: () => { const l = d.lost || {}, n = LOST.filter((q) => l[q.id]).length; return [el('p.vnum', { text: `${n} / ${LOST.length}` }), el('div.vleaves.vlost', LOST.map((q) => { const p = l[q.id]; return el(`figure.vleaf${p ? '' : '.none'}`, el('div.pic', p && p !== 1 ? el('img', { src: p, alt: '' }) : null), el('figcaption.hand', { text: p ? w.lost[q.id][0] : w.lostYet }), p ? el('p.hand.vafter', { text: w.lost[q.id][1] }) : null); }))]; },
+    poses: () => { const l = d.poses || []; return l.length ? [el('div.vleaves.vposes', [...l].reverse().map((q) => el('figure.vleaf', el('div.pic', el('img', { src: q.pic, alt: '' })), el('figcaption.hand', { text: q.line }), el('button.vpick.one', { 'aria-label': q.line, onclick: () => together(v, q, () => turn('poses')) }, el('i')))))] : [el('p.vnum', { text: w.posesNone })]; },
     map: () => { const c = el('canvas.vmap', { role: 'img', 'aria-label': w.tabs.map }); requestAnimationFrame(() => drawMap(c, v)); return [c]; },
   };
   const tabs = TABS.map((k) => el('button.vtab', { onclick: () => turn(k) }, w.tabs[k]));
@@ -47,6 +48,16 @@ function compare(v, a) {
   const said = a.by ? [w.wish[a.id]] : [w.asks[a.id][0], w.asks[a.id][1]];
   close = g.screens.sheet(el('div.vtwo', box, el('div', said.map((t, i) => el(`p.hand${i ? '.vafter' : ''}`, { text: t })), el('div.row', el('button.btn.main', { onclick: async () => { const r = await saveCanvas(await card(v, a, k), `huli-${a.id}.jpg`); g.hud.toast(r === 'no' ? w.cantSave : w.saved); } }, w.save), filmType() && d.cam ? el('button.btn.light', { onclick: () => { close(); film(v, a); } }, w.clip) : null, el('button.btn.ghost', { onclick: () => close() }, w.close)))));
   setTimeout(() => { try { const [t, n] = v.again(d, 900); then.src = t.toDataURL('image/jpeg', 0.9); now.src = n.toDataURL('image/jpeg', 0.9); } catch { /* the small ones will do */ } }, 60);
+}
+/** you, and somebody from sixty years ago */
+function together(v, q, after) {
+  const g = v.g, w = words(), l = save.village.poses; let close = () => {};
+  close = g.screens.sheet(el('div.vtwo.vone', el('div.vcmp', el('img', { src: q.pic, alt: '' })), el('div', el('p.hand', { text: q.line }), el('div.row', el('button.btn.main', { onclick: async () => { const r = await saveCanvas(await paper(q), 'huli-together.jpg'); g.hud.toast(r === 'no' ? w.cantSave : w.saved); } }, w.save), el('button.btn.ghost', { onclick: () => { l.splice(l.indexOf(q), 1); keep(); close(); after(); } }, w.drop), el('button.btn.ghost', { onclick: () => close() }, w.close)))));
+}
+async function paper(q) {
+  const w = words(), W = 1080, H = 1350, P = 40, S = 1000, c = document.createElement('canvas'), im = new Image(); c.width = W; c.height = H; const x = c.getContext('2d'); im.src = q.pic; await im.decode(); await document.fonts?.load(`400 50px Hand`, q.line).catch(() => {}); x.fillStyle = '#f8f7f4'; x.fillRect(0, 0, W, H); x.imageSmoothingQuality = 'high'; x.drawImage(im, P, P, S, S);
+  x.fillStyle = '#17131f'; x.textBaseline = 'top'; let size = 52, rows; do { x.font = `${size}px Hand, "Kaiti SC", KaiTi, serif`; rows = ['']; for (const t of (lang.id === 'zh' ? q.line.match(/[^，。]+[，。]?/g) || [q.line] : q.line.split(/(?<= )/))) { if (rows[rows.length - 1] && x.measureText(rows[rows.length - 1] + t).width > S) rows.push(''); rows[rows.length - 1] += t; } } while (rows.length * size * 1.35 > 190 && (size -= 3) > 26); rows.forEach((r, i) => x.fillText(r.trim(), P, P + S + 40 + i * size * 1.35));
+  x.fillStyle = '#8d8497'; x.font = '800 24px Round, "PingFang SC", sans-serif'; x.textBaseline = 'alphabetic'; x.fillText(w.fin.by, P, H - 34); x.textAlign = 'right'; x.fillText('michaelypp.github.io/lake-believe', W - P, H - 34); return c;
 }
 /** the same as a short film. It is watched once while it is being recorded, and then it can be kept */
 async function film(v, a) {

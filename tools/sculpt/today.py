@@ -3,7 +3,7 @@ nobody. And from the fields of back then: a buffalo, a woman planting rice, hens
 """
 import numpy as np
 
-from family import CREAM, EARTH, GREY, HAIR, LEAF, LINEN, NAVY, OLIVE, PINK, RED, SKIN, STEEL, WOOD, YELLOW, dots
+from family import CREAM, EARTH, GREY, HAIR, LEAF, LINEN, NAVY, OLIVE, PINK, RED, SKIN, STEEL, WOOD, YELLOW, _raincoat, cheeks, dots, shut_eyes
 from sdf import (F, SDF, Part, Thing, bez, box, cap, cone, cyl, disc_z, ell, extrude, half, lathe, rcone, sphere, torus, torus_z, tube, union,
                  MAIN, LIGHT, DARK, INK, GLOW, BLUSH)
 from things import skin
@@ -170,4 +170,38 @@ def hen():
     return Thing('hen', [Part(union(body, hd, k=.03), MAIN, tris=640, res=100), Part(comb, RED, tris=160, res=44), Part(rcone((0, .515, .225), (0, .505, .285), .024, .004), YELLOW, tris=50, res=30), Part(feet, YELLOW, tris=140, res=50), Part(ell(.022, .080, .130, (.137, .285, -.02)).mx(), DARK, tris=150, res=50), dots(.050, .54, .205, .012)], {}, wide=.3)
 
 
-ALL = [dancea, danceb, scarfa, vendor, guide, tourist, netkid, painter, pupstand, puprun, puprun2, pupsit, buffalo, planter, duck, hen]
+def traveller(name, run):
+    """you, in front of the camera for once"""
+    coat, hood, face = _raincoat()
+    if run:
+        arms = union(tube(bez([(-.20, 1.16, .0), (-.36, .98, -.10), (-.26, .92, -.30)], 7), [.085, .075, .066]), tube(bez([(.20, 1.16, .0), (.37, 1.00, .10), (.24, 1.06, .32)], 7), [.085, .075, .066]))
+        hands = sphere(.058, (-.24, .91, -.34)) | sphere(.058, (.22, 1.08, .37))
+        legs = cap((-.11, .56, 0), (-.12, .20, .24), .07) | cap((.11, .56, 0), (.12, .24, -.26), .07)
+        boot = lambda x, y, z, a: union(cyl(.095, .14, .04, (0, .14, 0)), ell(.10, .075, .16, (0, .045, .05)), k=.04).rx(a).t(x, y, z)
+        boots = boot(-.12, .02, .26, -14) | boot(.12, .13, -.34, 48)
+    else:
+        arms = union(tube(bez([(-.20, 1.16, .0), (-.47, 1.02, .10), (-.36, 1.36, .20)], 8), [.085, .075, .064]), tube(bez([(.20, 1.16, .0), (.38, 1.00, .05), (.16, .94, .26)], 7), [.085, .075, .066]))
+        hands = union(sphere(.056, (-.355, 1.405, .21)), cap((-.372, 1.43, .215), (-.415, 1.575, .235), .021), cap((-.342, 1.43, .215), (-.318, 1.58, .235), .021), cap((-.352, 1.40, .245), (-.33, 1.425, .262), .020), k=.012) | sphere(.056, (.135, .945, .295))
+        legs = cap((.11, .56, 0), (.12, .14, 0), .07).mx()
+        boots = union(cyl(.095, .15, .04, (.12, .16, 0)), ell(.10, .075, .16, (.12, .065, .05)), k=.04).mx()
+    pocket = skin(coat, box(.09, .07, 1, .02, (.16, .80, .5)).mx(), .014)
+    cam = box(.105, .068, .045, .022, (0, 1.00, .285)) | box(.040, .024, .035, .012, (0, 1.08, .285))
+    lens = disc_z(.050, .045, .012, (0, 1.00, .345))
+    strap = tube(bez([(.10, 1.03, .28), (.17, 1.22, .17), (.13, 1.32, -.05)], 7), .013).mx()
+    fringe = union(ell(.085, .042, .05).rz(-22).t(.055, 1.592, .165), ell(.075, .040, .05).rz(24).t(-.055, 1.592, .165), k=.02)
+    grin = ell(.052, .052, .026, (0, 1.398, .192)).cut(half('y', 1.398, -1), .006)
+    parts = [Part(coat.u(arms, .05), MAIN, tris=1250, res=116), Part(hood, MAIN, tris=640, res=80), Part(face, SKIN, tris=260, res=50), Part(fringe, HAIR, tris=100, res=40), Part(hands, SKIN, tris=300, res=96), Part(legs, NAVY, tris=140, res=60),
+             Part(boots, DARK, tris=360, res=70), Part(pocket, DARK, tris=160, res=70), Part(cam, INK, tris=200, res=60), Part(lens, DARK, tris=90, res=30), Part(strap, INK, tris=160, res=70),
+             shut_eyes(.068, 1.450, .195, .034, .011), cheeks(.118, 1.40, .172, .036), Part(grin, INK, tris=90, res=44)]
+    return Thing(name, parts, {}, wide=.5)
+
+
+def me():
+    return traveller('me', False)
+
+
+def merun():
+    return traveller('merun', True)
+
+
+ALL = [me, merun, dancea, danceb, scarfa, vendor, guide, tourist, netkid, painter, pupstand, puprun, puprun2, pupsit, buffalo, planter, duck, hen]

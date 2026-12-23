@@ -10,7 +10,7 @@ const W = {
     tips: {
       raise: ['点一下鼠标，举起相机', '点快门，举起相机'], shoot: ['再点一下拍下来，右键放下', '再点快门拍下来'], walk: ['WASD 走，鼠标看，按住 Shift 快走', '左手拖着走，右手拖着看'],
       wheel: ['转滚轮：从前会往前走，也会往回倒', '拨动取景框底下的胶片，从前会往前走，也会倒回去'], keep: ['拍进照片的，会到现在来。你再拍一张，它就走', '拍进照片的，会到现在来。你再拍一张，它就走'], give: ['照片送给谁，里头的东西就留在谁那儿', '照片送给谁，里头的东西就留在谁那儿'],
-      list: ['按 Tab 翻纸条，按 H 问外婆', '点左上角的纸条翻看，点问号问外婆'], climb: ['对着往前走，就能爬上去', '对着往前走，就能爬上去'], stuck: ['按 H 问问外婆', '点纸条上的问号，问问外婆'], knob: ['点一下，把石头墩子拧开', '点快门，把石头墩子拧开'], pick: ['点一下，捡起来', '点快门，捡起来'], book: ['按 P 打开本子，照片能做成小视频', '点右上角打开本子，照片能做成小视频'], lost: ['捡到的东西，都放在外婆椅子边上', '捡到的东西，都放在外婆椅子边上'], lead: ['跟着那只狗走', '跟着那只狗走'], lead2: ['跟着大黄走', '跟着大黄走'],
+      list: ['按 Tab 翻纸条，按 H 问外婆', '点左上角的纸条翻看，点问号问外婆'], climb: ['对着往前走，就能爬上去', '对着往前走，就能爬上去'], stuck: ['按 H 问问外婆', '点纸条上的问号，问问外婆'], knob: ['点一下，把石头墩子拧开', '点快门，把石头墩子拧开'], pose: ['按 V，跟他们合个影', '点“合影”，跟他们站一起'], posed: ['合影在本子里，按 P 打开', '合影在右上角的本子里'], pick: ['点一下，捡起来', '点快门，捡起来'], book: ['按 P 打开本子，照片能做成小视频', '点右上角打开本子，照片能做成小视频'], lost: ['捡到的东西，都放在外婆椅子边上', '捡到的东西，都放在外婆椅子边上'], lead: ['跟着那只狗走', '跟着那只狗走'], lead2: ['跟着大黄走', '跟着大黄走'],
     },
     partial: '退远一点，拍全了才带得走', why: { near: '再走近一点', cut: '没拍全', hid: '被挡住了', more: '人还不够多' }, deep: '太深了', splash: '扑通。', barred: '从里头闩着', unbar: '门闩开了',
     asks: {
@@ -98,6 +98,11 @@ const W = {
       frog: ['铁皮青蛙', '还会跳吗？……那时候全镇就这一只，大家排队看它跳。'],
       harp: ['口琴', '阿明的。他坐在塔上吹，阿珍在井边听。……他们俩谁也没说。'],
     },
+    stand: '……你也站过去。难得人齐。', pose: '合影', withName: (n) => `和${n}。`, posesNone: '还没有。拍了谁进来，就站到谁旁边去', drop: '扔掉',
+    with: {
+      both: '和外婆，和舅公。那年他们一个八岁，一个十二岁。', girl: '和外婆。她八岁。', brother: '和舅公。他还是十二岁。', mother: '和太外婆。她赶着回去做饭。', father: '和太外公。他不爱照相。', elephant: '和大象。它比我想的大。', goose: '和那只鹅。不能再近了。', clown: '和小丑。我们俩，有一个在笑。', dog: '和大黄，还有大黄。', cat: '和茶馆的猫。它没看我。',
+      acrobat: '和走钢丝的姑娘。全镇都羡慕我。', photoman: '给照相的，也照一张。', teacher: '和外婆的老师。我站得很直。', singer: '和台上那位。她还没卸妆。', fishman: '和卖鱼的老周。他没收我钱。', lamplighter: '和点灯的老李。他赶时间。', postman: '和邮差。没有我的信。', scarecrow: '和全镇最老实的人。', tot: '和一个小孩。没人记得他叫什么。', fiddler: '和拉胡琴的。他知道是我。', mahout: '和赶象的。他只跟大象说话。',
+    },
     lostAll: '都齐了。……我们家的东西，从来没有这么齐过。', tot: '小满', clip: '做成小视频', making: '正在拍……', reel: '举起来看。从前都在里头。', lostYet: '还没捡着',
     open: '行了，过了桥就不用我领着了。剩下的，你自己逛。',
     nudge: { rubble: '路断了？……米铺门口，早上总停着一辆板车。', home: '门推不开？里头闩着呢。那天大象在我们家墙根底下打过盹。', tower: '上不去？走钢丝的姑娘上得去。', tea: '楼上啊……点灯的老李傍晚才来，他有梯子。', gap: '桥断了？你举起来看看。' },
@@ -117,7 +122,7 @@ const W = {
     time: (h, m) => `${h < 6 ? '凌晨' : h < 9 ? '清早' : h < 11.5 ? '上午' : h < 13 ? '中午' : h < 17 ? '下午' : h < 19 ? '傍晚' : '晚上'} ${h > 12 ? h - 12 : h}:${String(m).padStart(2, '0')}`,
     done: (n, all) => `${n} / ${all}`, book: '本子', resume: '接着逛', restart: '从头再来', settings: '设置', quit: '回标题', close: '合上', sure: '会清掉这一卷的照片。再点一次就清。', loading: '水正在退',
     then: '那天', now: '今天', compare: '对比今天和那天', save: '存下来', saved: '存好了', cantSave: '这里存不了，截张图吧',
-    tabs: { said: '外婆说的', folk: '别人托我的', map: '外婆画的地图', all: '镇上的人', found: '捡到的' }, people: (n, all) => `认识了 ${n} 个，还有 ${all - n} 个`, unknown: '还没碰上', here: '你在这儿', askHer: '问外婆', steps: (n) => `${n} 步`,
+    tabs: { said: '外婆说的', folk: '别人托我的', map: '外婆画的地图', all: '镇上的人', found: '捡到的', poses: '合影' }, people: (n, all) => `认识了 ${n} 个，还有 ${all - n} 个`, unknown: '还没碰上', here: '你在这儿', askHer: '问外婆', steps: (n) => `${n} 步`,
     places: { arch: '牌坊', street: '老街', rice: '米铺', tea: '茶馆', photo: '照相馆', bridge: '桥', well: '井', tree: '大树', stage: '戏台', tower: '钟楼', school: '学校', home: '我们家', canal: '河', pagoda: '塔', fields: '田', hill: '我坐在这儿' },
   },
   en: {
@@ -127,7 +132,7 @@ const W = {
     tips: {
       raise: ['Click to hold up the camera', 'Tap the shutter to hold up the camera'], shoot: ['Click again to take the picture, right click to put it down', 'Tap the shutter again to take the picture'], walk: ['WASD to walk, mouse to look, Shift to go faster', 'Drag on the left to walk, on the right to look'],
       wheel: ['Turn the wheel: the past runs on, or back', 'Slide the film under the picture: the past runs on, or back'], keep: ['What’s in the photograph comes into today. Take another one and it’s gone', 'What’s in the photograph comes into today. Take another one and it’s gone'], give: ['Give a photograph away, and what’s in it stays with them', 'Give a photograph away, and what’s in it stays with them'],
-      list: ['Tab turns the notes, H asks Grandma', 'Tap the note to turn it, the question mark to ask Grandma'], climb: ['Keep walking against it to climb up', 'Keep walking against it to climb up'], stuck: ['Press H to ask Grandma', 'Tap the question mark to ask Grandma'], knob: ['Click to twist off the stone knob', 'Tap the shutter to twist off the stone knob'], pick: ['Click to pick it up', 'Tap the shutter to pick it up'], book: ['Press P for the notebook. A photograph can become a short video there', 'Open the notebook, top right. A photograph can become a short video there'], lost: ['Whatever you find goes on the bench by her chair', 'Whatever you find goes on the bench by her chair'], lead: ['Follow the dog', 'Follow the dog'], lead2: ['Follow Biscuit', 'Follow Biscuit'],
+      list: ['Tab turns the notes, H asks Grandma', 'Tap the note to turn it, the question mark to ask Grandma'], climb: ['Keep walking against it to climb up', 'Keep walking against it to climb up'], stuck: ['Press H to ask Grandma', 'Tap the question mark to ask Grandma'], knob: ['Click to twist off the stone knob', 'Tap the shutter to twist off the stone knob'], pose: ['Press V for a picture together', 'Tap Together for a picture with them'], posed: ['It’s in the notebook. Press P', 'It’s in the notebook, top right'], pick: ['Click to pick it up', 'Tap the shutter to pick it up'], book: ['Press P for the notebook. A photograph can become a short video there', 'Open the notebook, top right. A photograph can become a short video there'], lost: ['Whatever you find goes on the bench by her chair', 'Whatever you find goes on the bench by her chair'], lead: ['Follow the dog', 'Follow the dog'], lead2: ['Follow Biscuit', 'Follow Biscuit'],
     },
     partial: 'Step back. It has to fit into the picture', why: { near: 'A little closer', cut: 'It has to fit in', hid: 'Something is in the way', more: 'Not enough of them yet' }, deep: 'Too deep', splash: 'Splash.', barred: 'Barred from the inside', unbar: 'The bar slides back',
     asks: {
@@ -191,6 +196,11 @@ const W = {
       frog: ['A tin frog', 'Does it still jump? … It was the only one in the village. We queued up to watch it jump.'],
       harp: ['A harmonica', 'Ming’s. He sat up there at the pagoda and played, and Zhen listened by the well. … Neither of them ever said a word.'],
     },
+    stand: '… You go and stand there, too. It’s not often that everybody’s here.', pose: 'Together', withName: (n) => `With ${n}.`, posesNone: 'None yet. Bring somebody along and stand next to them', drop: 'Throw it away',
+    with: {
+      both: 'With Grandma and my great-uncle. They were eight and twelve.', girl: 'With Grandma. She was eight.', brother: 'With my great-uncle. He is still twelve.', mother: 'With my great-grandmother. She had to get home and cook.', father: 'With my great-grandfather. He hated having his picture taken.', elephant: 'With the elephant. Bigger than I thought.', goose: 'With the goose. This is as close as I go.', clown: 'With the clown. One of us is smiling.', dog: 'With Biscuit. And Biscuit.', cat: 'With the teahouse cat. She wasn’t looking.',
+      acrobat: 'With the girl on the rope. The whole village is jealous.', photoman: 'One for the photographer, too.', teacher: 'With Grandma’s teacher. I’m standing up very straight.', singer: 'With the star of the show. Still in her make-up.', fishman: 'With old Zhou. He didn’t charge me.', lamplighter: 'With the lamplighter. He was in a hurry.', postman: 'With the postman. Nothing for me.', scarecrow: 'With the most honest man in the village.', tot: 'With a little one. Nobody remembers his name.', fiddler: 'With the fiddler. He knew it was me.', mahout: 'With the elephant’s friend. He only talks to the elephant.',
+    },
     lostAll: 'That’s all of them. … We never had everything in one place before.', tot: 'Xiaoman', clip: 'Make a short video', making: 'Filming …', reel: 'Hold it up and look. It’s all still in there.', lostYet: 'Still out there',
     meet: {
       any: {
@@ -233,7 +243,7 @@ const W = {
     time: (h, m) => `${h > 12 ? h - 12 : h}:${String(m).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`,
     done: (n, all) => `${n} / ${all}`, book: 'Notebook', resume: 'Keep walking', restart: 'Start over', settings: 'Settings', quit: 'Title', close: 'Close', sure: 'This clears the pictures on this roll. Press again to clear it.', loading: 'The water is going down',
     then: 'That day', now: 'Today', compare: 'Compare that day and today', save: 'Save', saved: 'Saved', cantSave: 'Can’t save here. Take a screenshot',
-    tabs: { said: 'From Grandma', folk: 'From the others', map: 'Her map', all: 'People', found: 'Lost and found' }, people: (n, all) => `You’ve met ${n}, ${all - n} to go`, unknown: 'Not met yet', here: 'you are here', askHer: 'Ask Grandma', steps: (n) => `${n} steps`,
+    tabs: { said: 'From Grandma', folk: 'From the others', map: 'Her map', all: 'People', found: 'Lost and found', poses: 'Together' }, people: (n, all) => `You’ve met ${n}, ${all - n} to go`, unknown: 'Not met yet', here: 'you are here', askHer: 'Ask Grandma', steps: (n) => `${n} steps`,
     places: { arch: 'the gate', street: 'Old Street', rice: 'rice shop', tea: 'teahouse', photo: 'photographer', bridge: 'the bridge', well: 'the well', tree: 'the big tree', stage: 'the stage', tower: 'bell tower', school: 'school', home: 'home', canal: 'the canal', pagoda: 'the pagoda', fields: 'fields', hill: 'I’m sitting here' },
   },
 };

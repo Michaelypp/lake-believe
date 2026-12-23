@@ -43,7 +43,7 @@ export class Dog {
   }
   /** where he wants to be */
   think(d) {
-    const v = this.v, S = v.S, m = v.marker;
+    const v = this.v, S = v.S, m = v.marker; if (this.posed) return this.posed;
     if (v.fin.on && v.fin.her) {
       const h = v.fin.her; if (v.fin.stage < 2) return this.near(S, d);
       const x = h.x + 0.95, z = h.z + 0.55; if (far(this.x, this.z, x, z) > 7 && !this.inSight(this.x, this.z)) { const f = this.free(x, z, h.y0 ?? S.y); if (f !== null) { this.x = x; this.z = z; this.y = f; this.leap = null; this.stuck = 0; } }

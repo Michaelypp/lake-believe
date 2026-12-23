@@ -11,6 +11,7 @@ import { TownHud } from './hud.js';
 import { Folk, Birds } from './folk.js';
 import { Dog } from './dog.js';
 import { Lost } from './lost.js';
+import { Pose } from './pose.js';
 import { notebook } from './book.js';
 import { Finale } from './finale.js';
 import { words } from './words.js';
@@ -53,7 +54,7 @@ export class Village {
     if (!save.village.told) { this.before(k); return; }
     this.begin();
   }
-  blank() { return { told: false, done: {}, pos: null, tau: null, tips: {}, heard: {}, crossed: false, met: {}, gifts: {}, gate: false, people: {}, hints: {}, fin: null, ends: 0, know: {}, lost: {} }; }
+  blank() { return { told: false, done: {}, pos: null, tau: null, tips: {}, heard: {}, crossed: false, met: {}, gifts: {}, gate: false, people: {}, hints: {}, fin: null, ends: 0, know: {}, lost: {}, poses: [] }; }
 
   /** builds both villages once */
   load() { return (this.loading ||= this.build_().catch((e) => { this.loading = null; this.V = null; throw e; })); }
@@ -116,14 +117,14 @@ export class Village {
     S.flow = d.tips.raise ? 1 : 0;                      // the first look goes to the elephant
     this.t = 0; this.ripples = []; this.ask = -1; this.voiceEnd = 0; this.zone = {}; this.e = 0; this.queue = []; this.lastTau = S.tau; this.late = null; this.dusk = 0; this.marker = null; this.busy = 0; this.fade = {};
     this.glow = Object.fromEntries(S.asks.filter((a) => a.done).map((a) => [a.id, 1]));
-    this.folk = new Folk(this); this.birds = new Birds(this); this.fin = new Finale(this); this.lost = new Lost(this); this.dog = new Dog(this);
+    this.folk = new Folk(this); this.birds = new Birds(this); this.fin = new Finale(this); this.lost = new Lost(this); this.dog = new Dog(this); this.pose = new Pose(this);
     this.gate();
     g.town = this; g.state = 'village';
     g.body('walk'); g.hud.root.classList.add('village');
     g.hud.clearScreen();
     g.look.stop(); g.look.feet(true); g.look.on = true; g.look.pitch = p ? 0 : -0.10; g.look.flip = 1; g.look.wantLock = true; g.look.lock();
     this.hands(true);
-    this.hud.onPause = () => this.pauseNow(); this.hud.onTurn = () => this.flip(1); this.hud.onAsk = () => this.askHer(); this.hud.onDown = () => this.lower(); this.hud.onFilm = (s) => this.crank(-s);
+    this.hud.onPause = () => this.pauseNow(); this.hud.onTurn = () => this.flip(1); this.hud.onAsk = () => this.askHer(); this.hud.onDown = () => this.lower(); this.hud.onPose = () => this.pose.start(); this.hud.onFilm = (s) => this.crank(-s);
     this.hud.show(this);
     g.look.onStick = (q) => this.hud.stick(q);
     this.layout();
@@ -179,7 +180,7 @@ export class Village {
     if (this.voiceEnd && this.t > this.voiceEnd) { this.voiceEnd = 0; this.hud.say(''); }
     for (const a of S.asks) if (a.done && (this.glow[a.id] ?? 0) < 1) this.glow[a.id] = Math.min(1, (this.glow[a.id] || 0) + dt / 3.5);
     this.see(dt);
-    this.folk.tick(dt); this.birds.tick(dt); this.fin.tick(dt); if (this.S && g.state === 'village') this.dog.tick(dt);
+    this.folk.tick(dt); this.birds.tick(dt); this.fin.tick(dt); if (this.S && g.state === 'village') { this.dog.tick(dt); this.pose.tick(dt); }
     if (!this.S || g.state !== 'village') return;
     this.nudge(dt); this.point();
     this.listen(dt);
@@ -214,7 +215,7 @@ export class Village {
   rect() { const S = this.S, e = this.e, k = 0.55 + 0.45 * easeOut(e), w = S.fx * k, h = S.fy * k, y = 0.5 - h / 2 + 0.012 - (1 - easeOut(e)) * 0.42; return [0.5 - w / 2, y, w, h]; }
 
   /* the camera in your hands ------------------------------------------------------------------------- */
-  raise() { const S = this.S, g = this.g, d = save.village; if (S.up || this.busy > this.t || this.fin.frozen) return; S.up = true; if (this.tipped === 'raise' || this.tipped === 'pick') this.tip(null); if (this.voiceEnd && !d.tips.shoot) this.voiceEnd = Math.min(this.voiceEnd, this.t + 0.8); g.sound.play('swish', { gain: 0.22, rate: 1.25, wet: 0.5 }); if (!d.tips.raise) { d.tips.raise = 1; S.flow = 1; } if (!d.tips.shoot) this.later(1.6, () => { if (S.up) this.tip('shoot'); }); else if (this.tipped === 'raise') this.tip(null); this.hud.bubbles([]); }
+  raise() { const S = this.S, g = this.g, d = save.village; if (S.up || this.busy > this.t || this.fin.frozen) return; S.up = true; this.hud.unpose(); if (this.tipped === 'raise' || this.tipped === 'pick') this.tip(null); if (this.voiceEnd && !d.tips.shoot) this.voiceEnd = Math.min(this.voiceEnd, this.t + 0.8); g.sound.play('swish', { gain: 0.22, rate: 1.25, wet: 0.5 }); if (!d.tips.raise) { d.tips.raise = 1; S.flow = 1; } if (!d.tips.shoot) this.later(1.6, () => { if (S.up) this.tip('shoot'); }); else if (this.tipped === 'raise') this.tip(null); this.hud.bubbles([]); }
   lower() { const S = this.S; if (!S?.up) return; S.up = false; this.g.sound.play('swish', { gain: 0.14, rate: 0.9, wet: 0.4 }); if (this.tipped === 'shoot' || this.tipped === 'wheel') this.tip(null); }
   press() {
     const g = this.g, S = this.S, d = save.village;
@@ -277,7 +278,7 @@ export class Village {
     if (a.by) { this.folk.happy(a.by); this.later(7.5, () => this.flip(1)); return; }
     const said = w.asks[a.id][1], secs = 3.4 + said.length * (lang.id === 'zh' ? 0.12 : 0.05);
     this.later(1.2, () => this.speak(said, secs));
-    this.later(secs + 2, () => { if (a.id === 'bridge') { this.speak(w.open, 5); this.later(3.2, () => this.tip('list', 7)); } else if (n >= 4 && !save.village.tips.book) { save.village.tips.book = 1; this.later(1.5, () => { if (!this.tipped) this.tip('book', 7); }); } this.flip(1); if (!this.fin.on && this.enough()) this.later(3, () => this.fin.start()); });
+    this.later(secs + 2, () => { if (a.id === 'bridge') { this.speak(w.open, 5); this.later(3.2, () => this.tip('list', 7)); } else if (a.id === 'two' && S.held.some((h) => h.id === 'girl')) this.later(0.3, () => { this.speak(w.stand, 4.6); this.later(1.8, () => this.tip('pose', 8)); }); else if (n >= 4 && !save.village.tips.book) { save.village.tips.book = 1; this.later(1.5, () => { if (!this.tipped) this.tip('book', 7); }); } this.flip(1); if (!this.fin.on && this.enough()) this.later(3, () => this.fin.start()); });
   }
   /** the photograph goes to whoever asked for it, and what is in it stays there */
   give(a, list, src) {
@@ -365,13 +366,13 @@ export class Village {
   /* the notebook --------------------------------------------------------------------------------------------- */
   key(k) {
     const g = this.g;
-    if (g.state === 'village') { if (k === 'escape' || k === 'p') { this.pauseNow(); return true; } if (k === 'm') { this.pauseNow('map'); return true; } if (k === 'tab') { this.flip(1); return true; } if (k === 'h') { this.askHer(); return true; } if (k === 'f' || k === 'c') { this.S.up ? this.lower() : this.raise(); return true; } if (k === 'r') { this.S.still = false; return true; } return false; }
+    if (g.state === 'village') { if (k === 'escape' || k === 'p') { this.pauseNow(); return true; } if (k === 'm') { this.pauseNow('map'); return true; } if (k === 'tab') { this.flip(1); return true; } if (k === 'h') { this.askHer(); return true; } if (k === 'v') { this.pose.start(); return true; } if (k === 'f' || k === 'c') { this.S.up ? this.lower() : this.raise(); return true; } if (k === 'r') { this.S.still = false; return true; } return false; }
     if (g.state === 'paused' && (k === 'escape' || k === 'p' || k === 'm') && !$('.sheet')) { this.resume(); return true; }
     return false;
   }
   pauseNow(page = null) {
     const g = this.g, S = this.S; if (!S || g.state !== 'village') return;
-    this.remember(); g.state = 'paused'; g.look.on = false; g.look.stop(); g.look.unlock(); S.up = false; this.winds = 0; this.hud.finder.style.opacity = '0'; this.hud.bubbles([]);
+    this.remember(); g.state = 'paused'; g.look.on = false; g.look.stop(); g.look.unlock(); S.up = false; this.winds = 0; this.hud.finder.style.opacity = '0'; this.hud.bubbles([]); this.hud.posing(false);
     notebook(this, page);
   }
   resume() { const g = this.g; if (g.state !== 'paused' || !this.S) return; g.hud.clearScreen(); g.state = 'village'; g.look.on = true; g.look.lock(); this.hud.key = null; this.hud.e = null; if (this.fin.on) this.fin.slip(); else if (this.hud.now) this.show(this.ask); }
@@ -426,7 +427,7 @@ export class Village {
     const o = this.openAt === undefined ? 0 : easeOut(clamp((this.t - this.openAt) / 1.1)), k = this.rattle && this.t - this.rattle < 0.4 ? Math.sin((this.t - this.rattle) * 60) * 0.012 : 0;
     kit.push({ mesh: this.stock.leaf, x: GATE.x - GATE.w, y: GATE.y, z: GATE.z, yaw: -o * 1.75 + k }, { mesh: this.stock.leaf, x: GATE.x + GATE.w, y: GATE.y, z: GATE.z, yaw: Math.PI + o * 1.75 + k }, { mesh: this.stock.gauge, x: 3.0, y: 0.75, z: 4.1, yaw: 0.2, age: 0 });
     { const off = this.offAt === undefined ? (S.know.tin ? 1 : 0) : easeOut(clamp((this.t - this.offAt) / 0.7)); kit.push({ mesh: this.stock.knob, x: POST.x + off * 0.02, y: POST.y - off * 0.16, z: POST.z + off * 0.34, yaw: off * 2.4, nod: off * 1.2 }); if (S.know.hide) { if (off > 0.3 && this.t - (this.offAt ?? -99) < 2.6) kit.push({ mesh: this.stock.coins, x: POST.x, y: POST.y + 0.01, z: POST.z, yaw: 0.4, scale: 1.5, held: 0.4 }); if (!S.know.tin) dots.push({ x: POST.x - 0.06, y: POST.y + 0.27 - lift, z: POST.z + 0.05, size: 0.018 + 0.006 * Math.sin(this.t * 4), color: [1, 0.86, 0.45], alpha: 0.6 + 0.35 * Math.sin(this.t * 4) }); } }
-    this.folk.draw(things, lift); this.dog.draw(things, lift, kit); this.birds.draw(things, lift); this.fin.draw(things, kit, dots, lift); this.lost.draw(kit, dots, lift);
+    this.folk.draw(things, lift); this.dog.draw(things, lift, kit); this.pose.draw(things, lift); this.birds.draw(things, lift); this.fin.draw(things, kit, dots, lift); this.lost.draw(kit, dots, lift);
     // lotus on the water, and more of it wherever a photograph has been taken
     for (const [x, z, s] of PADS) kit.push({ mesh: this.stock.pads, x, y: lift, z, yaw: x, scale: s, age: 0.35 });
     for (const a of S.asks) { const k = this.glow[a.id]; if (!k) continue; for (let i = 0; i < 7; i++) { const u = clamp(k * 2.2 - i * 0.17); if (u <= 0) continue; const an = i * 2.4 + a.i, r = a.spot[2] * (0.30 + 0.62 * ((i * 0.618 + a.i * 0.37) % 1)), x = a.spot[0] + Math.sin(an) * r, z = a.spot[1] + Math.cos(an) * r; const y = S.now.floor(x, z, lift + 0.02); if (y > lift - 0.01 || y < -50) continue; kit.push({ mesh: this.stock.bloom, x, y: lift + Math.sin(this.t * 0.9 + i * 2 + a.i) * 0.006, z, yaw: an + Math.sin(this.t * 0.2 + i) * 0.2, scale: easeOut(u) * (0.85 + 0.5 * ((i * 0.37) % 1)), age: 0 }); } }
