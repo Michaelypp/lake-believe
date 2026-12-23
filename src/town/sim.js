@@ -73,6 +73,7 @@ export class Town {
     this.events = []; this.stride = 0; this.pace = 0; this.walked = 0; this.safe = [this.x, this.y, this.z];
     this.asks = day.asks.map((a, i) => ({ ...a, i, done: false, lit: a.parts.map(() => false) }));
     this.know = {};                                 // what you have seen with your own eyes
+    this.first = null;                              // a picture that is on the film already: the next one goes on top of it
     this.setView(1.78, 1.32);
   }
   setView(aspect, hfov, zoom = 1) {
@@ -221,6 +222,12 @@ export class Town {
 
   /** what would come along if you pressed now */
   keeps(v) { return v.filter((o) => o.m.hold && o.seen >= (o.m.need ?? 0.5) && o.size >= (o.m.least ?? 0.10)); }
+  /** her camera has a fault. If you don't wind it on, the next picture lands on top of this one */
+  layer() { const v = this.look(), f = this.first = { v, tau: this.tau, x: this.x, y: this.y, z: this.z, keep: this.keeps(v) }; for (const o of v) { o.tau = f.tau; o.first = true; } return f; }
+  /** with the hands of the clock, and your feet, where they were for the first of the two */
+  back(f, fn) { const q = [this.tau, this.x, this.y, this.z]; [this.tau, this.x, this.y, this.z] = [f.tau, f.x, f.y, f.z]; const r = fn(); [this.tau, this.x, this.y, this.z] = q; return r; }
+  /** both pictures of a film that wasn't wound on */
+  both(v) { const f = this.first; if (!f || v.two) return v; const l = [...f.v, ...v]; l.cam = v.cam; l.two = true; return l; }
   /** which parts of her sentences are true in this picture */
   judge(v) {
     for (const a of this.asks) { if (a.done || a.shut) continue; a.part = a.parts.map((p) => this.part(p, v)); a.lit = a.part.map((n) => n >= 1); a.ready = a.lit.every(Boolean); }
@@ -228,19 +235,20 @@ export class Town {
   }
   /** how true one part is, from 0 to 1. Only 1 will do */
   part(q, v) {
-    if (q.test) return +q.test(v, this);
-    const ids = [].concat(q.of), n = q.n ?? ids.length, each = ids.map((id) => v.reduce((m, o) => (o.id === id ? Math.max(m, this.near(q, o)) : m), 0)).sort((a, b) => b - a).slice(0, n);
+    const f = this.first; if (q.test) { if (q.both) return +q.test(this.both(v), this); const n = +q.test(v, this); return f ? Math.max(n, this.back(f, () => +q.test(f.v, this))) : n; }
+    const ids = [].concat(q.of), n = q.n ?? ids.length, each = ids.map((id) => this.both(v).reduce((m, o) => (o.id === id ? Math.max(m, this.near(q, o)) : m), 0)).sort((a, b) => b - a).slice(0, n);
     return each.length === n && each[n - 1] >= 1 ? 1 : Math.min(0.92, each.reduce((a, b) => a + b, 0) / n);
   }
   /** the right one at the right moment, and enough of it? */
   near(q, o) {
+    if (o.first && this.first && this.tau !== o.tau) return this.back(this.first, () => this.near(q, o));
     const k = Math.min(o.seen / (q.seen ?? 0.45), o.size / (q.size ?? 0.09), q.kept ? Math.min(o.seen / (o.m.need ?? 0.5), o.size / (o.m.least ?? 0.10)) : 1);
     return q.when && !q.when(o, this) ? Math.min(1, k) * 0.18 : k >= 1 ? 1 : Math.max(0.2, k * 0.9);
   }
   /** what is wrong with a picture that is nearly right: 'near' (go closer), 'cut' (it doesn't fit in), 'hid' (something is in the way), 'more' (not enough of them).
       tried: the button has been pressed, so now it can be said as well that it was the right one at the wrong moment ('when') */
   why(a, v, tried = false) {
-    let late = null;
+    let late = null; if (a.twice) { const n = a.lit.filter(Boolean).length; if (n && n < a.lit.length && !(tried ? v.some((o) => o.first) : this.first)) return tried ? 'half' : 'layer'; }
     for (const [i, q] of a.parts.entries()) {
       const n = a.part?.[i] ?? 0; if (n >= 1) continue; if (q.why) { const w = q.why(n, v, this, tried); if (w) return w; } if (n < (tried ? 0.02 : 0.2)) continue; if (q.few) return n >= 0.2 ? 'more' : null; if (q.test) continue;
       let good = 0;
@@ -256,14 +264,28 @@ export class Town {
 
   /** the shutter. Whatever was here from the last photograph is let go */
   shoot() {
-    const v = this.look(), hit = this.judge(v), keep = this.keeps(v), old = this.held;
+    const v = this.look(), hit = this.judge(v), f = this.first, old = this.held, keep = this.keeps(v), same = (o, p, r) => o.id === p.id && Math.hypot(o.p.x - p.p.x, o.p.z - p.p.z) < r && Math.abs((o.p.y || 0) - (p.p.y || 0)) < 0.5;
+    // whatever hasn't moved between the two is there only once
+    if (f) {
+      for (const o of f.keep) if (!keep.some((p) => same(o, p, 0.4))) keep.push(o);
+      for (const a of hit) if (a.twice) for (const q of a.parts) if (q.of) for (const o of this.both(v)) if (o.id === q.of && !keep.includes(o) && this.near(q, o) >= 1 && !keep.some((p) => same(o, p, 0.4))) keep.push(o);      // however little of her there is to see
+      this.first = null;
+    }
+    const fits = (a, h) => { const q = a.parts.find((p) => [].concat(p.of || []).includes(h.id)); return !q?.when || !!q.when({ id: h.id, p: h.p, m: h.m }, Object.create(this, { tau: { value: h.tau } })); };
     this.let_go();
-    for (const o of keep) this.held.push(this.bring(o.m, o.p, this.tau));
+    for (const o of keep) if (!this.kept.some((p) => same(o, p, 0.9))) this.held.push(this.bring(o.m, o.p, o.tau ?? this.tau));
+    if (hit.some((a) => a.id === 'round')) this.mirror('brother', 'girl');
     this.free();
     const given = [];
-    for (const a of hit) { a.done = true; a.at = this.tau; if (a.gives) { const ids = typeof a.gives === 'function' ? a.gives(this.held) : a.gives, l = this.held.filter((h) => ids.includes(h.id)); this.give(l); given.push([a, l]); } }
+    for (const a of hit) { a.done = true; a.at = this.tau; if (a.gives) { const ids = typeof a.gives === 'function' ? a.gives(this.held) : a.gives, l = this.held.filter((h) => ids.includes(h.id) && (a.twice || !f || fits(a, h))); this.give(l); given.push([a, l]); } }
     this.shots = (this.shots || 0) + 1;
-    return { v, hit, keep, old, given };
+    let all = v; if (f) { all = [...f.v.filter((o) => !v.some((p) => same(o, p, 0.4))), ...v]; all.cam = v.cam; }
+    return { v: all, hit, keep, old, given, first: f };
+  }
+  /** he is in the picture twice, but he hadn't moved: then the other one of him stands where the picture has him, on her other side */
+  mirror(id, by) {
+    const l = this.held.filter((h) => h.id === id), g = this.held.find((h) => h.id === by); if (l.length !== 1 || !g) return; const p = l[0].p, dx = g.p.x - p.x, dz = g.p.z - p.z, d = Math.hypot(dx, dz) || 1, k = Math.max(1, Math.min(d, 1.6) / d);
+    for (const [c, s] of [[1, 0], [0.8, 0.6], [0.8, -0.6], [0.3, 0.95], [0.3, -0.95]]) { const m = Math.min(1.5, d) / d * k, x = g.p.x + (dx * c - dz * s) * m, z = g.p.z + (dx * s + dz * c) * m, y = this.now.floor(x, z, g.p.y + 0.3); if (Math.abs(y - g.p.y) > 0.5 || !this.now.room(x, z, y)) continue; this.held.push(this.bring(l[0].m, { ...p, x, z, y, yaw: Math.atan2(g.p.x - x, g.p.z - z) }, l[0].tau)); return; }
   }
   /** out of the photograph, into today */
   bring(m, p, tau) {

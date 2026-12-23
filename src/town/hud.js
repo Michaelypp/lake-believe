@@ -12,7 +12,8 @@ export class TownHud {
     this.h = hud; this.g = g;
     this.time = el('span.vtime'); this.marks = el('div.vmarks'); this.note = el('div.vnote');
     this.needle = el('i.vneedle'); this.ticks = Array.from({ length: 17 }, (_, i) => el(`i${i % 3 === 0 ? '.big' : ''}`, { style: { left: `${i / 16 * 100}%` } }, i % 3 === 0 ? el('b', { text: String(i + 6) }) : null));
-    this.sun = el('i.vsun'); this.lit_ = el('i.vband'); this.strip = el('div.vstrip', { 'aria-hidden': 'true' }, el('div.vrule', this.lit_, this.ticks, this.sun, this.needle));
+    this.first_ = el('i.vneedle.vfirst'); this.sun = el('i.vsun'); this.lit_ = el('i.vband'); this.strip = el('div.vstrip', { 'aria-hidden': 'true' }, el('div.vrule', this.lit_, this.ticks, this.first_, this.sun, this.needle));
+    this.layer_ = el('button.vlayer', { onclick: () => this.onLayer?.() }, el('b', { text: 'X' }), el('i'), el('span'));
     this.who_ = el('div.vwho.hand'); this.finder = el('div.vfinder', el('i.vgrid'), this.marks, this.who_, this.note, el('div.vtop', this.time), this.strip);
     this.slip = el('button.vslip.hand', { onclick: () => this.onTurn?.(1) }); this.query = el('button.vask', { onclick: () => this.onAsk?.() }, '?'); this.way = el('div.vway', el('i'), el('span')); this.box = el('div.vbox', el('div.vpad', this.slip, this.query), this.way);
     this.talk = el('div.vtalk'); this.said = [];
@@ -32,10 +33,10 @@ export class TownHud {
   show(town) {
     this.t = town; this.voice.querySelector('img').src = this.g.icon('granny', 'blue');
     this.pause.setAttribute('aria-label', words().book); this.down.setAttribute('aria-label', words().close); this.query.setAttribute('aria-label', words().askHer);
-    this.h.over.append(this.wet_, this.carry_, this.talk, this.finder, this.box, this.last, this.tip, this.found_, this.three, this.posed_, this.voice); this.h.root.append(this.poseb); this.poseb.lastChild.textContent = words().pose; this.posing(false); fill(this.posed_); this.bubbles([]); this.arrow(null); this.band(null); fill(this.last); this.none(); this.h.root.append(this.pause, this.down, this.ring, this.ping_); this.pause.append(this.badge_); this.ping(null);
+    this.h.over.append(this.wet_, this.carry_, this.talk, this.finder, this.box, this.last, this.tip, this.found_, this.three, this.posed_, this.voice); this.h.root.append(this.poseb, this.layer_); this.layered = null; this.layer(0); this.ghost(null); this.poseb.lastChild.textContent = words().pose; this.posing(false); fill(this.posed_); this.bubbles([]); this.arrow(null); this.band(null); fill(this.last); this.none(); this.h.root.append(this.pause, this.down, this.ring, this.ping_); this.pause.append(this.badge_); this.ping(null);
     this.stick(null); this.say(''); this.hint(''); this.lit = '';
   }
-  hide() { fill(this.wet_); this.mail_?.remove(); this.mail_ = null; for (const n of [this.wet_, this.carry_, this.talk, this.finder, this.box, this.last, this.tip, this.found_, this.three, this.posed_, this.poseb, this.voice, this.pause, this.down, this.ring, this.ping_]) n.remove(); }
+  hide() { fill(this.wet_); this.mail_?.remove(); this.mail_ = null; for (const n of [this.wet_, this.carry_, this.talk, this.finder, this.box, this.last, this.tip, this.found_, this.three, this.posed_, this.poseb, this.layer_, this.voice, this.pause, this.down, this.ring, this.ping_]) n.remove(); }
 
   /** e: how far up the camera is, 0 to 1. rect: where the picture stands, in the picture's own measure from the lower left */
   raise(e, rect) {
@@ -54,6 +55,13 @@ export class TownHud {
     while (this.pool.length < list.length) { const n = el('i.vmark'); this.pool.push(n); this.marks.append(n); }
     this.pool.forEach((n, i) => { const o = list[i]; n.classList.toggle('on', !!o); if (!o) return; const x0 = Math.max(-0.97, o.x0), x1 = Math.min(0.97, o.x1), y0 = Math.max(-0.97, o.y0), y1 = Math.min(0.97, o.y1); Object.assign(n.style, { left: `${(x0 * 0.5 + 0.5) * 100}%`, width: `${(x1 - x0) * 50}%`, bottom: `${(y0 * 0.5 + 0.5) * 100}%`, height: `${(y1 - y0) * 50}%` }); n.classList.toggle('part', !!o.wanted); n.classList.toggle('half', !!o.half); });
   }
+  /** the picture that is on this piece of film already, and its hour */
+  ghost(cv, tau) {
+    this.ghost_?.remove(); this.ghost_ = null; this.first_.classList.toggle('on', !!cv); if (!cv) return; const n = el('canvas.vghost'), s = Math.min(560, cv.width); n.width = n.height = s; n.getContext('2d').drawImage(cv, 0, 0, s, s);
+    this.ghost_ = n; this.finder.prepend(n); this.first_.style.left = `${tau / DAY * 100}%`;
+  }
+  /** twice on one piece of film. 0: not now, 1: this could be the first, 2: there is one on it */
+  layer(n, wanted = false) { const k = `${n}${wanted}`; if (k === this.layered) return; this.layered = k; const b = this.layer_; b.classList.toggle('on', n > 0); b.classList.toggle('half', n === 2); b.classList.toggle('wanted', wanted); b.tabIndex = n ? 0 : -1; if (n) b.lastChild.textContent = words().layer[n - 1]; }
   /** who that is, in the middle of the picture */
   who(text) { if (text === this.named) return; this.named = text; if (text) this.who_.textContent = text; this.who_.classList.toggle('on', !!text); }
   remark(text) { text = (text || '').replace('|', ''); if (text === this.remarked) return; this.remarked = text; this.note.textContent = text; this.note.classList.toggle('on', !!text); }

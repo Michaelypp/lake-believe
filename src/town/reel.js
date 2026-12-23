@@ -29,7 +29,7 @@ export class Reel {
     if (this.after) cue(from, () => tell(this.after)); cue(T.bloom - 0.05, () => { s.play('whoosh', { gain: 0.34 }); s.bed('crowd', 0.4); s.bed('birds', 0.10); }); cue(T.bloom + 0.2, () => s.phrase((a.i + 2) % 8, { gain: 0.28 })); cue(T.close, () => { s.bed('crowd', 0); s.bed('birds', 0); s.play('swish', { gain: 0.24, rate: 0.8 }); }); cue(T.end + 0.25, () => s.enough());
     this.cues.sort((p, q) => p.at - q.at);
   }
-  async prepare() { this.v.voice.load(this.said, this.after); try { await Promise.all([document.fonts.load(`400 60px ${HAND}`, this.said + this.after + words().fin.by), document.fonts.load(`900 30px ${FACE}`, '0123456789')]); } catch { /* other letters will do */ } this.granny = new Image(); this.granny.src = this.v.g.icon('granny', 'blue'); await this.granny.decode().catch(() => {}); }
+  async prepare() { this.v.voice.load(this.said, this.after); try { await Promise.all([document.fonts.load(`400 60px ${HAND}`, this.said + this.after + words().fin.by), document.fonts.load(`900 30px ${FACE}`, '0123456789')]); } catch { /* other letters will do */ } this.granny = new Image(); this.granny.src = this.v.g.icon('granny', 'blue'); await this.granny.decode().catch(() => {}); if (this.d.first) this.under = this.v.under(this.d.first, 720); }
 
   /** the game draws it: today, and as much of that day as the camera shows */
   scene(t) {
@@ -58,6 +58,7 @@ export class Reel {
   /** the camera in front of your eyes */
   finder(q, t) {
     if (q.e < 0.02 || q.big > 0) return; const x = this.x, [a, b, w, h] = q.rect, X = a * W, Y = (1 - b - h) * H, w1 = w * W, h1 = h * H, r = 20, strip = 78, still = t > T.still;
+    if (this.under) { x.save(); x.globalAlpha = 0.5 * Math.min(1, q.e * 1.6); x.drawImage(this.under, X, Y, w1, h1); x.restore(); }      // it was on the film already
     x.save(); x.globalAlpha = Math.min(1, q.e * 1.6); x.fillStyle = '#1b1722'; x.beginPath(); x.roundRect?.(X - r, Y - r, w1 + 2 * r, h1 + 2 * r + strip, 26); x.roundRect?.(X, Y, w1, h1, 6); x.fill('evenodd');
     if (still) { x.lineWidth = 7; x.strokeStyle = '#ffcb2b'; card(x, X + 3, Y + 3, w1 - 6, h1 - 6, 6); x.stroke(); }
     x.fillStyle = 'rgba(255,255,255,.55)'; x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.font = `800 19px ${FACE}`; for (let i = 0; i <= 16; i++) { const px = X + 26 + (w1 - 52) * i / 16, big = i % 3 === 0; x.fillRect(px - 1, Y + h1 + 14, 2, big ? 20 : 12); if (big) x.fillText(String(i + 6), px, Y + h1 + 62); }

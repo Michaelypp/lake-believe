@@ -38,7 +38,7 @@ test('every sentence can come true, also from where Grandma sends you', () => {
   for (let a of ASKS) {
     if (OUTSIDE[a.id]) continue;
     if (a.id === 'tin') { a = { ...a, parts: [{ of: 'brother', seen: 0.36, size: 0.07, when: (o) => o.p.do === 'hide' }] }; S.asks[S.asks.findIndex((q) => q.id === 'tin')].parts = a.parts; }
-    if (a.id === 'post' || a.id === 'pear') continue;                 // done in today, not in the finder: see the test below
+    if (a.id === 'post' || a.id === 'pear' || a.twice) continue;      // done in today, or with a film that isn’t wound on: see the tests below
     if (a.id === 'grudge') { assert.deepEqual(solve(S, thin(all.filter((p) => Math.hypot(p[0] - a.stand[0], p[2] - a.stand[1]) < 3.2), 160), a, 0.6, 1), [], 'it doesn’t know you yet'); S.know.goose = 1; }
     if (a.id === 'shop') { assert.deepEqual(solve(S, thin(all.filter((p) => Math.hypot(p[0] - 0.3, p[2] - 25.6) < 3.2), 160), a, 0.6, 1), [], 'the window is empty before he has taken it'); MINE.at = 54; shopAt(a = { ...a }); }
     const up = { far: 10, nose: 2, jar: 2, fish: 2 }[a.id] ?? -9, near = all.filter((p) => Math.hypot(p[0] - a.stand[0], p[2] - a.stand[1]) < 3.2 && p[1] > up);
@@ -52,6 +52,17 @@ test('your own picture hangs in his window an hour after he has taken it, and th
   S.let_go(); S.x = 0.6; S.z = 25.6; S.y = S.now.floor(0.6, 25.6, 1.4); S.yaw = Math.PI / 2; S.pitch = 0; const why = () => { const v = S.look(); S.judge(v); return S.why(a, v, true); };
   S.tau = 50; assert.equal(why(), 'soon'); MINE.at = null; assert.equal(why(), 'empty'); MINE.at = 40; S.shoot(); assert.ok(a.done && S.kept.some((h) => h.id === 'portrait'), 'and it stays there, today as well');
   const l = S.asks.find((q) => q.id === 'post'); S.judge(S.look()); assert.ok(!l.ready); S.know.mail = 1; S.judge(S.look()); assert.ok(l.ready); const q = S.asks.find((o) => o.id === 'pear'); S.know.have = 'pear'; S.judge(S.look()); assert.equal(q.part[0], 0.5, 'half of it is done once you have the pear'); S.know = { pear: 1 }; S.judge(S.look()); assert.ok(q.ready); MINE.at = null; S.kept = []; S.let_go();
+});
+test('two pictures on one piece of film: four sentences need it, and half of one is not enough', () => {
+  const look = (x, z, up, tx, ty, tz, h) => { S.x = x; S.z = z; S.y = S.now.floor(x, z, up); S.yaw = Math.atan2(tx - x, z - tz); S.pitch = Math.atan2(ty - S.y - 1.52, Math.hypot(tx - x, tz - z)); S.tau = at(h); }, ask = (id) => S.asks.find((a) => a.id === id);
+  const fresh = (id) => { S.let_go(); S.kept = []; S.first = null; for (const a of S.asks) { a.done = false; a.shut = a.id !== id; } return ask(id); }, half = (a, n) => { const v = S.look(); S.judge(v); assert.deepEqual([a.ready, a.lit], [false, n], a.id); assert.equal(S.why(a, v), 'layer', `${a.id}: the finder says so`); };
+  let a = fresh('round'); look(3.4, 25.4, 1.4, 8.3, 1.7, 24.6, 17.4); half(a, [true, false]); let r = S.shoot(); assert.ok(!r.hit.length); assert.equal(S.why(a, r.v, true), 'half');
+  S.layer(); { const v = S.look(); S.judge(v); assert.ok(!a.ready); assert.equal(S.why(a, v), 'side', 'the same picture twice doesn’t help'); } look(3.4, 25.4, 1.4, 8.3, 1.7, 26.2, 17.45); r = S.shoot(); assert.ok(a.done && !S.first); assert.deepEqual(S.held.filter((h) => h.id === 'brother').length, 2, 'one of him on either side'); assert.equal(S.held.filter((h) => h.id === 'girl').length, 1, 'but only one of her: she didn’t move');
+  a = fresh('late'); look(4.2, -17.2, 1.2, 8.6, 1.5, -17.2, 19.5); half(a, [true, false]); S.layer(); S.tau = at(21); r = S.shoot(); assert.ok(a.done); assert.deepEqual(S.kept.map((h) => h.id).sort(), ['ming', 'zhen'], 'they stay with her'); assert.ok(S.kept.find((h) => h.id === 'zhen').tau < S.kept.find((h) => h.id === 'ming').tau);
+  a.done = false; look(4.2, -17.2, 1.2, 8.6, 1.5, -17.2, 19.5); S.layer(); S.tau = at(21); S.shoot(); assert.equal([...S.held, ...S.kept].filter((h) => h.id === 'ming').length, 1, 'whoever is standing there already doesn’t come again');
+  a = fresh('whole'); look(-1.5, -6.2, 1.2, 0, 1.8, -28.3, 17); half(a, [true, false]); S.layer(); S.tau = at(18.1); r = S.shoot(); assert.ok(a.done); assert.ok(S.held.some((h) => h.id === 'photoman' && h.p.do === 'mine') && S.held.filter((h) => h.p.z < -27).length > 14, 'nobody is missing');
+  a = fresh('whole'); look(-1.5, -6.2, 1.2, 0, 1.8, -28.3, 18.1); half(a, [false, true]); S.layer(); look(-1.5, -6.2, 1.2, 6, 1.8, -28.3, 17); S.judge(S.look()); assert.ok(!a.ready, 'he has to stand among them'); S.tau = at(17); look(-1.5, -6.2, 1.2, 0, 1.8, -28.3, 17); S.shoot(); assert.ok(a.done, 'the other way round is just as good');
+  a = fresh('self'); look(-32.62, -13.3, 1.4, -30.5, 1.2, -14.2, 6.5); assert.ok(S.y > 1, 'on the stool'); half(a, [true, false]); S.layer(); look(-31.2, -10.8, 1.2, -33.6, 1.4, -12.6, 19.2); r = S.shoot(); assert.ok(a.done); assert.equal(S.held.filter((h) => h.id === 'girl').length, 2, 'both of her, however deep the jar is'); fresh('arch'); for (const q of S.asks) q.shut = false;
 });
 test('everything that was lost can be picked up', () => {
   for (const l of LOST) if (!['frog', 'harp'].includes(l.id)) assert.ok(lies(l, S, all), l.id);
@@ -80,7 +91,7 @@ test('both languages say everything', () => {
   const shape = (o) => (Array.isArray(o) ? o.map(shape) : typeof o === 'object' ? Object.fromEntries(Object.keys(o).sort().map((k) => [k, shape(o[k])])) : typeof o);
   const was = lang.id; lang.id = 'zh'; const zh = words(); lang.id = 'en'; const en = words(); lang.id = was;
   assert.deepEqual(shape(zh), shape(en));
-  for (const a of ASKS) { assert.ok(a.by ? zh.wish[a.id] && zh.hint[a.id].length === 2 : zh.asks[a.id].length >= 4, a.id); if (a.by) assert.ok(FOLK.some((f) => f.id === a.by && f.ask === a.id)); }
+  for (const a of ASKS) { assert.ok(a.by ? zh.wish[a.id] && zh.hint[a.id].length === 2 : zh.asks[a.id].length >= 4, a.id); if (a.by) assert.ok(FOLK.some((f) => f.id === a.by && (f.ask === a.id || f.next === a.id))); }
   for (const f of FOLK) if (!f.with) { assert.ok(zh.folk[f.id]?.near.length, f.id); assert.ok(zh.meet[f.id]?.any, f.id); }
   for (const l of LOST) assert.equal(zh.lost[l.id]?.length, 2, l.id);
   for (const id in zh.with) if (!['both', 'drawing'].includes(id)) assert.ok(zh.names[id], `${id} is somebody`);

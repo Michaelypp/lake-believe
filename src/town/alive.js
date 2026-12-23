@@ -23,14 +23,23 @@ export class Alive {
   get lamps() { return (save.village.lamps ||= []); }
 
   /** a photograph has just been taken, and these have come along with it. mute: Grandma is about to speak */
-  wake(list, mute = false) {
+  wake(list, mute = false, two = null) {
     const v = this.v, S = v.S, W = says(), said = (save.village.said ||= {}), post = S.asks.find((a) => a.id === 'post'); let n = 0; if (v.fin.on) return 0; this.letter = !mute && !!S.know.you && !S.know.mail && !post.shut && list.some((h) => h.id === 'postman');      // then everybody else is quiet
     for (const h of [...list].sort((a, b) => far(a.p.x, a.p.z, S.x, S.z) - far(b.p.x, b.p.z, S.x, S.z))) {
       if (!h.m.person && !ACTS[h.id] || this.letter && h.id === 'goose') continue; const mute_ = mute || this.letter && h.id !== 'postman';
       const own = S.know.you && W.you[h.id], k = own && (said[`you_${h.id}`] || 0) < own.length ? `you_${h.id}` : h.id, l = k === h.id ? W.then[h.id] : own, text = !mute_ && n < 3 && l && ((said[k] || 0) < l.length || Math.random() < 0.35) ? l[(said[k] || 0) % l.length] : null; if (text) said[k] = (said[k] || 0) + 1;
       h.life = { at: v.t, k: 1, till: 7.5, x: h.p.x, y: h.p.y, z: h.p.z, yaw: h.p.yaw || 0, text, key: k, say: 0.8, mute: mute_ }; if (text) n++; if (!this.list.includes(h)) this.list.push(h);
     }
+    if (two) this.scene(two, [...list, ...S.kept.filter((h) => two === 'late' && h.id === 'ming' && !list.includes(h))]);
     return n;
+  }
+  /** a film that was used twice brings people together who had missed each other. They have waited long enough, so nobody else gets a word in */
+  scene(id, list) {
+    const v = this.v, W = says()[id === 'self' ? 'wake' : id], all = (k) => list.filter((h) => h.id === k), say = (secs, h, text) => { if (!h) return; h.life ||= { at: v.t, k: 0, x: h.p.x, y: h.p.y, z: h.p.z, yaw: h.p.yaw || 0, mute: true }; h.life.till = Math.max(h.life.till || 0, secs + 5); if (!this.list.includes(h)) this.list.push(h); v.later(secs, () => { if (h.life && v.S) this.say(h, text); }); };
+    if (id === 'round') { const [a, b] = all('brother'), g = all('girl')[0]; if (g) for (const h of [a, b]) if (h) { h.life.about = g; h.life.half = h === b; } say(0.8, a, W[0]); say(1.5, b || a, W[1]); say(3.9, g, W[2]); }
+    else if (id === 'late') { say(1.2, all('zhen')[0], W[0]); say(3.9, all('ming')[0], W[1]); }
+    else if (id === 'whole') { const h = all('photoman')[0]; say(1.2, h, W[0]); say(4.0, h, W[1]); if (h) h.life.row = true; for (const o of list) if (o.life && o !== h) o.life.stiff = true; }
+    else if (id === 'self') { const o = all('girl').find((h) => h.p.do === 'nap'), h = all('girl').find((q) => q !== o); if (o && h) { h.life.to = o; h.life.till = o.life.till = 14; } }
   }
   say(h, text) {
     const v = this.v, S = v.S, L = h.life, d = far(L.x, L.z, S.x, S.z), p = v.g.sound.murmur?.(text, { who: VOICE[h.id] || 'man', id: `then_${h.id}`, pan: clamp(Math.sin(Math.atan2(L.x - S.x, S.z - L.z) - S.yaw), -0.8, 0.8), gain: 0.85 / (1 + d * 0.10) });
@@ -68,7 +77,7 @@ export class Alive {
       const L = h.life; if (!L) continue; const a = t - L.at, b = h.p, d = far(S.x, S.z, L.x, L.z), live = a < L.till, act = L.idle ? null : ACTS[h.id];
       L.tip = L.up = L.roll = L.step = 0; L.mesh = L.do = null; L.turn = 6; L.look = h.m.person && live && d < 15 && a > 0.3 ? Math.atan2(S.x - L.x, S.z - L.z) : b.yaw || 0;
       if (L.text && live) { L.till = Math.max(L.till, Math.min(14, a + 0.4)); if (a > L.say && d < 15 && !S.up && t > (this.hush || 0)) { this.say(h, L.text); L.text = null; } } if (L.line && t > L.until) L.line = '';
-      if (act) act.call(this, h, L, a, dt, d); else if (live && h.m.person && a > 0.2) L.up = 0.05 * Math.abs(Math.sin(a * 6)) * smooth(1.1, 0.5, a);
+      if (L.stiff || L.row) { L.look = b.yaw || 0; L.till = Math.max(L.till, 9); if (L.row) L.up = 0.10 * Math.sin(Math.PI * clamp((a - 0.6) / 0.3)); } else if (act) act.call(this, h, L, a, dt, d); else if (live && h.m.person && a > 0.2) L.up = 0.05 * Math.abs(Math.sin(a * 6)) * smooth(1.1, 0.5, a);
       if (!live && !L.step && far(L.x, L.z, b.x, b.z) > 0.05) this.walk(L, b.x, b.z, h.id === 'goose' ? 4 : 2.6, dt);
       L.yaw += wrap(L.look - L.yaw) * (1 - Math.exp(-dt * L.turn)); L.k = damp(L.k, live ? 1 : 0, 4, dt);
       if (!live && !L.step && a > L.till + 0.5 && Math.abs(wrap(L.yaw - (b.yaw || 0))) < 0.03) { h.life = null; h.next = t + 16 + Math.random() * 16; }
@@ -119,7 +128,7 @@ const sway = (p, a, f, A) => { const k = smooth(0, 0.5, a) * smooth(A.secs, A.se
 const ACTS = {
   /** it has seen somebody it doesn't like */
   goose(h, L, a, dt, d) {
-    const v = this.v, S = v.S, y = L.y, new_ = !S.know.goose && !L.again && S.asks.some((q) => q.id === 'grudge' && !q.shut && !q.done); if (L.mute && !L.again) { if (a < 3) { flap(v, L); L.up = 0.05 * Math.abs(Math.sin(a * 9)); if (!L.hon) { L.hon = 1; v.noise('honk', L.x, L.z, 0.4, 1.05, 0.3); } } return; }
+    if (this.twins(h, L, a, dt)) return; const v = this.v, S = v.S, y = L.y, new_ = !S.know.goose && !L.again && S.asks.some((q) => q.id === 'grudge' && !q.shut && !q.done); if (L.mute && !L.again) { if (a < 3) { flap(v, L); L.up = 0.05 * Math.abs(Math.sin(a * 9)); if (!L.hon) { L.hon = 1; v.noise('honk', L.x, L.z, 0.4, 1.05, 0.3); } } return; }
     if (!L.plan) {
       L.plan = {}; if (new_ && d < 14 && Math.abs(S.y - y) < 1.4) L.plan = { you: true }; else for (const f of this.near(h.p.x, h.p.z, 15, (f) => !SPARE.has(f.id) && !f.path && !f.behind && Math.abs(f.y - y) < 1.2 && far(f.x, f.z, S.x, S.z) < 24).sort((p, q) => far(p.x, p.z, h.p.x, h.p.z) - far(q.x, q.z, h.p.x, h.p.z) - (p.id === 'groom' ? 4 : 0) + (q.id === 'groom' ? 4 : 0))) {
         const R = this.ring(f.x, f.z, f.y); if (!R) continue; const lead = 1.35 / R.r; let way = null; for (const s of [1, -1]) { const q = R.a - s * lead, x = R.x + Math.sin(q) * R.r, z = R.z + Math.cos(q) * R.r; if ((!way || far(x, z, L.x, L.z) < far(way.x, way.z, L.x, L.z)) && v.dog.clear(L.x, L.z, x, z, y)) way = { s, x, z, q }; } if (way) { L.plan = { f, R, ...way }; break; }
@@ -191,8 +200,9 @@ const ACTS = {
     if (!mine) return; L.till = Math.max(L.till, 12); this.come(L, a, dt, d); if (a > 2.6 && (d < 2.4 || L.ok === false || a > 6) && !v.S.up && !L.gave) { L.gave = a; v.mail(h); }
   },
   mother(h, L, a, dt, d) { this.come(L, a, dt, d); }, tot(h, L, a, dt, d) { this.come(L, a, dt, d); }, landlady(h, L, a, dt, d) { this.come(L, a, dt, d); },
-  brother(h, L, a, dt, d) { this.round(h, L, a, dt, d); }, sonny(h, L, a, dt, d) { this.round(h, L, a, dt, d); },
+  brother(h, L, a, dt, d) { if (L.about) this.about(h, L, a, dt); else this.round(h, L, a, dt, d); }, sonny(h, L, a, dt, d) { this.round(h, L, a, dt, d); },
   girl(h, L, a, dt, d) {
+    if (L.to) { this.rouse(h, L, a, dt); return; } if (L.woken) { const u = this.v.t - L.woken; L.do = 'still'; L.up = 0.52 * smooth(0, 0.5, u); L.tip = -0.10 * smooth(0, 0.5, u); return; }
     const v = this.v, S = v.S; if (S.know.have === 'pear' && !L.mute && !L.again && !L.gave) { L.till = Math.max(L.till, 11); if (a < 0.4) L.text = null; this.come(L, a, dt, d); if (a > 2.0 && (d < 2.45 || L.ok === false && d < 9 || a > 6 && d < 9) && !S.up) { L.gave = a; this.hush = 0; this.say(h, says().pear[0]); v.later(1.5, () => v.handover(h)); } return; }
     if (L.gave) { L.till = Math.max(L.till, L.gave + 6); L.tip = L.fruit ? 0.10 * Math.max(0, Math.sin((a - L.gave) * 3)) : 0; return; }
     if (L.key === 'you_girl' && a > 0.9 && a < 5) { L.mesh = 'girlwave'; L.do = 'wave'; }
@@ -208,6 +218,25 @@ const ACTS = {
   fish(h, L, a) { if (a > 0.4 && a < 6) { const u = (a * 1.9) % 1; L.up = 0.42 * 4 * u * (1 - u); L.roll = 0.9 * Math.sin(a * 12); L.look = (h.p.yaw || 0) + a * 1.4; if (Math.floor(a * 1.9) !== L.n) { L.n = Math.floor(a * 1.9); this.v.noise('plop', L.x, L.z, 0.2, 1.1 + Math.random() * 0.3, 0.2); this.v.ripples.push({ x: L.x, z: L.z, age: 0, k: 0.4 }); } } },
 };
 Object.assign(Alive.prototype, {
+  /** she of the evening goes over to the jar, and she of the morning puts her head out */
+  rouse(h, L, a, dt) {
+    const o = L.to, v = this.v, q = Math.atan2(L.x - o.p.x, L.z - o.p.z); if (!o.life) { L.to = null; return; } L.look = q + Math.PI; if (a < 0.9) return; if (!L.at_) { const x = o.p.x + Math.sin(q) * 1.02, z = o.p.z + Math.cos(q) * 1.02; L.at_ = v.dog.clear(L.x, L.z, x, z, L.y) ? [x, z] : [L.x, L.z]; }
+    if (!L.told) { if (this.walk(L, L.at_[0], L.at_[1], 1.9, dt) || a > 6) { L.told = a; v.later(0.4, () => { if (h.life) this.say(h, says().wake[0]); }); v.later(3.2, () => { if (o.life) { o.life.woken = v.t; o.life.till = Math.max(o.life.till, 14); v.noise('plop', o.p.x, o.p.z, 0.15, 1.2, 0.3); } }); v.later(3.9, () => { if (o.life) this.say(o, says().wake[1]); }); } return; }
+    L.look = q + Math.PI; L.tip = 0.30 * smooth(0, 0.5, a - L.told) * smooth(3.6, 3.0, a - L.told); L.till = Math.max(L.till, L.told + 8);
+  },
+  /** round and round her, one of him on either side */
+  about(h, L, a, dt) {
+    const v = this.v, g = L.about, x = g.life?.x ?? g.p.x, z = g.life?.z ?? g.p.z, r = 1.25; if (a < 0.7) { L.look = Math.atan2(x - L.x, z - L.z); L.up = 0.12 * Math.abs(Math.sin(a * 9)); return; }
+    if (L.fits === undefined) { L.fits = true; for (let i = 0; i < 12; i++) { const y = v.dog.free(x + Math.sin(i / 12 * TAU) * r, z + Math.cos(i / 12 * TAU) * r, L.y); if (y === null || Math.abs(y - L.y) > 0.5) { L.fits = false; break; } } L.a0 = Math.atan2(L.x - x, L.z - z); } L.till = Math.max(L.till, 8.6);
+    if (!L.fits || a > 8) { if (a < 8) { L.look = Math.atan2(x - L.x, z - L.z); L.up = 0.16 * Math.abs(Math.sin(a * 7 + (L.half ? 1.5 : 0))); } return; }
+    if (L.in === undefined) { if (this.walk(L, x + Math.sin(L.a0) * r, z + Math.cos(L.a0) * r, 3.4, dt)) L.in = a; return; } const u = L.a0 + (a - L.in) * 2.7; this.stand(L, x + Math.sin(u) * r, z + Math.cos(u) * r, dt); L.look = u + Math.PI / 2; L.turn = 14;
+  },
+  /** two of the same goose. Neither has ever met anybody it dislikes more */
+  twins(h, L, a, dt) {
+    const v = this.v; if (L.twin === undefined) { const o = L.again ? null : [...v.S.held, ...v.S.kept].find((q) => q !== h && q.id === h.id && q.life && far(q.p.x, q.p.z, h.p.x, h.p.z) < 18 && Math.abs(q.p.y - h.p.y) < 1); L.twin = null; if (o) { if (o.life.twin) { L.twin = o; L.R = o.life.R; L.half = Math.PI; } else { const R = this.ring((h.p.x + o.p.x) / 2, (h.p.z + o.p.z) / 2, L.y, [1.5, 1.2]); if (R && v.dog.clear(h.p.x, h.p.z, R.x, R.z, L.y) && v.dog.clear(o.p.x, o.p.z, R.x, R.z, L.y)) { L.twin = o; L.R = R; L.half = 0; } } } }
+    if (!L.twin) return false; flap(v, L); L.up = 0.05 * Math.abs(Math.sin(a * 9)); L.till = Math.max(L.till, 11); if (a > (L.hon || 0)) { L.hon = a + 0.5 + Math.random() * 0.4; v.noise('honk', L.x, L.z, 0.42, 0.9 + Math.random() * 0.35, 0.3); } const R = L.R, w = this.v.t * 2.9 + L.half, x = R.x + Math.sin(w) * R.r, z = R.z + Math.cos(w) * R.r; if (a < 0.6) { L.look = Math.atan2(R.x - L.x, R.z - L.z); return true; }
+    if (a > 10.4) { L.till = a - 0.01; return true; } if (L.in === undefined) { if (this.walk(L, x, z, 6.4, dt)) { L.in = a; if (!L.half) for (const o of this.near(R.x, R.z, 12)) this.crowd(o, 6, laugh, Math.random() * 0.8); } return true; } this.stand(L, x, z, dt); L.look = w + Math.PI / 2; L.turn = 14; return true;
+  },
   /** a line of the song, and whoever has feet */
   music(h, L, a) {
     const v = this.v; if (L.go === undefined && a > 1.2) { L.go = a; L.till = Math.max(L.till, a + 8.4); if (!L.mute || L.again) { v.noise('erhu', L.x, L.z, L.again ? 0.22 : 0.5, h.id === 'singer' ? 1.122 : 1, 0.5); v.later(4.05, () => { if (h.life) v.noise('erhu', L.x, L.z, L.again ? 0.2 : 0.45, h.id === 'singer' ? 1.335 : 0.891, 0.5); }); } for (const f of this.near(L.x, L.z, 14, (q) => q.dance === undefined)) this.crowd(f, 8 + Math.random() * 0.6, sway, Math.random() * 0.7); }

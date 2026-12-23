@@ -8,10 +8,12 @@ import { clamp, lin } from '../gfx/math.js';
 import { saveCanvas } from '../album.js';
 
 const far = (a, b, c, d) => Math.hypot(a - c, b - d);
+/** somebody close by hasn't finished */
+const t_ = (f, v) => far(f.x, f.z, v.S.x, v.S.z) < 10;
 /** when it is worth a picture, in seconds after it has come along */
-const WHEN = { elephant: 4.0, goose: 4.4, clown: 3.0, acrobat: 2.35, photoman: 3.4, singer: 3.6, fiddler: 3.6, lamplighter: 3.4, teacher: 2.5, fishman: 5.4, mother: 3.6, brother: 4.4, sonny: 4.4, dog: 2.8 };
+const WHEN = { twin: 3.6, late: 8.6, whole: 8.2, elephant: 4.0, goose: 4.4, clown: 3.0, acrobat: 2.35, photoman: 3.4, singer: 3.6, fiddler: 3.6, lamplighter: 3.4, teacher: 2.5, fishman: 5.4, mother: 3.6, brother: 4.4, sonny: 4.4, dog: 2.8 };
 /** the most remarkable first */
-const FIRST = ['elephant', 'goose', 'dog', 'photoman', 'acrobat', 'clown', 'bridge', 'brother', 'girl', 'mother', 'father', 'lamplighter', 'teacher', 'singer', 'fiddler', 'fishman', 'postman', 'sunma', 'sonny', 'zhen', 'ming', 'tot', 'cat', 'portrait', 'drawing', 'dinner', 'ferry', 'boatman'];
+const FIRST = ['whole', 'late', 'twin', 'elephant', 'goose', 'dog', 'photoman', 'acrobat', 'clown', 'bridge', 'brother', 'girl', 'mother', 'father', 'lamplighter', 'teacher', 'singer', 'fiddler', 'fishman', 'postman', 'sunma', 'sonny', 'zhen', 'ming', 'tot', 'cat', 'portrait', 'drawing', 'dinner', 'ferry', 'boatman'];
 const WHO = {
   vendor: ['A烤肠老张', 'Zhang’s Sausages'], streamer: ['小黄直播', 'Huang LIVE'], gauger: ['水位站小陈', 'Chen, Water Board'], hooker: ['岁月静好', 'Gone Fishing'], snapper: ['大山摄影', 'Dashan Photography'], bride: ['小雨', 'Xiaoyu'], groom: ['小雨老公', 'Xiaoyu’s Husband'],
   oldlady: ['平安是福', 'Peace Is a Blessing'], oldman: ['老孙', 'Old Sun'], dancer: ['舞动人生', 'Dance Is Life'], guide: ['导游小赵', 'Zhao the Guide'], tourist: ['在路上', 'On the Road'], scarfa: ['听花开的声音', 'Listening to Flowers'], painter: ['老莫', 'Mo'],
@@ -23,6 +25,9 @@ const SAME = { friend: 'scarfa', netkid: 'kid', sitter: 'oldlady' };
 /** 0 is whoever has taken the picture */
 const ZH = {
   intro: [[0, '那个穿黄衣服的，是谁家的？'], ['granny', '我家的。']],
+  twin: [[0, '刚才不是一个吗？'], ['tourist', '我眼镜没花吧'], ['snapper', '重曝。忘了过片就这样'], ['granny', '那台相机，一直这毛病。']],
+  late: [[0, '井边那两个孩子，谁认得？'], ['tourist', '好般配'], ['oldlady', '……认得。']],
+  whole: [[0, '全镇的人，都在这儿了吧？'], ['oldman', '第二排那个，是我爸'], ['snapper', '中间那个是照相的。照相的从来不在照片里'], ['granny', '这回在了。']],
   elephant: [[0, '谁家的大象？'], ['tourist', '多少钱一张票'], ['admin', '@所有人 本群禁止散养大象'], ['granny', '一会儿就走。它怕生。']],
   goose: [[0, '谁！家！的！鹅！'], ['groom', '它追了我两圈'], ['bride', '三圈。我数了'], ['granny', '别看它眼睛。']],
   clown: [[0, '哪家开业？请小丑了'], ['dancer', '他踩点比我们准'], ['kid', '我问他能不能笑一个，他说加钱']],
@@ -75,6 +80,9 @@ const ZH = {
 };
 const EN = {
   intro: [[0, 'Who’s the one in yellow?'], ['granny', 'Mine.']],
+  twin: [[0, 'Wasn’t there only one of those a minute ago?'], ['tourist', 'It’s not my glasses, is it'], ['snapper', 'Double exposure. Forget to wind on and that’s what you get'], ['granny', 'That camera has always done it.']],
+  late: [[0, 'Those two by the well. Does anybody know them?'], ['tourist', 'They look good together'], ['oldlady', '… I do.']],
+  whole: [[0, 'Is that everybody? The whole town?'], ['oldman', 'Second row, that’s my father'], ['snapper', 'The one in the middle is the photographer. They’re never in the picture'], ['granny', 'He is now.']],
   elephant: [[0, 'Whose elephant is this?'], ['tourist', 'How much are the tickets'], ['admin', '@everyone No free-range elephants in this town'], ['granny', 'It won’t stay long. It’s shy.']],
   goose: [[0, 'WHOSE. GOOSE. IS. THIS.'], ['groom', 'It chased me round twice'], ['bride', 'Three times. I counted'], ['granny', 'Don’t look it in the eye.']],
   clown: [[0, 'Who hired a clown? Is there an opening?'], ['dancer', 'He keeps time better than we do'], ['kid', 'I asked him to smile. He said that’s extra']],
@@ -145,9 +153,9 @@ export class Chat {
   /** has anybody here read about it? Then they say so, once */
   mention(id) { const q = FACE[zh() ? 'zh' : 'en'][id], told = (save.village.faced ||= {}); if (!q || told[id] || !(q[0] === 'intro' ? this.log.length > 2 : this.log.some((o) => o.id === q[0])) || this.now) return null; told[id] = 1; return q[1]; }
   /** something from sixty years ago is standing about. Somebody is bound to notice */
-  saw(list) {
-    const v = this.v, rank = (h) => { const i = FIRST.indexOf(h.id); return i < 0 ? 99 : i; }, l = list.filter((h) => ZH[h.id] && !this.has(h.id)).sort((a, b) => rank(a) - rank(b)), h = l[0]; if (!h || v.fin.on || this.next) return;
-    this.next = h.id; v.later(WHEN[h.id] || 2.6, () => { this.next = null; if (!v.S || v.fin.on || !(v.S.held.includes(h) || v.S.kept.includes(h)) || this.has(h.id)) return; const q = this.snap(h); if (q) this.queue.push(q); });
+  saw(list, as = null) {
+    const v = this.v, rank = (h) => { const i = FIRST.indexOf(h.id); return i < 0 ? 99 : i; }, two = list.find((h, i) => list.findIndex((q) => q.id === h.id) < i), like = (id, h) => h && { ...h, id, of: h }, l = [as && like(as, list.find((h) => h.id === (as === 'late' ? 'zhen' : 'photoman'))), like('twin', two), ...list].filter((h) => h && ZH[h.id] && !this.has(h.id)).sort((a, b) => rank(a) - rank(b)), h = l[0], o = h?.of || h; if (!h || v.fin.on || this.next) return;
+    this.next = h.id; v.later(WHEN[h.id] || 2.6, () => { this.next = null; if (!v.S || v.fin.on || !(v.S.held.includes(o) || v.S.kept.includes(o)) || this.has(h.id)) return; h.life = o.life; const q = this.snap(h); if (q) this.queue.push(q); });
   }
   /** not everything worth a picture comes out of a photograph */
   spot(id, x, y, z, w, high) { if (this.has(id) || this.v.fin.on) return; const q = this.snap({ id, p: { x, y, z }, m: { w, h: high } }); if (q) this.queue.push(q); }
@@ -155,9 +163,9 @@ export class Chat {
   snap(h) {
     const v = this.v, S = v.S, x = h.life?.x ?? h.p.x, z = h.life?.z ?? h.p.z, y = h.life?.y ?? h.p.y, high = Math.min(h.id === 'tree' ? 4.4 : 3, h.m.h || 1), D = far(x, z, S.x, S.z); if (D > 17) return null;
     const M = [(x + S.x) / 2, (y + S.y) / 2, (z + S.z) / 2], side = Math.atan2(S.x - x, S.z - z), R0 = clamp(D * 0.62 + 1.7 + high * 0.55, 3.3, 9), busy = new Set(ZH[h.id].map(([w]) => w)), key = (f) => SAME[f.id] || (WHO[f.id] ? f.id : /^dance/.test(f.id) ? 'dancer' : 'tourist'), who = v.folk.list.filter((f) => !f.gone && !busy.has(key(f)) && far(f.x, f.z, M[0], M[2]) < 26).sort((a, b) => far(a.x, a.z, M[0], M[2]) - far(b.x, b.z, M[0], M[2]))[0]; let best = null;
-    const others = [...S.held, ...S.kept].filter((q) => q !== h).map((q) => q.life || q.p).concat(v.folk.list.filter((q) => !q.gone).map((q) => (q.put?.x !== undefined ? q.put : q)), BOARDS.map(([x, z]) => ({ x, z, y: S.y })));
+    const others = [...S.held, ...S.kept].filter((q) => q !== h && q !== h.of).map((q) => q.life || q.p).concat(v.folk.list.filter((q) => !q.gone).map((q) => (q.put?.x !== undefined ? q.put : q)), BOARDS.map(([x, z]) => ({ x, z, y: S.y })));
     /** is there a clear view of something this wide? Walls, posts, and other people's heads */
-    const see = (e, px, py, pz, w) => { const dx = px - e[0], dz = pz - e[2], l = Math.hypot(dx, dz) || 1; for (const q of [0, w, -w]) if (S.now.blocked(e, [px + dz / l * q, py, pz - dx / l * q], (s) => s.held === h.id)) return false; let n = 0; for (const q of others) { const k = ((q.x - e[0]) * dx + (q.z - e[2]) * dz) / l; if (k > 0.2 && k < l - 0.5 && Math.abs((q.x - e[0]) * dz - (q.z - e[2]) * dx) / l < 0.42 + w * 0.5 && Math.abs(q.y - S.y) < 1.6) n++; } return n ? 0.5 / n : 1; };
+    const see = (e, px, py, pz, w) => { const dx = px - e[0], dz = pz - e[2], l = Math.hypot(dx, dz) || 1; for (const q of [0, w, -w]) if (S.now.blocked(e, [px + dz / l * q, py, pz - dx / l * q], (s) => s.held === (h.of || h).id)) return false; let n = 0; for (const q of others) { const k = ((q.x - e[0]) * dx + (q.z - e[2]) * dz) / l; if (k > 0.2 && k < l - 0.5 && Math.abs((q.x - e[0]) * dz - (q.z - e[2]) * dx) / l < 0.42 + w * 0.5 && Math.abs(q.y - S.y) < 1.6) n++; } return n ? 0.5 / n : 1; };
     for (const [up, R, less] of [[1.5, R0, 0], [1.5, R0 * 1.25, 0.1], [1.5, R0 * 0.8, 0.15], [4.6, R0, 0.8], [6.5, R0 * 1.15, 1]]) for (let i = 0; i < 20; i++) {
       const a = i / 20 * Math.PI * 2, ex = M[0] + Math.sin(a) * R, ez = M[2] + Math.cos(a) * R, f = S.now.floor(ex, ez, M[1] + (up > 2 ? 3 : 0.7)); if (up < 2 && (f < -20 || Math.abs(f - M[1]) > 1.3)) continue; const e = [ex, (up < 2 ? f : M[1]) + up, ez]; if (up < 2 && S.now.room && !S.now.room(ex, ez, f + 0.1)) continue; const v1 = see(e, x, y + high * 0.6, z, (h.m.w || 0.35) * 0.9), v2 = v1 && see(e, S.x, S.y + 1.2, S.z, 0.3); if (!v2) continue;
       const s = Math.abs(Math.sin(a - side)) - less + v1 + v2 * 0.7 - (others.some((q) => far(q.x, q.z, ex, ez) < 1.3) ? 0.8 : 0) + (who ? 0.2 * Math.cos(a - Math.atan2(who.x - M[0], who.z - M[2])) : 0) + 0.15 * Math.cos(a - (h.p.yaw || 0)); if (!best || s > best.s) best = { s, e, up, R };
@@ -177,7 +185,7 @@ export class Chat {
       const q = this.now; if (!v.voiceEnd || q.i < 0) q.t += dt; if (v.S.up) q.t = Math.min(q.t, q.next - 0.4); if (q.t < q.next) return; q.i++; if (q.i >= q.lines.length) { this.now = null; v.hud.ping(null); this.wait = 2.5; return; }
       const [who, text] = q.lines[q.i]; q.next = q.t + 1.5 + text.length * (zh() ? 0.13 : 0.05); v.hud.ping({ q: q.q, group: groupName(), her: who === 'granny', who: named(who), ava: this.face(who), text, first: q.i === 0, n: q.i }); v.g.sound.note?.('mallet', 79 + (q.i % 2) * 5, { gain: 0.10, wet: 0.2 }); return;
     }
-    if ((this.wait -= dt) > 0 || !this.queue.length || v.voiceEnd || v.S.up || v.reading || v.pose.on || v.alive.list.some((h) => h.life?.line || h.life?.cam)) return;
+    if ((this.wait -= dt) > 0 || !this.queue.length || v.voiceEnd || v.S.up || v.reading || v.pose.on || v.alive.list.some((h) => h.life?.line || h.life?.cam) || v.folk.list.some((f) => f.queue.length && t_(f, v))) return;
     const q = this.queue.shift(); this.log.push(q); save.village.fresh = (save.village.fresh || 0) + 1; v.stash(); v.hud.badge(save.village.fresh); this.now = { q, lines: talk(q), i: -1, t: 0, next: 0 };
   }
   /** after the end */

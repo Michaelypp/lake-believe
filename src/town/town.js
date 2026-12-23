@@ -42,7 +42,9 @@ const LIGHT = [[6, 0.90], [7, 0.70], [8.5, 0.42], [12, 0.12], [15.5, 0.40], [17.
 const PADS = [[-9, 1.6, 1], [-14, -1.8, 1.2], [-21, 0.9, 0.9], [8, -1.9, 1.1], [15, 1.4, 1], [23, -0.6, 1.3], [31, 1.9, 0.9], [-31, -1.2, 1.1], [6, 11.2, 0.6], [-12, 26, 0.8], [12, 28, 0.8], [27, -13, 0.8], [-8, -36, 0.8], [10, -38, 1]];
 const table = (t, x) => { let i = 0; while (i < t.length - 2 && t[i + 1][0] < x) i++; const [a, b] = [t[i], t[i + 1]]; return lerp(a[1], b[1], clamp((x - a[0]) / (b[0] - a[0]))); };
 /** what is still to be taken before she gets up from her chair: these, and this many altogether */
-const BEFORE = ['bridge', 'two', 'under', 'tin', 'five', 'pear', 'post'], ENOUGH = 10;
+const BEFORE = ['bridge', 'two', 'under', 'tin', 'five', 'pear', 'post', 'round'], ENOUGH = 11;
+/** two pictures on one piece of film: half of the light from each */
+const double = (a, b) => { const n = b.width, c = document.createElement('canvas'), x = c.getContext('2d'); c.width = c.height = n; x.drawImage(a, 0, 0, n, n); x.globalAlpha = 0.5; x.drawImage(b, 0, 0, n, n); x.globalAlpha = 0.34; x.globalCompositeOperation = 'overlay'; x.drawImage(c, 0, 0); return c; };
 
 export class Village {
   constructor(g) { this.g = g; this.hud = new TownHud(g.hud, g); this.S = null; }
@@ -132,7 +134,7 @@ export class Village {
     g.hud.clearScreen();
     g.look.stop(); g.look.feet(true); g.look.on = true; g.look.pitch = p ? 0 : -0.10; g.look.flip = 1; g.look.wantLock = true; g.look.lock();
     this.hands(true);
-    this.hud.onPause = () => this.pauseNow(); this.hud.onTurn = () => this.flip(1); this.hud.onAsk = () => this.askHer(); this.hud.onDown = () => this.lower(); this.hud.onPose = () => this.pose.start(); this.hud.onGroup = () => this.pauseNow('chat'); this.hud.onFilm = (s) => this.crank(-s);
+    this.hud.onPause = () => this.pauseNow(); this.hud.onTurn = () => this.flip(1); this.hud.onAsk = () => this.askHer(); this.hud.onDown = () => this.lower(); this.hud.onPose = () => this.pose.start(); this.hud.onLayer = () => this.twice(); this.hud.onGroup = () => this.pauseNow('chat'); this.hud.onFilm = (s) => this.crank(-s);
     this.hud.show(this); this.hud.badge(d.fresh || 0); this.hud.carry(S.know.have, S.know.have && words().carry[S.know.have]);
     g.look.onStick = (q) => this.hud.stick(q);
     this.layout();
@@ -142,7 +144,7 @@ export class Village {
     this.later(14, () => { if (this.S.walked < 1) this.tip('walk'); });
   }
   /** which sentences can be read already */
-  gate() { const S = this.S, d = (id) => S.asks.find((a) => a.id === id).done; for (const a of S.asks) a.shut = a.after && !d(a.after) ? true : a.by ? !save.village.met[a.by] : a.id === 'arch' ? false : a.id === 'bridge' ? !d('arch') : !d('bridge'); }
+  gate() { const S = this.S, d = (id) => S.asks.find((a) => a.id === id).done; for (const a of S.asks) a.shut = a.after && !d(a.after) ? true : a.by ? !save.village.met[a.by] : a.id === 'arch' ? false : a.id === 'bridge' ? !d('arch') : !d('bridge'); if (S.asks.some((a) => a.twice && !a.shut)) S.know.twice = 1; }
   /** enough of them for her to get up */
   enough() { const l = this.S.asks.filter((a) => !a.by && a.done); return l.length >= ENOUGH && BEFORE.every((id) => l.some((a) => a.id === id)); }
 
@@ -192,6 +194,7 @@ export class Village {
     { const n = this.notice || 0; this.notice = damp(n, this.eyed && S.up ? 1 : 0, this.eyed ? 3.4 : 5, dt); if (n < 0.55 && this.notice >= 0.55 && this.t > (this.waveAt || 0)) { this.waveAt = this.t + 20; [4, 7, 11].forEach((q, i) => g.sound.note?.('felt', 69 + q, { gain: 0.15, at: (g.sound.ctx?.currentTime || 0) + i * 0.13, wet: 0.8 })); } }
     this.alive.tick(dt); this.chat.tick(dt); this.folk.tick(dt); this.birds.tick(dt); this.fin.tick(dt); if (this.S && g.state === 'village') { this.dog.tick(dt); this.pose.tick(dt); }
     if (!this.S || g.state !== 'village') return;
+    if (S.know.twice && !save.village.heard.twice && !this.voiceEnd && !S.up && !this.fin.on && S.asks[this.ask]?.twice && this.t - (this.askedAt || 0) > 1.8) { save.village.heard.twice = 1; this.speak(words().twice, 6.5); }
     this.orchard(); this.nudge(dt); this.point(); this.mouse(dt);
     this.listen(dt);
     if ((this.saveAt = (this.saveAt || 0) + dt) > 12) { this.saveAt = 0; this.remember(); }
@@ -202,7 +205,8 @@ export class Village {
   see(dt) {
     const S = this.S, H = this.hud, g = this.g;
     H.raise(this.e, this.rect()); H.hour(S.tau, S.still);
-    if (!S.up || S.raise < 0.9) { if (this.saw) { this.saw = null; H.frame([]); H.remark(''); H.who(''); const a = S.asks[this.ask]; if (a && !a.done) { a.lit = a.lit.map(() => false); a.part = a.lit.map(() => 0); H.lights(a.part, false); } } this.empty = 0; this.ready = false; this.eyed = false; return; }
+    H.layer(S.know.twice && !this.fin.on && g.state === 'village' ? (S.first ? 2 : S.up ? 1 : 0) : 0, S.up && !!this.want);
+    if (!S.up || S.raise < 0.9) { if (this.saw) { this.saw = null; H.frame([]); H.remark(''); H.who(''); const a = S.asks[this.ask]; if (a && !a.done) { a.lit = a.lit.map(() => false); a.part = a.lit.map(() => 0); H.lights(a.part, false); } } this.empty = 0; this.ready = false; this.eyed = this.want = false; return; }
     if ((this.look_ = (this.look_ || 0) - dt) > 0) return;
     this.look_ = 0.09;
     const v = this.saw = S.look(), keeps = S.keeps(v), hit = S.judge(v), had = this.ready; this.ready = hit.length > 0 || this.fin.ready(v);
@@ -217,6 +221,7 @@ export class Village {
     const wanted = new Set(open.filter((a) => a.ready).flatMap((a) => a.parts.flatMap((p) => p.of || []))), half = v.filter((o) => o.m.useful && !keeps.includes(o) && o.seen > 0.12 && o.clear > 0.5 && o.size > 0.3);
     H.frame([...keeps.filter((o) => o.m.useful || wanted.has(o.id)).map((o) => ({ ...o, wanted: wanted.has(o.id) })), ...half.map((o) => ({ ...o, half: true }))].slice(0, 9));
     const why = now && !now.done && !now.ready && !this.fin.on && !keeps.some((o) => o.m.useful && !wanted.has(o.id) && !now.parts.some((q) => [].concat(q.of || []).includes(o.id))) ? S.why(now, v) : null; this.whyFor = why && why === this.whyWas ? (this.whyFor || 0) + 0.09 : 0; this.whyWas = why;
+    this.want = this.whyFor > 0.35 && why === 'layer'; if (S.know.twice && save.village.heard.twice && !save.village.tips.twice && !S.first && !this.tipped && now?.twice) this.tip('twice');
     H.remark(this.whyFor > 0.35 ? words().why[why] : half.length && !keeps.some((o) => o.m.useful) && !(now && !now.done && (now.part || []).some((q) => q >= 0.5)) ? words().partial : '');
     // whoever stands in the middle has a name
     const N = this.names(), mid = v.filter((o) => (N[o.id] || o.id === 'flyer') && o.seen > 0.3 && o.size > 0.07 && Math.hypot(Math.max(0, Math.abs(o.X) - (o.x1 - o.x0) * 0.5), Math.max(0, Math.abs(o.Y) - (o.y1 - o.y0) * 0.5)) < 0.10).sort((a, b) => a.d - b.d)[0], id = mid && (mid.id === 'flyer' ? 'brother' : mid.id); this.stare = id === this.stared ? (this.stare || 0) + 0.09 : 0; this.stared = id; H.who(id && this.stare > 0.25 ? N[id] : id && H.named === N[id] ? N[id] : '');
@@ -228,7 +233,7 @@ export class Village {
 
   /* the camera in your hands ------------------------------------------------------------------------- */
   raise() { const S = this.S, g = this.g, d = save.village; if (S.up || this.busy > this.t || this.fin.frozen) return; S.up = true; this.hud.unpose(); if (this.tipped === 'raise' || this.tipped === 'pick') this.tip(null); if (this.voiceEnd && !d.tips.shoot) this.voiceEnd = Math.min(this.voiceEnd, this.t + 0.8); g.sound.play('swish', { gain: 0.22, rate: 1.25, wet: 0.5 }); if (!d.tips.raise) { d.tips.raise = 1; S.flow = 1; } if (!d.tips.shoot) this.later(1.6, () => { if (S.up) this.tip('shoot'); }); else if (this.tipped === 'raise') this.tip(null); this.hud.bubbles([]); }
-  lower() { const S = this.S; if (!S?.up) return; S.up = false; this.g.sound.play('swish', { gain: 0.14, rate: 0.9, wet: 0.4 }); if (this.tipped === 'shoot' || this.tipped === 'wheel') this.tip(null); }
+  lower() { const S = this.S; if (!S?.up) return; S.up = false; this.g.sound.play('swish', { gain: 0.14, rate: 0.9, wet: 0.4 }); if (this.tipped === 'shoot' || this.tipped === 'wheel' || this.tipped === 'twice') this.tip(null); }
   press() {
     const g = this.g, S = this.S, d = save.village;
     if (!S || g.state !== 'village' || this.busy > this.t || g.lids > 0.5) return;
@@ -243,10 +248,11 @@ export class Village {
     if (g.sound.sfxOn && g.look.touch) navigator.vibrate?.(this.ready ? [14, 60, 22] : 14);
     const src = this.print(), at_ = [S.x, S.y, S.z, S.yaw, S.pitch], r = S.shoot(), waved = (this.notice || 0) > 0.55 && S.held.some((h) => h.id === 'girl'); if (waved) this.greet(S.held, S.x, S.z); src.you = waved; for (const h of S.held) if (h.id === 'goose' && this.sour(h.p)) h.p = this.sour(h.p);
     if (r.hit.length) { const c = this.V.picture({ eye: [S.x, S.y + EYE, S.z], yaw: at_[3], pitch: at_[4], roll: 0, hfov: 2 * Math.atan(S.tx * S.fx), bob: 0 }, this.now(), null, null, 380, 380); src.now = c.toDataURL('image/jpeg', 0.76); src.cam = [...at_, 2 * Math.atan(S.tx * S.fx)]; src.held = [...S.held, ...r.given.flatMap(([, l]) => l)].map((h) => [h.id, h.tau]); }
+    if (r.first) { src.first = { cam: r.first.cam, tau: r.first.tau }; this.hud.ghost(null); if (this.tipped === 'second') this.tip(null); }
     this.saw = null; this.pic = src;
     g.lens.flash = 0.9; this.bornAt = this.t;
-    this.meet(r.v, src);
-    const lines = this.alive.wake([...S.held, ...r.given.flatMap(([, l]) => l)], r.hit.length > 0 || waved && !d.heard.waved && !S.know.have), cur = S.asks[this.ask], why = !r.hit.length && !this.fin.on && cur && !cur.done && !cur.shut ? S.why(cur, r.v, true) : null;      // she writes on the print what is wrong with it
+    if (!r.first) this.meet(r.v, src);
+    const lines = this.alive.wake([...S.held, ...r.given.flatMap(([, l]) => l)], r.hit.length > 0 || waved && !d.heard.waved && !S.know.have, r.hit.find((a) => a.twice)?.id), cur = S.asks[this.ask], why = !r.hit.length && !this.fin.on && cur && !cur.done && !cur.shut ? S.why(cur, r.v, true) : null;      // she writes on the print what is wrong with it
     this.hud.photo(src.small, r.keep.some((o) => o.m.useful), why && words().why[why]);
     d.tips.shoot = 1; this.tip(null);
     this.later(0.34, () => { this.lower(); if (r.keep.length) g.sound.play('shimmer', { gain: 0.16, wet: 0.7 }); });
@@ -255,8 +261,16 @@ export class Village {
     for (const [a, l] of r.given) this.give(a, l, src);
     if (r.keep.length && !d.tips.keep && S.held.length && !r.given.length) { d.tips.keep = 1; this.later(1.4, () => this.tip('keep', 6)); }
     if (waved && !d.heard.waved && !S.know.have) { d.heard.waved = d.heard.girl = 1; if (!r.hit.length) this.later(1.8, () => this.speak(words().waved, 4)); } else if (!r.hit.length) this.remarkOn(r.keep, lines);
-    this.folk.behold(r.keep, r.given, lines); this.chat.saw([...S.held, ...r.given.flatMap(([, l]) => l)]);
+    this.folk.behold(r.keep, r.given, lines); this.chat.saw([...S.held, ...r.given.flatMap(([, l]) => l)], r.hit.find((a) => a.id === 'late' || a.id === 'whole')?.id);
     keep();
+  }
+  /** her camera has a fault: if you don't wind it on, the next picture lands on top of this one */
+  twice() {
+    const g = this.g, S = this.S, d = save.village; if (!S || g.state !== 'village' || !S.know.twice || this.fin.on || this.reading || this.busy > this.t || g.lids > 0.5) return;
+    if (!S.up) { this.raise(); return; } if (S.first) { this.press(); return; } if (S.raise < 0.75) return;
+    this.busy = this.t + 0.45; g.sound.play('shutter', { gain: 0.7, rate: 0.78, wet: 0.2 }); if (g.sound.sfxOn && g.look.touch) navigator.vibrate?.(14);
+    const src = this.print(), f = S.layer(); f.full = src.full; f.small = src.small; f.cam = [S.x, S.y, S.z, S.yaw, S.pitch, 2 * Math.atan(S.tx * S.fx)]; f.at = this.t; g.lens.flash = 0.5; this.hud.ghost(f.full, S.tau); this.look_ = 0;
+    if (!d.tips.twice2) { d.tips.twice2 = 1; this.tip('second', 9); } else if (this.tipped === 'twice') this.tip(null); d.tips.twice = 1;
   }
   /** she is waving at whoever has taken the picture */
   greet(list, x, z) { for (const h of list) if (h.id === 'girl') h.p = { ...h.p, yaw: Math.atan2(x - h.p.x, z - h.p.z), mesh: 'girlwave', do: undefined }; }
@@ -308,14 +322,14 @@ export class Village {
   /** that was the one she meant */
   got(a, src) {
     const g = this.g, w = words(), S = this.S;
-    save.village.done[a.id] = { pic: src.keep, now: src.now, cam: src.cam, held: src.held, tau: S.tau, ...(src.you ? { you: 1 } : {}) }; this.stash(); this.marker = null;
+    save.village.done[a.id] = { pic: src.keep, now: src.now, cam: src.cam, held: src.held, tau: S.tau, ...(src.you ? { you: 1 } : {}), ...(src.first ? { first: src.first } : {}) }; this.stash(); this.marker = null;
     this.show(a.i); this.hud.lights(a.parts.map(() => true), true); this.later(0.25, () => this.hud.got());
     const n = S.asks.filter((q) => q.done).length; g.sound.phrase?.((n - 1) % 8);
     this.gate();
-    if (a.by) { this.folk.happy(a.by); this.later(7.5, () => this.flip(1)); return; }
+    if (a.by) { this.folk.happy(a.by, a.id); this.later(a.twice ? 14 : 7.5, () => this.flip(1)); return; }
     const said = w.asks[a.id][1], secs = this.takes(said, 3.4 + said.length * (lang.id === 'zh' ? 0.12 : 0.05)), more = a.id === 'five' ? this.takes(w.you, 6) + 3 : 0;
-    this.later(1.2, () => this.speak(said, secs)); if (more) { S.know.you = 1; this.later(secs + 2.4, () => { this.speak(w.you, 6); g.sound.note?.('felt', 57, { gain: 0.22, wet: 1 }); }); this.later(secs + 5.6, () => this.tip('pose', 9)); }
-    this.later(secs + 2 + more, () => { if (a.id === 'bridge') { this.speak(w.open, 5); this.later(3.2, () => this.tip('list', 7)); } else if (a.id === 'two' && S.held.some((h) => h.id === 'girl')) this.later(0.3, () => { this.speak(w.stand, 4.6); this.later(1.8, () => this.tip('pose', 8)); }); else if (n >= 4 && !save.village.tips.book) { save.village.tips.book = 1; this.later(1.5, () => { if (!this.tipped) this.tip('book', 7); }); } this.flip(1); const own = S.asks.filter((q) => !q.by && q.done), miss = own.length >= ENOUGH && S.asks.find((q) => BEFORE.includes(q.id) && !q.done && !q.shut); if (miss && !this.fin.on) this.show(miss.i); if (!this.fin.on && this.enough()) this.later(3, () => this.fin.start()); });
+    const first = a.wait || 1.2; this.later(first, () => this.speak(said, secs)); if (more) { S.know.you = 1; this.later(secs + 2.4, () => { this.speak(w.you, 6); g.sound.note?.('felt', 57, { gain: 0.22, wet: 1 }); }); this.later(secs + 5.6, () => this.tip('pose', 9)); }
+    this.later(first + secs + 0.8 + more, () => { if (a.id === 'bridge') { this.speak(w.open, 5); this.later(3.2, () => this.tip('list', 7)); } else if (a.id === 'two' && S.held.some((h) => h.id === 'girl')) this.later(0.3, () => { this.speak(w.stand, 4.6); this.later(1.8, () => this.tip('pose', 8)); }); else if (n >= 4 && !save.village.tips.book) { save.village.tips.book = 1; this.later(1.5, () => { if (!this.tipped) this.tip('book', 7); }); } this.flip(1); const own = S.asks.filter((q) => !q.by && q.done), miss = own.length >= ENOUGH && S.asks.find((q) => BEFORE.includes(q.id) && !q.done && !q.shut); if (miss && !this.fin.on) this.show(miss.i); if (!this.fin.on && this.enough()) this.later(3, () => this.fin.start()); });
   }
   /** your own picture, for the photographer's window */
   async hang(src) { try { const im = new Image(), n = 96, k = document.createElement('canvas'); im.src = src; await im.decode(); k.width = k.height = n; const x = k.getContext('2d'); x.drawImage(im, 0, 0, n, n); this.stock.portrait = this.V.upload(portrait(x.getImageData(0, 0, n, n).data, n)); } catch { /* then the frame stays white */ } }
@@ -336,12 +350,16 @@ export class Village {
   /** a page of the book once more, as large as you like: the past, and today with what came along */
   again(d, n = 1000) {
     this.lost.seen = null; const S = this.S, q = [S.x, S.y, S.z, S.yaw, S.pitch, S.tau, S.held], [x, y, z, yaw, pitch, hfov] = d.cam, cam = { eye: [x, y + EYE, z], yaw, pitch, roll: 0, hfov, bob: 0 }, n0 = this.notice; this.notice = d.you ? 1 : 0; Object.assign(S, { x, y, z, yaw, pitch, tau: d.tau });
-    const then = this.V.picture(cam, null, this.then(true), null, n, n); S.held = (d.held || []).filter(([id]) => !S.kept.some((k) => k.id === id)).map(([id, tau]) => { const m = S.day.cast.find((c) => c.id === id), p = m.at(tau); return { id, m, p: m.floats ? { ...p, y: S.water } : p, tau, born: 0, solids: [] }; }); if (d.you) this.greet(S.held, x, z);
+    let then = this.V.picture(cam, null, this.then(true), null, n, n); if (d.first) then = double(this.under(d.first, n), then); S.held = (d.held || []).filter(([id]) => !S.kept.some((k) => k.id === id)).map(([id, tau]) => { const m = S.day.cast.find((c) => c.id === id), p = m.at(tau); return { id, m, p: m.floats ? { ...p, y: S.water } : p, tau, born: 0, solids: [] }; }); if (d.you) this.greet(S.held, x, z);
     const now = this.V.picture(cam, this.now(), null, null, n, n); [S.x, S.y, S.z, S.yaw, S.pitch, S.tau, S.held] = q; this.notice = n0; return [then, now];
+  }
+  /** the other half of a picture that was taken twice */
+  under(f, n) {
+    const S = this.S, q = [S.x, S.y, S.z, S.yaw, S.pitch, S.tau], [x, y, z, yaw, pitch, hfov] = f.cam; Object.assign(S, { x, y, z, yaw, pitch, tau: f.tau }); const c = this.V.picture({ eye: [x, y + EYE, z], yaw, pitch, roll: 0, hfov, bob: 0 }, null, this.then(true), null, n, n); [S.x, S.y, S.z, S.yaw, S.pitch, S.tau] = q; return c;
   }
   /** the photograph: what is in the finder, square */
   print() {
-    const S = this.S, n = this.g.look.touch ? 512 : 720, cv = this.V.picture({ ...this.camera(), hfov: 2 * Math.atan(S.tx * S.fx) }, null, this.then(true), null, n, n), c = document.createElement('canvas');
+    const S = this.S, n = this.g.look.touch ? 512 : 720, one = this.V.picture({ ...this.camera(), hfov: 2 * Math.atan(S.tx * S.fx) }, null, this.then(true), null, n, n), cv = S.first?.full ? double(S.first.full, one) : one, c = document.createElement('canvas');
     c.width = c.height = 380; c.getContext('2d').drawImage(cv, 0, 0, 380, 380);
     return { full: cv, small: c.toDataURL('image/jpeg', 0.84), keep: c.toDataURL('image/jpeg', 0.78) };
   }
@@ -380,11 +398,12 @@ export class Village {
     const n = d.hints[a.id] = (d.hints[a.id] || 0) + 1, l = a.by ? w.hint[a.id] : w.asks[a.id].slice(2); if (this.tipped === 'stuck' || this.tipped === 'list') this.tip(null);
     this.voice.load(l); this.speak(l[(n - 1) % l.length], 5.5, true);
     if (n === 2) this.later(2.4, () => { if (!this.tipped && this.marker) this.tip(save.village.dog > 1 ? 'lead2' : 'lead', 5); });
-    if (n >= 2) this.marker = { x: a.stand[0], z: a.stand[1], hours: a.hours, id: a.id };
+    if (n >= 2) this.marker = { x: a.stand[0], z: a.stand[1], hours: a.hours, id: a.id, then: a.then };
   }
   /** the way there: an arrow under her sentence, and a lighter piece of film */
   point() {
     const S = this.S, m = this.marker, H = this.hud; H.band(m?.hours || null); if (!m) { H.arrow(null); return; }
+    if (m.then && S.first) H.band(S.first.tau >= at(m.hours[0]) && S.first.tau < at(m.hours[1]) + 1 ? m.then : m.hours);
     const dx = m.x - S.x, dz = m.z - S.z, d = Math.hypot(dx, dz); H.arrow(d < 1.6 ? 'here' : Math.atan2(dx, -dz) - S.yaw, Math.round(d / 0.7));
   }
 
@@ -431,7 +450,7 @@ export class Village {
   key(k) {
     const g = this.g;
     if (g.state === 'village' && this.reading) { if (['escape', 'enter', ' ', 'f', 'e'].includes(k)) this.hud.mailTap(); return true; }
-    if (g.state === 'village') { if (k === 'escape' || k === 'p') { this.pauseNow(); return true; } if (k === 'm') { this.pauseNow('map'); return true; } if (k === 'g') { this.pauseNow('chat'); return true; } if (k === 'tab') { this.flip(1); return true; } if (k === 'h') { this.askHer(); return true; } if (k === 'v') { this.pose.start(); return true; } if (k === 'f' || k === 'c') { this.S.up ? this.lower() : this.raise(); return true; } if (k === 'r') { this.S.still = false; return true; } return false; }
+    if (g.state === 'village') { if (k === 'escape' || k === 'p') { this.pauseNow(); return true; } if (k === 'm') { this.pauseNow('map'); return true; } if (k === 'g') { this.pauseNow('chat'); return true; } if (k === 'tab') { this.flip(1); return true; } if (k === 'h') { this.askHer(); return true; } if (k === 'v') { this.pose.start(); return true; } if (k === 'x') { this.twice(); return true; } if (k === 'f' || k === 'c') { this.S.up ? this.lower() : this.raise(); return true; } if (k === 'r') { this.S.still = false; return true; } return false; }
     if (g.state === 'paused' && (k === 'escape' || k === 'p' || k === 'm' || k === 'g') && !$('.sheet')) { this.resume(); return true; }
     return false;
   }
