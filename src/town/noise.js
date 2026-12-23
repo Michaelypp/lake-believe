@@ -14,8 +14,9 @@ function honk() { const a = make(0.55), b1 = band(700, 3), b2 = band(1500, 4); l
 
 /** ten small reeds: a boy at the top of a pagoda, and somebody down there who is listening */
 function harp() {
+  const REED = new Float32Array(1024); for (let k = 1; k < 9; k++) for (let i = 0; i < 1024; i++) REED[i] += Math.sin(TAU * k * i / 1024) / k ** 0.75;
   const N = [[67, 0.34], [71, 0.34], [74, 0.68], [76, 0.34], [74, 0.34], [71, 0.68], [69, 0.34], [71, 0.34], [67, 1.5]], len = N.reduce((s, q) => s + q[1], 0) + 0.5, a = make(len), b1 = band(1300, 1.1), b2 = band(2700, 1.8); let t0 = 0;
-  for (const [m, l] of N) { const n0 = Math.floor(t0 * SR), n1 = Math.min(a.length, Math.floor((t0 + l + 0.10) * SR)); for (const [d, g] of [[0, 1], [-3, 0.45], [12, 0.18]]) { const f = 440 * 2 ** ((m + d - 69) / 12); for (let i = n0; i < n1; i++) { const t = (i - n0) / SR, e = Math.min(1, t / 0.05) * Math.min(1, Math.max(0, (l + 0.10 - t) / 0.12)), v = 1 - 0.22 * (0.5 + 0.5 * Math.sin(TAU * 5.6 * (i / SR))) * Math.min(1, t / 0.3); let y = 0; for (let k = 1; k < 9; k++) y += Math.sin(TAU * f * k * (1 + (k % 2 ? 0.0009 : -0.0009)) * t) / k ** 0.75; a[i] += y * e * v * g * 0.2; } } t0 += l; }
+  for (const [m, l] of N) { const n0 = Math.floor(t0 * SR), n1 = Math.min(a.length, Math.floor((t0 + l + 0.10) * SR)); for (const [d, g] of [[0, 1], [-3, 0.45], [12, 0.18]]) { const f = 440 * 2 ** ((m + d - 69) / 12); for (let i = n0; i < n1; i++) { const t = (i - n0) / SR, e = Math.min(1, t / 0.05) * Math.min(1, Math.max(0, (l + 0.10 - t) / 0.12)), v = 1 - 0.22 * (0.5 + 0.5 * Math.sin(TAU * 5.6 * (i / SR))) * Math.min(1, t / 0.3); const u = f * t, w = u * 1.0022; a[i] += (REED[(u - Math.floor(u)) * 1024 | 0] + REED[(w - Math.floor(w)) * 1024 | 0]) * e * v * g * 0.12; } } t0 += l; }
   for (let i = 0; i < a.length; i++) a[i] = a[i] * 0.45 + b1(a[i]) * 1.4 + b2(a[i]) * 0.7; return level(a, 0.8, 0.2);
 }
 /** talk without words: throats, each with its own rhythm */

@@ -214,7 +214,7 @@ export class Village {
   rect() { const S = this.S, e = this.e, k = 0.55 + 0.45 * easeOut(e), w = S.fx * k, h = S.fy * k, y = 0.5 - h / 2 + 0.012 - (1 - easeOut(e)) * 0.42; return [0.5 - w / 2, y, w, h]; }
 
   /* the camera in your hands ------------------------------------------------------------------------- */
-  raise() { const S = this.S, g = this.g, d = save.village; if (S.up || this.busy > this.t || this.fin.frozen) return; S.up = true; if (this.tipped === 'raise' || this.tipped === 'pick') this.tip(null); g.sound.play('swish', { gain: 0.22, rate: 1.25, wet: 0.5 }); if (!d.tips.raise) { d.tips.raise = 1; S.flow = 1; } if (!d.tips.shoot) this.later(1.6, () => { if (S.up) this.tip('shoot'); }); else if (this.tipped === 'raise') this.tip(null); this.hud.bubbles([]); }
+  raise() { const S = this.S, g = this.g, d = save.village; if (S.up || this.busy > this.t || this.fin.frozen) return; S.up = true; if (this.tipped === 'raise' || this.tipped === 'pick') this.tip(null); if (this.voiceEnd && !d.tips.shoot) this.voiceEnd = Math.min(this.voiceEnd, this.t + 0.8); g.sound.play('swish', { gain: 0.22, rate: 1.25, wet: 0.5 }); if (!d.tips.raise) { d.tips.raise = 1; S.flow = 1; } if (!d.tips.shoot) this.later(1.6, () => { if (S.up) this.tip('shoot'); }); else if (this.tipped === 'raise') this.tip(null); this.hud.bubbles([]); }
   lower() { const S = this.S; if (!S?.up) return; S.up = false; this.g.sound.play('swish', { gain: 0.14, rate: 0.9, wet: 0.4 }); if (this.tipped === 'shoot' || this.tipped === 'wheel') this.tip(null); }
   press() {
     const g = this.g, S = this.S, d = save.village;
@@ -255,6 +255,7 @@ export class Village {
     const d = save.village, N = words().names;
     for (const o of v) {
       const id = o.id === 'flyer' ? 'brother' : o.id; if (!N[id] || d.people[id] || o.seen < 0.45 || o.size < 0.13) continue;
+      const area = (o.x1 - o.x0) * (o.y1 - o.y0) || 1, hid = v.some((q) => q !== o && q.d < o.d - 0.15 && (Math.max(0, Math.min(q.x1, o.x1) - Math.max(q.x0, o.x0)) * Math.max(0, Math.min(q.y1, o.y1) - Math.max(q.y0, o.y0))) / area > 0.28); if (hid) continue;      // somebody stands in front of them
       const n = src.full.width, w = Math.max(o.x1 - o.x0, (o.y1 - o.y0) * (o.m.person ? 0.56 : 0.9)) * 0.5 * n * 1.08, x = (o.X * 0.5 + 0.5) * n, y = (0.5 - o.y1 * 0.5) * n - w * 0.06, c = document.createElement('canvas'); c.width = c.height = 96;
       c.getContext('2d').drawImage(src.full, x - w / 2, y, w, w, 0, 0, 96, 96); d.people[id] = c.toDataURL('image/jpeg', 0.78);
     }
@@ -287,7 +288,7 @@ export class Village {
 
   /** a page of the book once more, as large as you like: the past, and today with what came along */
   again(d, n = 1000) {
-    const S = this.S, q = [S.x, S.y, S.z, S.yaw, S.pitch, S.tau, S.held], [x, y, z, yaw, pitch, hfov] = d.cam, cam = { eye: [x, y + EYE, z], yaw, pitch, roll: 0, hfov, bob: 0 }; Object.assign(S, { x, y, z, yaw, pitch, tau: d.tau });
+    this.lost.seen = null; const S = this.S, q = [S.x, S.y, S.z, S.yaw, S.pitch, S.tau, S.held], [x, y, z, yaw, pitch, hfov] = d.cam, cam = { eye: [x, y + EYE, z], yaw, pitch, roll: 0, hfov, bob: 0 }; Object.assign(S, { x, y, z, yaw, pitch, tau: d.tau });
     const then = this.V.picture(cam, null, this.then(true), null, n, n); S.held = (d.held || []).filter(([id]) => !S.kept.some((k) => k.id === id)).map(([id, tau]) => { const m = S.day.cast.find((c) => c.id === id), p = m.at(tau); return { id, m, p: m.floats ? { ...p, y: S.water } : p, tau, born: 0, solids: [] }; });
     const now = this.V.picture(cam, this.now(), null, null, n, n); [S.x, S.y, S.z, S.yaw, S.pitch, S.tau, S.held] = q; return [then, now];
   }

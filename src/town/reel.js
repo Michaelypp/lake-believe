@@ -31,7 +31,7 @@ export class Reel {
 
   /** the game draws it: today, and as much of that day as the camera shows */
   scene(t) {
-    const v = this.v, S = v.S, R = v.g.R, d = this.d, [x, y, z, yaw, pitch, hfov] = d.cam; if (R.w !== W || R.h !== H) R.resize(W, H);
+    const v = this.v, S = v.S, R = v.g.R, d = this.d; v.lost.seen = null; const [x, y, z, yaw, pitch, hfov] = d.cam; if (R.w !== W || R.h !== H) R.resize(W, H);
     const was = [S.x, S.y, S.z, S.yaw, S.pitch, S.tau, S.held, S.kept, v.glow, v.bornAt, v.dog.hide, v.folk.apart], born = t - T.shot, taken = born >= 0;
     const tau = t < T.spin ? this.from : t < T.still ? lerp(this.from, d.tau, ease((t - T.spin) / (T.still - T.spin))) : t < T.bloom ? d.tau : Math.min(DAY - 0.5, d.tau + (t - T.bloom) * 0.9);
     Object.assign(S, { x, y, z, yaw, pitch, tau, held: taken ? this.held : [], kept: S.kept.filter((k) => !this.gifts.has(k.id)) }); v.bornAt = taken ? v.t - born : -9; v.glow = { ...v.glow, [this.a.id]: clamp((born - 0.3) / 2.6) }; v.dog.hide = true; v.folk.apart = 3.2;       // nobody in front of the lens

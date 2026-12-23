@@ -57,7 +57,7 @@ export class TownHud {
   remark(text) { if (text === this.remarked) return; this.remarked = text; this.note.textContent = text; this.note.classList.toggle('on', !!text); }
 
   /** one of her sentences, and how much of it is in the picture */
-  ask(a, text, n, all) { this.now = a; this.slip.classList.toggle('wish', !!a.by); this.box.classList.remove('none'); fill(this.slip, el('span.vline', phrases(text)), el('span.vfoot', el('span.vdots', a.parts.map(() => el('i'))), all > 1 && !a.by ? el('span.vcount', { text: `${n} / ${all}` }) : null)); this.lit = ''; restart(this.slip, 'come'); this.lights(a.part || a.lit, a.ready); }
+  ask(a, text, n, all) { this.now = a; this.slip.classList.toggle('wish', !!a.by); this.slip.classList.toggle('long', text.length > (/[\u3400-\u9fff]/.test(text) ? 34 : 96)); this.box.classList.remove('none'); fill(this.slip, el('span.vline', phrases(text)), el('span.vfoot', el('span.vdots', a.parts.map(() => el('i'))), all > 1 && !a.by ? el('span.vcount', { text: `${n} / ${all}` }) : null)); this.lit = ''; restart(this.slip, 'come'); this.lights(a.part || a.lit, a.ready); }
   /** lit: for each part of it how true it is, 0 to 1 */
   lights(lit, ready) { const l = lit.map((n) => (n >= 1 ? 8 : Math.floor(n * 8))), k = l.join('') + (ready ? '!' : ''); if (k === this.lit) return; this.lit = k; [...this.slip.querySelectorAll('.vdots i')].forEach((n, i) => { n.classList.toggle('on', l[i] === 8); n.style.setProperty('--p', `${(l[i] || 0) * 45}deg`); }); this.slip.classList.toggle('ready', !!ready); this.finder.classList.toggle('ready', !!ready); }
   got() { restart(this.slip, 'got'); }
