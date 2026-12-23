@@ -1,6 +1,6 @@
 // What you hold in front of your eyes in the village: the finder with its film, her sentence with its lights,
 // the photograph that holds, and her voice on the phone.
-import { el, fill, restart } from '../ui/dom.js';
+import { el, fill, phrases, restart } from '../ui/dom.js';
 import { UI_ICON } from '../ui/icons.js';
 import { words } from './words.js';
 import { DAY, HOUR, clock } from './paths.js';
@@ -57,8 +57,9 @@ export class TownHud {
   remark(text) { if (text === this.remarked) return; this.remarked = text; this.note.textContent = text; this.note.classList.toggle('on', !!text); }
 
   /** one of her sentences, and how much of it is in the picture */
-  ask(a, text, n, all) { this.now = a; this.slip.classList.toggle('wish', !!a.by); this.box.classList.remove('none'); fill(this.slip, el('span.vline', { text }), el('span.vfoot', el('span.vdots', a.parts.map(() => el('i'))), all > 1 && !a.by ? el('span.vcount', { text: `${n} / ${all}` }) : null)); this.lit = ''; restart(this.slip, 'come'); this.lights(a.lit, a.ready); }
-  lights(lit, ready) { const k = lit.map(Number).join('') + (ready ? '!' : ''); if (k === this.lit) return; this.lit = k; [...this.slip.querySelectorAll('.vdots i')].forEach((n, i) => n.classList.toggle('on', !!lit[i])); this.slip.classList.toggle('ready', !!ready); this.finder.classList.toggle('ready', !!ready); }
+  ask(a, text, n, all) { this.now = a; this.slip.classList.toggle('wish', !!a.by); this.box.classList.remove('none'); fill(this.slip, el('span.vline', phrases(text)), el('span.vfoot', el('span.vdots', a.parts.map(() => el('i'))), all > 1 && !a.by ? el('span.vcount', { text: `${n} / ${all}` }) : null)); this.lit = ''; restart(this.slip, 'come'); this.lights(a.part || a.lit, a.ready); }
+  /** lit: for each part of it how true it is, 0 to 1 */
+  lights(lit, ready) { const l = lit.map((n) => (n >= 1 ? 8 : Math.floor(n * 8))), k = l.join('') + (ready ? '!' : ''); if (k === this.lit) return; this.lit = k; [...this.slip.querySelectorAll('.vdots i')].forEach((n, i) => { n.classList.toggle('on', l[i] === 8); n.style.setProperty('--p', `${(l[i] || 0) * 45}deg`); }); this.slip.classList.toggle('ready', !!ready); this.finder.classList.toggle('ready', !!ready); }
   got() { restart(this.slip, 'got'); }
   none() { fill(this.slip); this.box.classList.add('none'); this.now = null; }
   /** a lighter piece of the film: it was some time in there */
@@ -68,7 +69,16 @@ export class TownHud {
   /** what the people around you are saying, over their heads */
   bubbles(list) {
     while (this.said.length < list.length) { const n = el('div.vbub', el('span.hand')); this.said.push(n); this.talk.append(n); }
-    this.said.forEach((n, i) => { const o = list[i]; n.classList.toggle('on', !!o); if (!o) { n.dataset.t = ''; return; } if (n.dataset.t !== o.text) { n.dataset.t = o.text; n.firstChild.textContent = o.text; restart(n, 'come'); } n.style.left = `${Math.max(13, Math.min(80, o.x))}%`; n.style.top = `${Math.max(17, Math.min(82, o.y))}%`; n.style.setProperty('--k', o.k.toFixed(2)); });
+    this.said.forEach((n, i) => { const o = list[i]; n.classList.toggle('on', !!o); if (!o) { n.dataset.t = ''; return; } if (n.dataset.t !== o.text) { n.dataset.t = o.text; fill(n.firstChild, phrases(o.text)); restart(n, 'come'); n.w = 0; } const [x, y] = this.room(n, o); n.style.left = `${x}px`; n.style.top = `${y}px`; n.style.setProperty('--k', o.k.toFixed(2)); });
+  }
+  /** where a bubble can stand without covering her sentence or the button in the corner */
+  room(n, o) {
+    if (!this.size || this.size.of !== this.now) { const b = this.slip, on = !this.box.classList.contains('none'); this.size = { of: this.now, w: this.h.over.clientWidth, h: this.h.over.clientHeight, r: on ? this.box.offsetLeft + b.offsetWidth + 26 : 0, b: on ? this.box.offsetTop + b.offsetHeight + 24 : 0 }; }
+    if (!n.w) { n.w = n.firstChild.offsetWidth; n.t = n.firstChild.offsetHeight; }
+    const { w: W, h: H, r, b } = this.size, w = n.w * o.k, h = n.t * o.k + 10; let x = Math.max(w / 2 + 12, Math.min(W - w / 2 - 12, W * o.x / 100)), y = Math.max(h + 14, Math.min(H * 0.86, H * o.y / 100));
+    if (x - w / 2 < r && y - h < b) { if (r + w / 2 - x < 150 && r + w < W - 90) x = r + w / 2; else y = b + h; }
+    if (x + w / 2 > W - 92 && y - h < 84) y = 84 + h;
+    return [x, y];
   }
   /** the print leaves your hand */
   fly(src, to) {
@@ -79,7 +89,7 @@ export class TownHud {
   }
 
   photo(src, keeps) { fill(this.last, src ? el(`div.vprint${keeps ? '.keeps' : ''}`, el('img', { src, alt: '' })) : null); if (src) restart(this.last, 'come'); }
-  hint(text) { if (text === this.hinted) return; this.hinted = text; this.tip.textContent = text; this.tip.classList.toggle('on', !!text); }
-  say(text) { this.voice.classList.toggle('on', !!text); if (text) { this.voice.querySelector('p').textContent = text; restart(this.voice, 'come'); } }
+  hint(text) { if (text === this.hinted) return; this.hinted = text; fill(this.tip, phrases(text)); this.tip.classList.toggle('on', !!text); }
+  say(text) { this.voice.classList.toggle('on', !!text); if (text) { fill(this.voice.querySelector('p'), phrases(text)); restart(this.voice, 'come'); } }
   stick(p) { const r = this.ring; r.classList.toggle('on', !!p); if (!p) return; const k = this.h.u || 1; Object.assign(r.style, { left: `${p.sx / k}px`, top: `${p.sy / k}px` }); const dx = (p.x - p.sx) / k, dy = (p.y - p.sy) / k, d = Math.hypot(dx, dy) || 1, m = Math.min(1, 46 / d); r.firstChild.style.transform = `translate(${dx * m}px, ${dy * m}px)`; }
 }

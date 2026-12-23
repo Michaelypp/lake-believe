@@ -100,7 +100,7 @@ export class Town {
     if (Math.abs(this.vx) + Math.abs(this.vz) < 0.004) this.vx = this.vz = 0;
     if (this.climb) { this.climbing(dt); return; }
     const x0 = this.x, z0 = this.z, m = Math.max(1, Math.ceil(Math.hypot(this.vx, this.vz) * dt / 0.12));
-    this.wall = null;
+    this.wall = null; this.walls = [];
     for (let i = 0; i < m; i++) this.move(this.vx * dt / m, this.vz * dt / m);
     this.fall(dt);
     if (this.wall && n > 0.3) this.ledge(dt, wx, wz); else this.push = 0;
@@ -125,7 +125,7 @@ export class Town {
         if (d < 1e-6) { const a = s.hw - Math.abs(lx), b = s.hd - Math.abs(lz); if (a < b) { ex = Math.sign(lx) || 1; ez = 0; d = -a; } else { ex = 0; ez = Math.sign(lz) || 1; d = -b; } } else { ex /= d; ez /= d; }
         const out = WIDE - d + 1e-4, ox = ex * s.c + ez * s.s, oz = -ex * s.s + ez * s.c;
         x += ox * out; z += oz * out; hit = true;
-        this.wall = { s, nx: ox, nz: oz, top };
+        this.wall = { s, nx: ox, nz: oz, top }; this.walls.push(this.wall);
       }
       if (!hit) break;
     }
@@ -148,12 +148,13 @@ export class Town {
     if (this.vy === 0 && (!this.stands?.held || this.stands.kept) && f > -100 && this.depth < 0.9) { const k = [this.x, f, this.z]; if (!this.keep || Math.hypot(k[0] - this.keep[0], k[2] - this.keep[2]) > 0.6) { this.safe = this.keep || k; this.keep = k; } }
   }
 
-  /** pushing against something low enough: up you go */
+  /** pushing against something low enough: up you go. In a corner between two things it is the low one that counts */
   ledge(dt, wx, wz) {
-    const { s, nx, nz, top } = this.wall, into = -(wx * nx + wz * nz) / (Math.hypot(wx, wz) || 1), up = top - this.y;
-    if (into < 0.55 || up > REACH || up <= STEP || this.vy) { this.push = 0; return; }
+    let best = null; const n = Math.hypot(wx, wz) || 1; for (const w of this.walls) { const into = -(wx * w.nx + wz * w.nz) / n, up = w.top - this.y; if (into > (best?.into ?? 0.5) && up <= REACH && up > STEP) best = { ...w, into, up }; }
+    if (!best || this.vy) { this.push = 0; return; }
+    const { nx, nz, top, up } = best; this.wall = best;
     this.push = (this.push || 0) + dt;
-    if (this.push < 0.10) return;
+    if (this.push < 0.05) return;
     const x = this.x - nx * (WIDE + 0.24), z = this.z - nz * (WIDE + 0.24), f = this.now.floor(x, z, top + 0.05);
     if (Math.abs(f - top) > 0.25 || !this.now.room(x, z, f)) return;
     this.push = 0; this.climb = { t: 0, secs: 0.22 + up * 0.22, x0: this.x, y0: this.y, z0: this.z, x, y: f, z };
@@ -185,6 +186,7 @@ export class Town {
     if (d < 0.2 || d > 140) return null;
     const mid = this.project(c, p.x, y + h / 2, p.z);
     if (mid[2] < 0.3) return null;
+    if (m.line) return this.along(c, m, p, k, d);
     // seen from here it is a flat piece, as wide as it is from this side
     const a = Math.atan2(p.x - c.x, -(p.z - c.z)), deep = (m.d ?? w) * k, turn = a + (p.yaw || 0), hw = Math.hypot(w * Math.cos(turn), deep * Math.sin(turn)), rx = Math.cos(a) * hw, rz = Math.sin(a) * hw;
     const B = this.project(c, p.x, y, p.z), T = this.project(c, p.x, y + h, p.z), L = this.project(c, p.x - rx, y + h / 2, p.z - rz), R = this.project(c, p.x + rx, y + h / 2, p.z + rz);
@@ -203,6 +205,16 @@ export class Town {
     o.seen = seen / n; o.clear = clear / n;
     return o;
   }
+  /** something long and thin: a rope. What counts is how much of its length is in the picture */
+  along(c, m, p, k, d) {
+    const s = Math.sin(p.yaw || 0), q = Math.cos(p.yaw || 0), o = { m, p, id: m.id, d, x0: 9, x1: -9, y0: 9, y1: -9 }, eye = [c.x, c.y, c.z]; let n = 0, seen = 0, clear = 0;
+    for (let i = -1; i <= 1.001; i += 0.125) {
+      const w = [p.x + s * m.d * i, (p.y ?? 0) + m.line * (i + 1) / 2, p.z + q * m.d * i], a = this.project(c, ...w); n++; if (a[2] < 0.4 || this.past.blocked(eye, w)) continue;
+      clear++; if (Math.abs(a[0]) > 1 || Math.abs(a[1]) > 1) continue; seen++;
+      o.x0 = Math.min(o.x0, a[0]); o.x1 = Math.max(o.x1, a[0]); o.y0 = Math.min(o.y0, a[1]); o.y1 = Math.max(o.y1, a[1]);
+    }
+    if (!seen) return null; o.seen = seen / n; o.clear = clear / n; o.X = (o.x0 + o.x1) / 2; o.Y = (o.y0 + o.y1) / 2; o.size = Math.hypot(o.x1 - o.x0, o.y1 - o.y0) / 2; return o;
+  }
   /** everything in the finder right now */
   look(c = this.camera()) { const v = []; for (const m of this.day.cast) { const o = this.view(c, m); if (o && o.seen > 0) v.push(o); } v.cam = c; return v; }
 
@@ -210,13 +222,27 @@ export class Town {
   keeps(v) { return v.filter((o) => o.m.hold && o.seen >= (o.m.need ?? 0.5) && o.size >= (o.m.least ?? 0.10)); }
   /** which parts of her sentences are true in this picture */
   judge(v) {
-    for (const a of this.asks) { if (a.done || a.shut) continue; a.lit = a.parts.map((p) => !!this.part(p, v)); a.ready = a.lit.every(Boolean); }
+    for (const a of this.asks) { if (a.done || a.shut) continue; a.part = a.parts.map((p) => this.part(p, v)); a.lit = a.part.map((n) => n >= 1); a.ready = a.lit.every(Boolean); }
     return this.asks.filter((a) => a.ready && !a.done && !a.shut);
   }
+  /** how true one part is, from 0 to 1. Only 1 will do */
   part(q, v) {
-    if (q.test) return q.test(v, this);
-    const ids = [].concat(q.of), found = ids.filter((id) => v.some((o) => o.id === id && o.seen >= (q.seen ?? 0.45) && o.size >= (q.size ?? 0.09) && (!q.kept || this.keeps([o]).length) && (!q.when || q.when(o, this))));
-    return found.length >= (q.n ?? ids.length);
+    if (q.test) return +q.test(v, this);
+    const ids = [].concat(q.of), n = q.n ?? ids.length, each = ids.map((id) => v.reduce((m, o) => (o.id === id ? Math.max(m, this.near(q, o)) : m), 0)).sort((a, b) => b - a).slice(0, n);
+    return each.length === n && each[n - 1] >= 1 ? 1 : Math.min(0.92, each.reduce((a, b) => a + b, 0) / n);
+  }
+  /** the right one at the right moment, and enough of it? */
+  near(q, o) {
+    const k = Math.min(o.seen / (q.seen ?? 0.45), o.size / (q.size ?? 0.09), q.kept ? Math.min(o.seen / (o.m.need ?? 0.5), o.size / (o.m.least ?? 0.10)) : 1);
+    return q.when && !q.when(o, this) ? Math.min(1, k) * 0.18 : k >= 1 ? 1 : Math.max(0.2, k * 0.9);
+  }
+  /** what is wrong with a picture that is nearly right: 'near' (go closer), 'cut' (it doesn't fit in), 'hid' (something is in the way), 'more' (not enough of them) */
+  why(a, v) {
+    for (const [i, q] of a.parts.entries()) {
+      const n = a.part?.[i] ?? 0; if (n >= 1 || n < 0.2) continue; if (q.few) return n >= 0.5 ? 'more' : null; if (q.test) continue;
+      for (const o of v) { if (![].concat(q.of).includes(o.id) || (q.when && !q.when(o, this))) continue; const seen = Math.max(q.seen ?? 0.45, q.kept ? o.m.need ?? 0.5 : 0), size = Math.max(q.size ?? 0.09, q.kept ? o.m.least ?? 0.10 : 0); if (o.size < size) return 'near'; if (o.clear < seen) return 'hid'; if (o.seen < seen) return 'cut'; }
+    }
+    return null;
   }
 
   /** the shutter. Whatever was here from the last photograph is let go */

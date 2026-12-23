@@ -29,9 +29,9 @@
 .vslip { position: relative; display: block; width: 100%; padding: 15px 18px 12px; text-align: left; background: var(--paper); color: var(--ink); border-radius: 4px; box-shadow: 0 10px 26px rgba(20, 12, 30, .34); transform: rotate(-1.1deg); pointer-events: auto; cursor: pointer; }
 .vslip.wish { background: #dcebf3; transform: rotate(.9deg); }
 .vslip:empty { display: none; }
-.vline { display: block; font-size: 23px; line-height: 1.42; text-wrap: pretty; } :lang(zh-CN) .vline, :lang(zh-CN) .voice.phone p { word-break: keep-all; overflow-wrap: anywhere; }
+.vline { display: block; font-size: 23px; line-height: 1.42; text-wrap: pretty; } .ph { display: inline-block; }
 .vfoot { display: flex; align-items: center; justify-content: space-between; margin-top: 9px; padding-right: 24px; } .vcount { font: 800 13.5px Round, "PingFang SC", sans-serif; color: #8d8497; font-variant-numeric: tabular-nums; }
-.vdots { display: flex; gap: 9px; } .vdots i { width: 15px; height: 15px; border-radius: 50%; border: 2.5px solid #b9b0c2; transition: background .15s, border-color .15s, box-shadow .15s; } .vdots i.on { background: var(--yellow); border-color: #e0a800; box-shadow: 0 0 0 4px rgba(255, 203, 43, .3); }
+.vdots { display: flex; gap: 9px; } .vdots i { width: 15px; height: 15px; border-radius: 50%; border: 2.5px solid #b9b0c2; background: conic-gradient(var(--yellow) var(--p, 0deg), transparent 0); transition: border-color .15s, box-shadow .15s; } .vdots i.on { background: var(--yellow); border-color: #e0a800; box-shadow: 0 0 0 4px rgba(255, 203, 43, .3); }
 .vslip.come { animation: vcome .42s cubic-bezier(.2, 1.15, .4, 1) both; } @keyframes vcome { from { translate: -26px -8px; rotate: -5deg; opacity: 0; } }
 .vslip.ready { box-shadow: 0 0 0 5px var(--yellow), 0 10px 26px rgba(20, 12, 30, .34); } .vslip.got { animation: vgot .7s cubic-bezier(.2, 1.4, .4, 1) both; } @keyframes vgot { 0% { scale: 1; } 35% { scale: 1.09; rotate: 1.4deg; } 100% { scale: 1; } }
 

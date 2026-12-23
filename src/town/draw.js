@@ -122,7 +122,7 @@ void main() {
   lit += sun * s * pow(1. - ndv, 3.) * max(dot(-v, uSunDir), 0.) * .28 * ao;
   lit *= mix(vec3(1.), vec3(.30, .34, .74), uNight);
   lit = mix(lit, base * 1.25, clamp(emit, 0., 1.)) + base * max(emit - 1., 0.) * .6;
-  if (uHeld > 0.) { lit = mix(lit, base * 1.02 + .02, .20 * uHeld); lit += vec3(1., .93, .80) * uHeld * (pow(1. - ndv, 2.2) * .75 + .04); glow = max(glow, uHeld * pow(1. - ndv, 3.) * .5); }
+  if (uHeld > 0.) { lit = mix(lit, base * 1.02 + .02, .20 * uHeld); lit += vec3(1., .90, .72) * uHeld * (pow(1. - ndv, 2.4) * .30 + .03); glow = max(glow, uHeld * pow(1. - ndv, 3.) * .18); }
   lit += uMark * vec3(1., .8, .3) * (.12 + .5 * fr);
   lit = mix(lit, vec3(1.15, 1.10, 1.02), uFlash);
   vec3 dir = normalize(vec3(-v.x, .01, -v.z)), fog = mix(skyGradient(dir), uHor, uHaze);

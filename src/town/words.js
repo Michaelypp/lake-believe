@@ -12,7 +12,7 @@ const W = {
       wheel: ['转滚轮：从前会往前走，也会往回倒', '拨动取景框底下的胶片，从前会往前走，也会倒回去'], keep: ['拍进照片的，会到现在来。你再拍一张，它就走', '拍进照片的，会到现在来。你再拍一张，它就走'], give: ['照片送给谁，里头的东西就留在谁那儿', '照片送给谁，里头的东西就留在谁那儿'],
       list: ['按 Tab 翻纸条，按 H 问外婆', '点左上角的纸条翻看，点问号问外婆'], climb: ['对着往前走，就能爬上去', '对着往前走，就能爬上去'], stuck: ['按 H 问问外婆', '点纸条上的问号，问问外婆'], knob: ['点一下，把石头墩子拧开', '点快门，把石头墩子拧开'],
     },
-    partial: '退远一点，拍全了才带得走', deep: '太深了', splash: '扑通。', barred: '从里头闩着', unbar: '门闩开了',
+    partial: '退远一点，拍全了才带得走', why: { near: '再走近一点', cut: '没拍全', hid: '被挡住了', more: '人还不够多' }, deep: '太深了', splash: '扑通。', barred: '从里头闩着', unbar: '门闩开了',
     asks: {
       arch: ['先过牌坊。小时候觉得，它比天还高。', '它站起来了？……照片给我。我拿着，它就倒不了。', '抬头，就在路口。', '它什么时候都在。'],
       bridge: ['过了桥，才算到家。', '桥在呢。走稳点，多少人在这儿掉下去过。', '老街走到底，就是河。', '它什么时候都在。站近点拍。'],
@@ -77,7 +77,7 @@ const W = {
       wheel: ['Turn the wheel: the past runs on, or back', 'Slide the film under the picture: the past runs on, or back'], keep: ['What’s in the photograph comes into today. Take another one and it’s gone', 'What’s in the photograph comes into today. Take another one and it’s gone'], give: ['Give a photograph away, and what’s in it stays with them', 'Give a photograph away, and what’s in it stays with them'],
       list: ['Tab turns the notes, H asks Grandma', 'Tap the note to turn it, the question mark to ask Grandma'], climb: ['Keep walking against it to climb up', 'Keep walking against it to climb up'], stuck: ['Press H to ask Grandma', 'Tap the question mark to ask Grandma'], knob: ['Click to twist off the stone knob', 'Tap the shutter to twist off the stone knob'],
     },
-    partial: 'Step back. It has to fit into the picture', deep: 'Too deep', splash: 'Splash.', barred: 'Barred from the inside', unbar: 'The bar slides back',
+    partial: 'Step back. It has to fit into the picture', why: { near: 'A little closer', cut: 'It has to fit in', hid: 'Something is in the way', more: 'Not enough of them yet' }, deep: 'Too deep', splash: 'Splash.', barred: 'Barred from the inside', unbar: 'The bar slides back',
     asks: {
       arch: ['First you go through the gate. I used to think it was taller than the sky.', 'It’s standing again? … Give me the picture. As long as I hold it, it won’t fall.', 'Look up. It’s where the road begins.', 'It was there all day long.'],
       bridge: ['You’re not home until you’ve crossed the bridge.', 'There it is. Mind your step, half the village fell in from there.', 'All the way down Old Street, at the water.', 'It was there all day long. Go up close.'],

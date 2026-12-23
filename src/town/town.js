@@ -153,7 +153,7 @@ export class Village {
     for (const b of ['crowd', 'birds', 'crickets', 'gale']) g.sound.bed(b, 0);
   }
   remember() { const S = this.S; if (!S) return; const held = S.held.length && S.stands?.held && !S.stands.kept; if (!this.fin.on) { const [x, y, z] = held ? S.safe : [S.x, S.y, S.z]; save.village.pos = [x, y, z, S.yaw]; } save.village.tau = S.tau; keep(); }
-  layout() { const g = this.g; if (!this.S) return; this.S.setView(g.aspect, fovFor(g.aspect)); }
+  layout() { const g = this.g; this.hud.size = null; if (!this.S) return; this.S.setView(g.aspect, fovFor(g.aspect)); }
 
   /* time -------------------------------------------------------------------------------------------- */
   later(secs, fn) { this.queue.push({ at: this.t + secs, fn }); }
@@ -188,19 +188,20 @@ export class Village {
   see(dt) {
     const S = this.S, H = this.hud, g = this.g;
     H.raise(this.e, this.rect()); H.hour(S.tau, S.still);
-    if (!S.up || S.raise < 0.9) { if (this.saw) { this.saw = null; H.frame([]); H.remark(''); H.who(''); const a = S.asks[this.ask]; if (a && !a.done) { a.lit = a.lit.map(() => false); H.lights(a.lit, false); } } this.empty = 0; this.ready = false; return; }
+    if (!S.up || S.raise < 0.9) { if (this.saw) { this.saw = null; H.frame([]); H.remark(''); H.who(''); const a = S.asks[this.ask]; if (a && !a.done) { a.lit = a.lit.map(() => false); a.part = a.lit.map(() => 0); H.lights(a.part, false); } } this.empty = 0; this.ready = false; return; }
     if ((this.look_ = (this.look_ || 0) - dt) > 0) return;
     this.look_ = 0.09;
     const v = this.saw = S.look(), keeps = S.keeps(v), hit = S.judge(v), had = this.ready; this.ready = hit.length > 0 || this.fin.ready(v);
     if (this.ready && !had) g.sound.play('tick', { gain: 0.3, rate: 1.4 });
-    if (!S.know.hide && !S.asks.find((a) => a.id === 'tin').shut && v.some((o) => o.id === 'brother' && o.p.do === 'hide' && o.seen > 0.35 && o.size > 0.07)) { S.know.hide = 1; keep(); if (!this.voiceEnd) this.speak(words().saw, 4); this.show(S.asks.findIndex((a) => a.id === 'tin')); }
+    if (!S.know.hide && !S.asks.find((a) => a.id === 'tin').shut && v.some((o) => o.id === 'brother' && o.p.do === 'hide' && o.seen > 0.35 && o.size > 0.10)) { S.know.hide = 1; keep(); if (!this.voiceEnd) this.speak(words().saw, 4); this.show(S.asks.findIndex((a) => a.id === 'tin')); }
     // the sentence that fits best comes to the front by itself
-    const open = S.asks.filter((a) => !a.done && !a.shut), score = (a) => a.lit.filter(Boolean).length / a.lit.length + (a.ready ? 1 : 0) + (a.i === this.ask ? 0.01 : 0), best = open.reduce((p, a) => (!p || score(a) > score(p) ? a : p), null), cur = S.asks[this.ask];
+    const open = S.asks.filter((a) => !a.done && !a.shut), score = (a) => (a.part || []).reduce((n, q) => n + (q >= 1 ? 1 : q >= 0.4 ? q * 0.5 : 0), 0) / a.lit.length + (a.ready ? 1 : 0) + (a.i === this.ask ? 0.01 : 0), best = open.reduce((p, a) => (!p || score(a) > score(p) ? a : p), null), cur = S.asks[this.ask];
     if (!this.fin.on && best && best !== cur && score(best) > (cur && !cur.done ? score(cur) : 0) + 0.2) { this.lean = (this.lean || 0) + 0.09; if (this.lean > 0.3) { this.lean = 0; this.show(best.i); } } else this.lean = 0;
-    const now = S.asks[this.ask]; if (this.fin.on) this.fin.lights(v); else if (now && !now.done) H.lights(now.lit, now.ready);
+    const now = S.asks[this.ask]; if (this.fin.on) this.fin.lights(v); else if (now && !now.done) H.lights(now.part || now.lit, now.ready);
     const wanted = new Set(open.filter((a) => a.ready).flatMap((a) => a.parts.flatMap((p) => p.of || []))), half = v.filter((o) => o.m.useful && !keeps.includes(o) && o.seen > 0.12 && o.clear > 0.5 && o.size > 0.3);
     H.frame([...keeps.filter((o) => o.m.useful || wanted.has(o.id)).map((o) => ({ ...o, wanted: wanted.has(o.id) })), ...half.map((o) => ({ ...o, half: true }))].slice(0, 9));
-    H.remark(half.length && !keeps.some((o) => o.m.useful) ? words().partial : '');
+    const why = now && !now.done && !now.ready && !this.fin.on ? S.why(now, v) : null; this.whyFor = why && why === this.whyWas ? (this.whyFor || 0) + 0.09 : 0; this.whyWas = why;
+    H.remark(this.whyFor > 0.35 ? words().why[why] : half.length && !keeps.some((o) => o.m.useful) ? words().partial : '');
     // whoever stands in the middle has a name
     const N = words().names, mid = v.filter((o) => (N[o.id] || o.id === 'flyer') && o.seen > 0.3 && o.size > 0.07 && Math.hypot(Math.max(0, Math.abs(o.X) - (o.x1 - o.x0) * 0.5), Math.max(0, Math.abs(o.Y) - (o.y1 - o.y0) * 0.5)) < 0.10).sort((a, b) => a.d - b.d)[0], id = mid && (mid.id === 'flyer' ? 'brother' : mid.id); this.stare = id === this.stared ? (this.stare || 0) + 0.09 : 0; this.stared = id; H.who(id && this.stare > 0.25 ? N[id] : id && H.named === N[id] ? N[id] : '');
     if (!v.length) { this.empty = (this.empty || 0) + 0.09; if (this.empty > 4 && !save.village.tips.wheel2) this.tip('wheel'); }
