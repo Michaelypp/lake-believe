@@ -108,6 +108,7 @@ export class Game {
     if (say) return go(() => (sayingsIn(lang.id).includes(say[1]) ? this.saying.play(say[1]) : this.saying.open()));
     if (h === '#today') return go(() => this.startToday());
     if (h === '#village') return go(() => this.village.open());
+    if (h === '#album') return go(() => (save.story.through ? this.openBook() : this.story.open()));
     return false;
   }
   /** the photograph everybody gets today */

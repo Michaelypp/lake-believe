@@ -32,7 +32,7 @@ export class Screens {
     const t = T(), g = this.g, u = t.ui;
     const begun = Object.keys(save.walk.done).length > 0;
     const v = save.village, vw = townWords(), town = Object.keys(v?.done || {}).length || v?.pos, main = el('button.btn.main', { onclick: () => g.village.open() }, town ? vw.again : vw.enter);
-    const st = save.story, tl = tale(), album = st.through ? el('button.btn', { onclick: () => g.openBook() }, tl.look) : el('button.btn', { onclick: () => g.story.open() }, st.told ? tl.goOn(st.at + 1, tl.pages[STORY[st.at].id].name) : vw.album);
+    const st = save.story, tl = tale(), album = el('button.btn.light', { onclick: () => (st.through ? g.openBook() : g.story.open()) }, vw.album, !st.through && st.told ? el('span.fest', { text: tl.pageN(st.at + 1) }) : null);      // always by its name
     const picture = [u.picture, holiday(today()) ? el('span.fest', { text: t.holidays[holiday(today())][0] }) : save.same[today()] && el('span.fest', { text: `${save.same[today()].p}%` })];
     const s = el(`div.screen.title${g.village?.shown ? '.evening' : ''}`, { 'aria-label': t.title },
       el('h1', { text: t.title }),
@@ -42,8 +42,8 @@ export class Screens {
         el('button.round', { html: UI_ICON.book, 'aria-label': u.book, title: u.book, onclick: () => this.guide() }),
         el('button.round', { html: UI_ICON.gear, 'aria-label': u.settings, title: u.settings, onclick: () => this.settings() })),
       el('p.line', { text: t.tagline }),
-      el('div.row', main),
-      el('div.row.small', album,
+      el('div.row', main, album),
+      el('div.row.small',
         el('button.btn', { onclick: () => g.saying.open() }, wordsNow().name),
         (begun || st.told) && el('button.btn', { onclick: () => this.roll() }, u.roll),
         el('button.btn', { onclick: () => g.startToday() }, picture),
