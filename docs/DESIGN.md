@@ -43,7 +43,25 @@ The day runs on by itself while you look, and the wheel turns it. Everybody’s 
 
 From then on she looks back. Whenever the finder finds her standing still, she turns round and waves, and if you take the picture she stands in today and waves there too. It is the only thing in the past that isn’t a function of the hour, which is why it works, and it costs one more pose of one figure.
 
-It comes after the picture at the photographer’s, because by then the self-timer has shown everybody their own raincoat, and before the end, because the end is about who gets to stay.
+The drawing comes after the picture at the photographer’s, because by then the self-timer has shown everybody their own raincoat, and before the end, because the end is about who gets to stay.
+
+Then it goes on, twice. A picture hung in the photographer’s window for years, and nobody could say who it was. Go and look, and there is an empty place in the glass case. The photographer can’t see a stranger without wanting a picture, so bring him here and stand in front of him. An hour later, in the past, it hangs there. It really is that picture, with whatever was behind you and with the yellow put on by hand, rebuilt out of nine thousand small tiles. This is the only puzzle in which something you do today changes that day.
+
+And the postman has been carrying a letter around that he couldn’t deliver, because the envelope says *To the One in Yellow*. It ends with *We eat when it gets dark. I’ll keep a bowl for you.* There are five bowls on the table in the last chapter. There always were.
+
+## A few seconds
+
+What came along used to stand in today like a cut-out, and it was the first thing playtesters called boring: a lot of things in a row, and none of them new. Now a fresh photograph has a few seconds left in it. Whoever comes along looks round, says something, and does what they always did: the goose picks a fight, the clown juggles, the lamplighter lights the stumps of his lamps, and they stay lit.
+
+Three rules keep it from getting in the way. The riddles and the walls only know where the photograph says a thing is, so everybody walks back there in the end. One of them talks at a time, and Grandma after them. And when a photograph is the answer to one of her sentences, nobody else says a word.
+
+Whoever has been given away stays awake for good. That was the answer to *a bit empty*: the street fills up with people who have something to do.
+
+## The other photographers
+
+You photograph the past. The people of today photograph you. Whatever turns up here for the first time is posted in the town’s group chat, in a picture taken from where a bystander could be standing: a hundred places are tried, and the one with a clear view of both of you wins. If there is none, it was the reservoir’s camera.
+
+It is the joke of the game, and it does two jobs besides. Every thing is posted once, so the chat is a list of what you haven’t tried yet. And it asks a question that the rest of the story is about. *Who’s the one in yellow?* somebody writes under the very first picture, and Grandma answers before anybody else can. *Mine.*
 
 ## A photograph as a tool
 

@@ -12,9 +12,11 @@ So the broken bridge can be crossed, because that day it wasn’t broken. A ladd
 
 ## In the village
 
-- **Grandma remembers in sentences.** “Everybody looked up when she walked the rope. I had climbed higher than anybody. I looked down, and it was all nostrils.” Where was that, when, and from where do you have to look? There are twenty-two of these. The lights under her sentence fill up as the picture gets closer, and it tells you what is wrong when it is nearly right.
-- **Other people are here today,** and seven of them are waiting for something. Give them the photograph, and what is in it stays with them. The boy who streams wants something big. The old lady at the well has been waiting for sixty years.
-- **They notice.** Whoever stands next to an elephant that wasn’t there a second ago has something to say about it.
+- **Grandma remembers in sentences.** “Everybody looked up when she walked the rope. I had climbed higher than anybody. I looked down, and it was all nostrils.” Where was that, when, and from where do you have to look? There are twenty-four of these. The lights under her sentence fill up as the picture gets closer, and it tells you what is wrong when it is nearly right.
+- **Other people are here today,** and nine of them are waiting for something. Give them the photograph, and what is in it stays with them. The boy who streams wants something big. The old lady at the well has been waiting for sixty years.
+- **A photograph has a few seconds left in it.** Whoever comes along looks round and gets on with it. The goose goes for the bridegroom. The fishmonger is asked if he takes cards, and says: takes what? Her mother wants to know if that is all you’re wearing.
+- **The town has a group chat, and you are in it.** While you take pictures of sixty years ago, the people of today take pictures of you doing it. Press G. Every thread can be saved as a picture.
+- **There is somebody in yellow** in an old photograph, in a chalk drawing and on an envelope that never found its address. You may want to look at what you’re wearing.
 - **A yellow dog** has decided that you will do. He knows the way when you don’t, and he can smell the fourteen things that are still lying in the mud. Grandma knows whose they were.
 - **Stand next to them.** Press V, run round to the front of the camera, three, two, one. This is how you get a picture of yourself with your grandmother when she was eight.
 - **Make a film of it.** Every solved photograph can be turned into a twelve-second upright video, recorded in the browser.
@@ -24,7 +26,9 @@ So the broken bridge can be crossed, because that day it wasn’t broken. A ladd
 | | |
 | --- | --- |
 | ![Two children on a bench from sixty years ago, a dog, and you in a yellow raincoat](docs/media/together.jpg) | ![The village from the pagoda, half of it a grey lake, half of it that evening](docs/media/pagoda.jpg) |
-| ![The elephant on Old Street today, and the boy with the phone next to it](docs/media/elephant-en.jpg) | ![Ming, who is still twenty, and the woman who waited for him at the well](docs/media/wait-en.jpg) |
+| ![The elephant on Old Street today, blowing water at a rainbow. Its keeper: he says the water’s fine](docs/media/elephant-en.jpg) | ![Ming, who is still twenty, and the woman who waited for him at the well](docs/media/wait-en.jpg) |
+
+<p align="center"><img src="docs/media/chat-en.jpg" width="430" alt="The town’s group chat. A photograph of you in a yellow raincoat, taking a picture of an elephant. Whose elephant is this? Who’s the one in yellow? Grandma: Mine."></p>
 
 | | Desktop | Phone |
 | --- | --- | --- |
@@ -33,7 +37,7 @@ So the broken bridge can be crossed, because that day it wasn’t broken. A ladd
 | Turn the day | mouse wheel, or Q and E | slide the film |
 | Turn the notes, ask Grandma | Tab, H | tap the note, tap the question mark |
 | A picture together | V | Together |
-| Notebook and map | P, M | the button in the corner |
+| Notebook, map, town chat | P, M, G | the button in the corner |
 
 ## Also on the lake
 

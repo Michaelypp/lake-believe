@@ -29,6 +29,8 @@ import { save, keep } from '../save.js';
 import { LIN } from '../stage.js';
 
 const YELLOW = lin('#ffcb2b');
+/** does it stand in the way from a to b, both [x, z]? */
+const between = (q, [ax, az, bx, bz], r) => { const dx = bx - ax, dz = bz - az, l = Math.hypot(dx, dz) || 1, k = ((q.x - ax) * dx + (q.z - az) * dz) / l; return k > -0.3 && k < l - 0.25 && Math.abs((q.x - ax) * dz - (q.z - az) * dx) / l < r; };
 
 const DEG = Math.PI / 180;
 export const START = [0.5, 78.4, 4.2, -0.05], SHE = [-1.75, 73.9], BOUNDS = [EDGE.w, EDGE.e, -128, 80];
@@ -302,7 +304,7 @@ export class Village {
     const S = this.S, g = this.g, L = h.life, a = S.asks.find((q) => q.id === 'post'); if (S.know.mail || a.shut || a.done || this.fin.on) return; S.know.mail = 1; this.tip(null); this.voiceEnd = 0; this.saying = false; this.hud.say('');
     // somebody ought to take a picture of this
     const mx = (S.x + L.x) / 2, mz = (S.z + L.z) / 2, dx = L.x - S.x, dz = L.z - S.z, l = Math.hypot(dx, dz) || 1, best = [[1, 3.1], [-1, 3.1], [1, 2.3], [-1, 2.3]].map(([s, k]) => [mx - dz / l * s * k, mz + dx / l * s * k]).find(([x, z]) => !S.now.blocked([x, S.y + 1.5, z], [mx, S.y + 1.2, mz]) && S.now.floor(x, z, S.y + 1) < S.y + 1) || [mx - dz / l * 2.3, mz + dx / l * 2.3], eye = [best[0], S.y + 1.42, best[1]];
-    const c = this.V.picture({ eye, yaw: Math.atan2(mx - eye[0], eye[2] - mz), pitch: -0.15, roll: 0, hfov: 1.0, bob: 0 }, this.now({ me: 'me', facing: [L.x, 0, L.z], from: { x: eye[0], y: S.y, z: eye[2] } }), null, null, 560, 560), k = document.createElement('canvas'); k.width = k.height = 380; k.getContext('2d').drawImage(c, 0, 0, 380, 380); const pic = k.toDataURL('image/jpeg', 0.8);
+    const c = this.V.picture({ eye, yaw: Math.atan2(mx - eye[0], eye[2] - mz), pitch: -0.15, roll: 0, hfov: 1.0, bob: 0 }, this.now({ me: 'me', facing: [L.x, 0, L.z], from: { x: eye[0], y: S.y, z: eye[2] }, between: [eye[0], eye[2], mx, mz] }), null, null, 560, 560), k = document.createElement('canvas'); k.width = k.height = 380; k.getContext('2d').drawImage(c, 0, 0, 380, 380); const pic = k.toDataURL('image/jpeg', 0.8);
     this.reading = { pitch: g.look.pitch }; g.sound.play('swish', { gain: 0.25, rate: 0.8, wet: 0.5 }); const text = words().mail, plan = g.sound.murmur?.(text.join('\n'), { who: 'child', id: 'mail', gain: 0.55 });
     this.hud.mail(text, save.set.calm ? null : plan?.at, () => { g.sound.mum?.('mail'); this.reading = null; g.sound.play('swish', { gain: 0.16, rate: 1.1, wet: 0.4 }); a.done = true; a.lit = [true]; this.got(a, { keep: pic, small: pic }); keep(); });
   }
@@ -433,7 +435,7 @@ export class Village {
   /** what they are called, as far as she remembers */
   names() { const N = words().names; return this.lost?.has('rattle') ? { ...N, tot: words().tot } : N; }
   /** nobody stands right in front of your nose */
-  close(p, r = 0.34) { const S = this.from || this.S, d = Math.hypot(p.x - S.x, p.z - S.z), y = Math.abs((p.y || 0) + 0.9 - S.y - 1); return y > 2.4 + r ? 1 : clamp((d - 0.12 - r * 1.15) / 0.30); }
+  close(p, r = 0.34) { const S = this.from || this.S, d = Math.hypot(p.x - S.x, p.z - S.z), y = Math.abs((p.y || 0) + 0.9 - S.y - 1); return y > 2.4 + r ? 1 : clamp((d - 0.26 - r * 1.05) / 0.45); }
   /** somebody or something as it is drawn: p is where, time decides how it stands */
   figure(m, p, lift, o = {}) {
     const R = this.g.R, t = o.time ?? this.t, q = { x: p.x, y: p.y - lift, z: p.z, yaw: p.yaw || 0, tilt: p.roll || 0, scale: (m.k || 1) * (p.k || 1), phase: m.phase ??= (m.id.length * 1.7 + m.id.charCodeAt(0)) % 6.28 };
@@ -467,8 +469,8 @@ export class Village {
   now(o = {}) {
     const S = this.S, g = this.g, M = g.R.meshes, lift = S.water, L = this.alive, own = S.asks.filter((a) => !a.by), n = own.filter((a) => a.done).length / own.length; this.late = damp(this.late ?? n, n, 0.4, 0.016);
     const l = lerp(lerp(0.32, 0.72, this.late), 1.04, this.dusk), sky = skyAt('thu', l, { azimuth: lerp(52, -64, Math.max(this.late, this.dusk)) * DEG, haze: lerp(0.40, 0.24, this.late) }), things = [], kit = [], dots = [], fresh = clamp(1 - (this.t - (this.bornAt ?? -9)) / 0.9);
-    this.from = o.from || null; this.but = o.but || null;
-    const put = (h, held, flash) => { if (h === this.but || h === L.away) return; const q = L.pose(h), stays = h.kept && !this.fin.on, f = this.figure(h.m, { ...(q || h.p), still: true }, lift, { held, flash, time: q || (stays && !h.p.walk) ? this.t : h.tau, life: q ? h.life.k : stays ? 1 : 0, lamps: h.kept ? 0.4 : 0 }); if (!f) return; if (h.m.floats) f.item.y = lift; (f.kit ? kit : things).push(f.item); if (!f.kit && h.air === undefined) { const y = S.now.floor(h.p.x, h.p.z, h.p.y + 0.1); h.air = y < -5 ? 0 : h.p.y - y; } if (!f.kit && (held > 0.6 || h.air > 0.12)) things.push({ mesh: M.print, x: h.p.x, y: h.p.y - lift + 0.012, z: h.p.z, yaw: h.p.yaw || 0, scale: 0.42 + (h.m.w || 0.3) * 0.5, color: LIN.white, squash: 1, base: 0 }); };
+    this.from = o.from || null; this.but = o.but || null; this.skip = o.between ? (q, r = 0.75) => between(q, o.between, r) : null;      // nobody walks into a portrait
+    const put = (h, held, flash) => { if (h === this.but || h === L.away || this.skip?.(h.life || h.p)) return; const q = L.pose(h), stays = h.kept && !this.fin.on, f = this.figure(h.m, { ...(q || h.p), still: true }, lift, { held, flash, time: q || (stays && !h.p.walk) ? this.t : h.tau, life: q ? h.life.k : stays ? 1 : 0, lamps: h.kept ? 0.4 : 0 }); if (!f) return; if (h.m.floats) f.item.y = lift; (f.kit ? kit : things).push(f.item); if (!f.kit && h.air === undefined) { const y = S.now.floor(h.p.x, h.p.z, h.p.y + 0.1); h.air = y < -5 ? 0 : h.p.y - y; } if (!f.kit && (held > 0.6 || h.air > 0.12)) things.push({ mesh: M.print, x: h.p.x, y: h.p.y - lift + 0.012, z: h.p.z, yaw: h.p.yaw || 0, scale: 0.42 + (h.m.w || 0.3) * 0.5, color: LIN.white, squash: 1, base: 0 }); };
     for (const h of S.held) put(h, 1, h.born > S.time - 0.01 || fresh > 0 ? fresh * 0.9 : 0);
     for (const h of S.kept) put(h, 0.35, h.born && this.t - (this.bornAt ?? -9) < 0.9 && h.born >= (S.lastBorn ?? 1e9) ? fresh * 0.9 : 0);
     L.draw(things, kit, dots, lift);
@@ -484,7 +486,7 @@ export class Village {
     // and the life in the streets, stall by stall
     for (const q of this.pieces) { let u = 0; for (const a of S.asks) { const k = this.glow[a.id]; if (!k) continue; const d = Math.hypot(q.x - a.spot[0], q.z - a.spot[1]) / (a.spot[2] * 1.15); if (d < 1) u = Math.max(u, clamp(k * 2.1 - d * 1.1)); } if (u > 0) { const fade = q.floats ? 1 : this.close({ x: q.x, y: q.y, z: q.z }, 0.5); if (fade > 0) kit.push({ mesh: q.mesh, x: q.x, y: q.floats ? lift - 0.02 : q.y, z: q.z, yaw: q.yaw, scale: u < 1 ? 1 + 1.9 * (u - 1) ** 3 + 0.9 * (u - 1) ** 2 : 1, age: 0, fade, lit: 0.25 + 0.75 * this.dusk }); } }
     const spots = S.asks.filter((a) => this.glow[a.id]).map((a) => [a.spot[0], a.spot[1], a.spot[2], easeOut(this.glow[a.id])]);
-    this.from = this.but = null;
+    this.from = this.but = this.skip = null;
     return { time: this.t, sky, things: things.filter((q) => !(q.fade <= 0)), kit, dots, ripples: this.ripples, cloudSet: 0, cloudDrift: (this.t * 0.0004) % 1, lift, age: 1, mist: [34, 170], lamps: this.dusk * 0.5, glass: 0.10, spots, lens: {} };
   }
   draw() {
