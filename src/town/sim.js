@@ -275,6 +275,7 @@ export class Town {
     const fits = (a, h) => { const q = a.parts.find((p) => [].concat(p.of || []).includes(h.id)); return !q?.when || !!q.when({ id: h.id, p: h.p, m: h.m }, Object.create(this, { tau: { value: h.tau } })); };
     this.let_go();
     for (const o of keep) if (!this.kept.some((p) => same(o, p, 0.9))) this.held.push(this.bring(o.m, o.p, o.tau ?? this.tau));
+    for (const a of hit) if (a.but) this.held = this.held.filter((h) => !a.but(h));
     if (hit.some((a) => a.id === 'round')) this.mirror('brother', 'girl');
     this.free();
     const given = [];
