@@ -11,6 +11,8 @@ export const TREE = [-6.8, -21.5], TOWER = [25, -44], STAGE = [0, -35], HOME = [
 /** the table in the yard, and the four stone seats around it. Hers is the one with its back to the gate */
 export const TABLE = [-33.6, -13.3], SEATS = [[-33.6, -12.32], [-34.58, -13.3], [-33.6, -14.28], [-32.62, -13.3]];
 /** her gate: shut since sixty years, and barred from the inside */
+/** where she buried the core */
+export const PEAR = [-37.3, -13.0];
 export const GATE = { x: -34, z: -9.55, w: 0.73, y: LANE - 0.08 };
 /** the second post on the north side of the bridge. Its head comes off */
 export const POST = { x: 1.67, z: -3.22, y: 2.36 };

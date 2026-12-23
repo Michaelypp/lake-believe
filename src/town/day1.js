@@ -185,6 +185,9 @@ export const ASKS = [
   // he has to take it first, and then it takes him an hour
   { id: 'shop', after: 'five', gives: ['portrait'], parts: [{ of: 'portrait', seen: 0.8, size: 0.14, kept: true, why: (n, v, S, tried) => (n || !tried || !showcase(v, S) ? null : MINE.at === null ? 'empty' : S.tau < MINE.at ? 'soon' : null) }], hours: [8.4, 9.8], stand: [1.6, 6.4], spot: [5, 27, 7] },
   { id: 'post', after: 'five', parts: [{ test: (v, S) => !!S.know.mail, why: (n, v, S, tried) => null }], hours: [10.5, 10.8], stand: [-13.4, -6.4], spot: [-17, -7, 7] },
+  // the pear woman gives you one, and you know somebody who would like it
+  { id: 'pear', after: 'five', parts: [{ test: (v, S) => (S.know.pear ? 1 : S.know.have === 'pear' ? 0.5 : 0) }], hours: [8.4, 10.6], stand: [-6.5, 5.6], spot: [-31, -13, 7] },
+  { id: 'grudge', after: 'five', parts: [{ of: 'goose', seen: 0.6, size: 0.12, when: (o, S) => !!S.know.goose && !(o.p.walk > 0.5), else: 'stranger' }], hours: [13.8, 14.3], stand: [-25.6, -5.8], spot: [-28, -6, 7] },
   { id: 'letter', parts: [{ of: 'mother', seen: 0.4, when: inHour(11.44, 11.96) }, { of: 'letter', seen: 0.4, size: 0.02 }], hours: [11.45, 11.95], stand: [-34, -7.6], spot: [-34, -8, 6] },
   { id: 'under', parts: [{ of: 'girl', seen: 0.3, when: inHour(20.94, 21.26) }, { of: 'brother', seen: 0.3, when: inHour(20.94, 21.26) }], hours: [20.95, 21.25], stand: [-7.8, -34.6], spot: [0, -35, 9] },
   { id: 'moons', parts: [{ of: 'wellmoon', seen: 0.5, size: 0.2 }, { of: 'girl', seen: 0.16, when: inHour(21.6, 22.2) }, { of: 'brother', seen: 0.16, when: inHour(21.6, 22.2) }], hours: [21.66, 22], stand: [8.6, -20.6], spot: [7.4, -19.5, 7] },

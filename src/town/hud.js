@@ -5,6 +5,8 @@ import { UI_ICON } from '../ui/icons.js';
 import { words } from './words.js';
 import { DAY, HOUR, clock } from './paths.js';
 
+const CARRY = { pear: '<svg viewBox="0 0 48 48"><path d="M24 10c4 0 5.600 3.400 6.600 7.600 1.200 4.800 6.400 7 6.400 14 0 7-5.800 11.400-13 11.400S11 38.600 11 31.600c0-7 5.200-9.200 6.400-14C18.400 13.400 20 10 24 10z" fill="#d9d25a"/><path d="M17 26c-2.600 3-3 7-1 10" stroke="#fff" stroke-opacity=".6" stroke-width="3" stroke-linecap="round" fill="none"/><path d="M24 11c0-3 .6-5 2-7" stroke="#6b4a2b" stroke-width="2.600" stroke-linecap="round" fill="none"/><path d="M26 7c4-4 9-3 11-1-3 4-8 4-11 1z" fill="#7ba34a"/></svg>' };
+
 export class TownHud {
   constructor(hud, g) {
     this.h = hud; this.g = g;
@@ -15,7 +17,7 @@ export class TownHud {
     this.slip = el('button.vslip.hand', { onclick: () => this.onTurn?.(1) }); this.query = el('button.vask', { onclick: () => this.onAsk?.() }, '?'); this.way = el('div.vway', el('i'), el('span')); this.box = el('div.vbox', el('div.vpad', this.slip, this.query), this.way);
     this.talk = el('div.vtalk'); this.said = [];
     this.last = el('div.vlast');
-    this.tip = el('div.vtip', { role: 'status' }); this.found_ = el('div.vfound', { role: 'status' }); this.poseb = el('button.vposeb', { onclick: () => this.onPose?.() }, el('b', { text: 'V' }), el('span')); this.three = el('div.vthree', { 'aria-hidden': 'true' }); this.posed_ = el('div.vposed'); this.wet_ = el('div.vwet', { 'aria-hidden': 'true' }); this.ping_ = el('button.vping', { onclick: () => this.onGroup?.() }); this.badge_ = el('b.vbadge', { 'aria-hidden': 'true' });
+    this.tip = el('div.vtip', { role: 'status' }); this.found_ = el('div.vfound', { role: 'status' }); this.poseb = el('button.vposeb', { onclick: () => this.onPose?.() }, el('b', { text: 'V' }), el('span')); this.three = el('div.vthree', { 'aria-hidden': 'true' }); this.posed_ = el('div.vposed'); this.wet_ = el('div.vwet', { 'aria-hidden': 'true' }); this.ping_ = el('button.vping', { onclick: () => this.onGroup?.() }); this.badge_ = el('b.vbadge', { 'aria-hidden': 'true' }); this.carry_ = el('div.vcarry');
     this.voice = el('div.voice.phone', el('i', el('img', { alt: '' })), el('p.hand', { role: 'status' }));
     this.pause = el('button.round.halt', { html: UI_ICON.pause, onclick: () => this.onPause?.() });
     this.down = el('button.round.vdown', { html: UI_ICON.close, onclick: () => this.onDown?.() });
@@ -30,10 +32,10 @@ export class TownHud {
   show(town) {
     this.t = town; this.voice.querySelector('img').src = this.g.icon('granny', 'blue');
     this.pause.setAttribute('aria-label', words().book); this.down.setAttribute('aria-label', words().close); this.query.setAttribute('aria-label', words().askHer);
-    this.h.over.append(this.wet_, this.talk, this.finder, this.box, this.last, this.tip, this.found_, this.three, this.posed_, this.voice); this.h.root.append(this.poseb); this.poseb.lastChild.textContent = words().pose; this.posing(false); fill(this.posed_); this.bubbles([]); this.arrow(null); this.band(null); fill(this.last); this.none(); this.h.root.append(this.pause, this.down, this.ring, this.ping_); this.pause.append(this.badge_); this.ping(null);
+    this.h.over.append(this.wet_, this.carry_, this.talk, this.finder, this.box, this.last, this.tip, this.found_, this.three, this.posed_, this.voice); this.h.root.append(this.poseb); this.poseb.lastChild.textContent = words().pose; this.posing(false); fill(this.posed_); this.bubbles([]); this.arrow(null); this.band(null); fill(this.last); this.none(); this.h.root.append(this.pause, this.down, this.ring, this.ping_); this.pause.append(this.badge_); this.ping(null);
     this.stick(null); this.say(''); this.hint(''); this.lit = '';
   }
-  hide() { fill(this.wet_); this.mail_?.remove(); this.mail_ = null; for (const n of [this.wet_, this.talk, this.finder, this.box, this.last, this.tip, this.found_, this.three, this.posed_, this.poseb, this.voice, this.pause, this.down, this.ring, this.ping_]) n.remove(); }
+  hide() { fill(this.wet_); this.mail_?.remove(); this.mail_ = null; for (const n of [this.wet_, this.carry_, this.talk, this.finder, this.box, this.last, this.tip, this.found_, this.three, this.posed_, this.poseb, this.voice, this.pause, this.down, this.ring, this.ping_]) n.remove(); }
 
   /** e: how far up the camera is, 0 to 1. rect: where the picture stands, in the picture's own measure from the lower left */
   raise(e, rect) {
@@ -106,6 +108,8 @@ export class TownHud {
     const n = this.ping_; n.classList.toggle('on', !!m); if (!m) return; if (m.first) fill(n, el('div.vphead', el('b', { text: m.group }), this.g.look.touch ? null : el('kbd', { text: 'G' })), m.q.pic ? el('img.vppic', { src: m.q.pic, alt: '' }) : null, el('div.vplines'));
     const l = n.querySelector('.vplines'); if (!l) return; l.append(el(`p${m.her ? '.her' : ''}`, el('img', { src: m.ava, alt: '' }), el('span', el('b', { text: m.who }), m.text))); while (l.children.length > 2) l.firstChild.remove(); if (m.first) restart(n, 'come');
   }
+  /** what you have in your other hand */
+  carry(id, name) { const n = this.carry_; n.classList.toggle('on', !!id); if (id) { fill(n, el('i', { html: CARRY[id] }), el('span', { text: name })); restart(n, 'come'); } }
   badge(n) { this.badge_.classList.toggle('on', n > 0); this.badge_.textContent = n > 9 ? '9+' : String(n || ''); }
   /** a letter. One tap and all of it is there, another and it is put away */
   mail(lines, at, done) {

@@ -100,6 +100,7 @@ export class Alive {
     for (const h of this.list) {
       const L = h.life; if (!L) continue; const s = Math.sin(L.yaw), c = Math.cos(L.yaw), at = (x, y, z) => ({ x: L.x + x * c + z * s, y: L.y + (L.up || 0) + y, z: L.z - x * s + z * c });
       if (L.bow > 0.02) { const [X, Y, Z, q] = L.bowAt, cx = Math.cos(q), sz = Math.sin(q); for (let j = 0; j < 7; j++) for (let i = 1; i < 46; i++) { const u = i / 46 * Math.PI, r = 5.0 - j * 0.17, y = Math.sin(u) * r; dots.push({ x: X + Math.cos(u) * r * cx, y: Y + y - lift, z: Z - Math.cos(u) * r * sz, size: 0.36, color: BOW[j], alpha: 0.050 * L.bow * smooth(0, 1.6, y), smoke: true }); } }
+      if (L.fruit) kit.push({ mesh: K.pear, ...at(0.02, 0.60, 0.30), yaw: L.yaw, tilt: 0.1, scale: 0.95, age: 0, held: 0.2 });
       if (L.balls) for (let i = 0; i < 4; i++) { const u = (t * 0.95 + i / 4) % 1, up = u < 0.7 ? u / 0.7 : 1, back = u < 0.7 ? 0 : (u - 0.7) / 0.3; kit.push({ mesh: K.ball, ...at(lerp(-0.36, 0.36, up) + -0.72 * back, 1.18 + (u < 0.7 ? 4 * 1.15 * up * (1 - up) : -0.12 * Math.sin(Math.PI * back)), 0.46), yaw: 0, color: BALL[i], scale: L.balls, age: 0 }); }
       if (L.cam && v.but !== h) { kit.push({ mesh: K.tripod, x: L.cam[0], y: L.cam[1], z: L.cam[2], yaw: L.cam[3], scale: 1, age: 0, held: 0.6, fade: Math.min(1, L.cam[4]) }); if (L.puff > 0) for (let i = 0; i < 9; i++) { const u = 1 - L.puff; dots.push({ x: L.cam[0] + Math.sin(i * 2.4) * (0.1 + 0.4 * u), y: L.cam[1] + 1.75 + u * (0.5 + 0.12 * (i % 4)) - lift, z: L.cam[2] + Math.cos(i * 2.4) * (0.1 + 0.4 * u), size: 0.3 + 0.9 * u, color: [0.92, 0.90, 0.92], alpha: 0.5 * L.puff, smoke: true }); } }
     }
@@ -118,14 +119,14 @@ const sway = (p, a, f, A) => { const k = smooth(0, 0.5, a) * smooth(A.secs, A.se
 const ACTS = {
   /** it has seen somebody it doesn't like */
   goose(h, L, a, dt, d) {
-    const v = this.v, S = v.S, y = L.y; if (L.mute && !L.again) { if (a < 3) { flap(v, L); L.up = 0.05 * Math.abs(Math.sin(a * 9)); if (!L.hon) { L.hon = 1; v.noise('honk', L.x, L.z, 0.4, 1.05, 0.3); } } return; }
+    const v = this.v, S = v.S, y = L.y, new_ = !S.know.goose && !L.again && S.asks.some((q) => q.id === 'grudge' && !q.shut && !q.done); if (L.mute && !L.again) { if (a < 3) { flap(v, L); L.up = 0.05 * Math.abs(Math.sin(a * 9)); if (!L.hon) { L.hon = 1; v.noise('honk', L.x, L.z, 0.4, 1.05, 0.3); } } return; }
     if (!L.plan) {
-      L.plan = {}; for (const f of this.near(h.p.x, h.p.z, 15, (f) => !SPARE.has(f.id) && !f.path && !f.behind && Math.abs(f.y - y) < 1.2 && far(f.x, f.z, S.x, S.z) < 24).sort((p, q) => far(p.x, p.z, h.p.x, h.p.z) - far(q.x, q.z, h.p.x, h.p.z) - (p.id === 'groom' ? 4 : 0) + (q.id === 'groom' ? 4 : 0))) {
+      L.plan = {}; if (new_ && d < 14 && Math.abs(S.y - y) < 1.4) L.plan = { you: true }; else for (const f of this.near(h.p.x, h.p.z, 15, (f) => !SPARE.has(f.id) && !f.path && !f.behind && Math.abs(f.y - y) < 1.2 && far(f.x, f.z, S.x, S.z) < 24).sort((p, q) => far(p.x, p.z, h.p.x, h.p.z) - far(q.x, q.z, h.p.x, h.p.z) - (p.id === 'groom' ? 4 : 0) + (q.id === 'groom' ? 4 : 0))) {
         const R = this.ring(f.x, f.z, f.y); if (!R) continue; const lead = 1.35 / R.r; let way = null; for (const s of [1, -1]) { const q = R.a - s * lead, x = R.x + Math.sin(q) * R.r, z = R.z + Math.cos(q) * R.r; if ((!way || far(x, z, L.x, L.z) < far(way.x, way.z, L.x, L.z)) && v.dog.clear(L.x, L.z, x, z, y)) way = { s, x, z, q }; } if (way) { L.plan = { f, R, ...way }; break; }
       }
       if (!L.plan.f && d < 10 && !L.again && Math.abs(S.y - y) < 1) L.plan = { you: true };
     }
-    const P = L.plan; flap(v, L); L.up = 0.05 * Math.abs(Math.sin(a * 9)); L.till = Math.max(L.till, a + 0.1); if (a > (L.hon || 0)) { L.hon = a + 0.75 + Math.random() * 0.5; v.noise('honk', L.x, L.z, 0.42, 0.95 + Math.random() * 0.25, 0.3); }
+    const P = L.plan; flap(v, L); L.off = null; L.up = 0.05 * Math.abs(Math.sin(a * 9)); L.till = Math.max(L.till, a + 0.1); if (a > (L.hon || 0)) { L.hon = a + 0.75 + Math.random() * 0.5; v.noise('honk', L.x, L.z, 0.42, 0.95 + Math.random() * 0.25, 0.3); }
     if (a < 0.7) { const q = P.f || (P.you ? S : null); if (q) L.look = Math.atan2(q.x - L.x, q.z - L.z); return; }
     if (P.f) {
       if (P.in === undefined) { if (this.walk(L, P.x, P.z, 5.4, dt) || a > 6) { P.in = a; const { f, R, s } = P, r = R.r, v0 = 3.5; this.shout(f, says().flee); this.shout(f, says().flee, 3.4);
@@ -133,7 +134,7 @@ const ACTS = {
         for (const o of this.near(f.x, f.z, 12, (q) => q !== f)) this.crowd(o, 6 + Math.random(), laugh, 0.5 + Math.random() * 0.8); } }
       else { const u = a - P.in, { R, s } = P; if (u < 6.2) { const q = P.q + s * 3.5 / R.r * u; this.stand(L, R.x + Math.sin(q) * R.r, R.z + Math.cos(q) * R.r, dt); L.look = q + s * Math.PI / 2; L.turn = 14; L.yaw += wrap(L.look - L.yaw) * 0.3; } else L.till = a - 0.01; }
     } else if (P.you) {
-      const q = Math.atan2(L.x - S.x, L.z - S.z), x = S.x + Math.sin(q) * 1.25, z = S.z + Math.cos(q) * 1.25; if (a > 5.2) L.till = a - 0.01; else if (d > 1.5 && v.dog.free(x, z, y) !== null) this.walk(L, x, z, 5, dt); else { L.look = Math.atan2(S.x - L.x, S.z - L.z); const n = Math.floor((a - 0.7) / 0.62); L.tip = 0.45 * Math.max(0, Math.sin((a - 0.7) / 0.62 * TAU)); if (n !== L.n && !S.up) { L.n = n; v.g.shake = Math.max(v.g.shake || 0, 0.42); v.g.sound.play('tock', { gain: 0.25, rate: 0.7 }); } if (!save.village.heard.bite) { save.village.heard.bite = 1; v.later(2.6, () => { if (!v.voiceEnd) v.speak(says().bite, 3.6); }); } }
+      const q = Math.atan2(L.x - S.x, L.z - S.z), x = S.x + Math.sin(q) * 2.25, z = S.z + Math.cos(q) * 2.25; if (a > 5.6) L.till = a - 0.01; else if ((d > 2.5 || d < 1.7) && v.dog.free(x, z, y) !== null) this.walk(L, x, z, 5, dt); else { L.look = Math.atan2(S.x - L.x, S.z - L.z); const n = Math.floor((a - 0.7) / 0.62); const j = Math.max(0, Math.sin((a - 0.7) / 0.62 * TAU)); L.tip = 0.30 * j; L.up += 0.16 * j; L.off = [Math.sin(L.look) * 0.34 * j, Math.cos(L.look) * 0.34 * j]; if (n !== L.n && !S.up) { L.n = n; if (n > 0 && !S.know.goose) { S.know.goose = 1; keep(); } v.g.shake = Math.max(v.g.shake || 0, 0.42); v.g.sound.play('tock', { gain: 0.25, rate: 0.7 }); } if (!save.village.heard.bite) { save.village.heard.bite = 1; v.later(2.6, () => { if (!v.voiceEnd) v.speak(says().bite, 3.6); }); } }
     } else if (a > 3.4) L.till = a - 0.01;
   },
   /** the river is right there */
@@ -179,7 +180,11 @@ const ACTS = {
     if (L.go || a < 1.2 || L.mute || L.again) return; L.go = 1; const l = this.near(L.x, L.z, 13); for (const f of l) this.crowd(f, 5, (p, u) => { p.yaw = f.yaw + wrap(Math.atan2(L.x - f.x, L.z - f.z) - f.yaw) * smooth(0, 0.4, u) * smooth(5, 4.5, u); p.hop = 0.10 * Math.sin(Math.PI * clamp(u / 0.3)); p.nod = 0.28 * smooth(1.6, 1.9, u) * smooth(3, 2.6, u); });
     if (l[0]) this.v.later(1.5, () => { if (!this.v.S.up) this.v.folk.say(l[0], says().class_); });
   },
-  fishman(h, L, a) { L.mesh = null; this.shop(h, L, a, says().shop); }, auntA(h, L, a) { this.shop(h, L, a, says().shopOther); }, auntC(h, L, a) { this.shop(h, L, a, says().shopOther); }, uncleB(h, L, a) { this.shop(h, L, a, says().shopOther); },
+  fishman(h, L, a) { L.mesh = null; this.shop(h, L, a, says().shop); },   /** not sweet, don't pay */
+  auntA(h, L, a, dt, d) {
+    const v = this.v, S = v.S, q = S.asks.find((o) => o.id === 'pear'); if (L.mute || L.again || q.shut || q.done || S.know.have) { this.shop(h, L, a, says().shopOther); return; }
+    L.till = Math.max(L.till, 10.5); this.come(L, a, dt, d); if (!L.gave && a > 2.4 && (d < 2.45 || L.ok === false && d < 9 || a > 6 && d < 9) && !S.up) { L.gave = a; this.hush = 0; L.text = null; this.say(h, says().then.auntA[1]); v.later(1.3, () => v.carry('pear', h)); }
+  }, auntC(h, L, a) { this.shop(h, L, a, says().shopOther); }, uncleB(h, L, a) { this.shop(h, L, a, says().shopOther); },
   /** a bell for the street, and one letter that never had an address */
   postman(h, L, a, dt, d) {
     const v = this.v, mine = L.key === 'you_postman' && !v.S.know.mail; if (!L.rang && a > 0.5) { L.rang = 1; for (const i of [0, 1, 2]) v.later(i * 0.13, () => v.g.sound.note?.('bell', 91, { gain: 0.10 / (1 + d * 0.06), wet: 0.3 })); }
@@ -187,7 +192,11 @@ const ACTS = {
   },
   mother(h, L, a, dt, d) { this.come(L, a, dt, d); }, tot(h, L, a, dt, d) { this.come(L, a, dt, d); }, landlady(h, L, a, dt, d) { this.come(L, a, dt, d); },
   brother(h, L, a, dt, d) { this.round(h, L, a, dt, d); }, sonny(h, L, a, dt, d) { this.round(h, L, a, dt, d); },
-  girl(h, L, a) { if (L.key === 'you_girl' && a > 0.9 && a < 5) { L.mesh = 'girlwave'; L.do = 'wave'; } },
+  girl(h, L, a, dt, d) {
+    const v = this.v, S = v.S; if (S.know.have === 'pear' && !L.mute && !L.again && !L.gave) { L.till = Math.max(L.till, 11); if (a < 0.4) L.text = null; this.come(L, a, dt, d); if (a > 2.0 && (d < 2.45 || L.ok === false && d < 9 || a > 6 && d < 9) && !S.up) { L.gave = a; this.hush = 0; this.say(h, says().pear[0]); v.later(1.5, () => v.handover(h)); } return; }
+    if (L.gave) { L.till = Math.max(L.till, L.gave + 6); L.tip = L.fruit ? 0.10 * Math.max(0, Math.sin((a - L.gave) * 3)) : 0; return; }
+    if (L.key === 'you_girl' && a > 0.9 && a < 5) { L.mesh = 'girlwave'; L.do = 'wave'; }
+  },
   /** the two of them */
   zhen(h, L, a) { this.pair(h, L, a, 'ming'); }, ming(h, L, a) { this.pair(h, L, a, 'zhen'); },
   /** two of the same dog, sixty years apart */

@@ -69,6 +69,7 @@ const ZH = {
   scarecrow: [[0, '地里那个人，站了一下午了'], ['hooker', '比我坐得住'], ['painter', '最好的模特。一动不动']],
   portrait: [[0, '破橱窗里有张老照片，六二年的'], ['scarfa', '这雨衣，网上有同款'], [0, '跟刚才那个拍照的，好像'], ['granny', '巧了。']],
   drawing: [[0, '学校黑板上有幅粉笔画，五个人'], ['kid', '第五个是谁？'], ['granny', '你们刚才，不是都看见了吗。']],
+  tree: [[0, '有家院子里的梨树开花了，大冬天的'], ['gauger', '我上礼拜量水位，那儿没有树'], [0, '那这是什么'], ['granny', '我种的。']],
   wellmoon: [[0, '井里有个月亮'], ['gauger', '那是倒影'], [0, '现在是白天']],
   end: [['gauger', '四点了，开闸了。都出来了没有？'], ['admin', '都出来了'], ['guide', '少一个穿黄衣服的'], ['granny', '在我这儿。']],
 };
@@ -120,6 +121,7 @@ const EN = {
   scarecrow: [[0, 'That man has been standing in the field all afternoon'], ['hooker', 'More patience than me'], ['painter', 'Best model I ever had. Never moved']],
   portrait: [[0, 'Old photo in the broken window. It says 1962'], ['scarfa', 'You can get that raincoat online'], [0, 'Looks just like the one with the camera'], ['granny', 'Fancy that.']],
   drawing: [[0, 'Chalk drawing on the school blackboard. Five people'], ['kid', 'Who’s the fifth?'], ['granny', 'You’ve all just seen them.']],
+  tree: [[0, 'There’s a pear tree in flower in that yard. In December'], ['gauger', 'I measured there last week. There was no tree'], [0, 'Then what’s this'], ['granny', 'I planted it.']],
   wellmoon: [[0, 'There’s a moon in the well'], ['gauger', 'That’s a reflection'], [0, 'It’s daytime']],
   end: [['gauger', 'Four o’clock, the gates are open. Is everybody out?'], ['admin', 'Everybody’s out'], ['guide', 'One short. The one in yellow'], ['granny', 'Here with me.']],
 };
@@ -139,9 +141,11 @@ export class Chat {
     const v = this.v, rank = (h) => { const i = FIRST.indexOf(h.id); return i < 0 ? 99 : i; }, l = list.filter((h) => ZH[h.id] && !this.has(h.id)).sort((a, b) => rank(a) - rank(b)), h = l[0]; if (!h || v.fin.on || this.next) return;
     this.next = h.id; v.later(WHEN[h.id] || 2.6, () => { this.next = null; if (!v.S || v.fin.on || !(v.S.held.includes(h) || v.S.kept.includes(h)) || this.has(h.id)) return; const q = this.snap(h); if (q) this.queue.push(q); });
   }
+  /** not everything worth a picture comes out of a photograph */
+  spot(id, x, y, z, w, high) { if (this.has(id) || this.v.fin.on) return; const q = this.snap({ id, p: { x, y, z }, m: { w, h: high } }); if (q) this.queue.push(q); }
   /** from where somebody else is standing: the thing, and you with your camera */
   snap(h) {
-    const v = this.v, S = v.S, x = h.life?.x ?? h.p.x, z = h.life?.z ?? h.p.z, y = h.life?.y ?? h.p.y, high = Math.min(3, h.m.h || 1), D = far(x, z, S.x, S.z); if (D > 17) return null;
+    const v = this.v, S = v.S, x = h.life?.x ?? h.p.x, z = h.life?.z ?? h.p.z, y = h.life?.y ?? h.p.y, high = Math.min(h.id === 'tree' ? 4.4 : 3, h.m.h || 1), D = far(x, z, S.x, S.z); if (D > 17) return null;
     const M = [(x + S.x) / 2, (y + S.y) / 2, (z + S.z) / 2], side = Math.atan2(S.x - x, S.z - z), R0 = clamp(D * 0.62 + 1.7 + high * 0.55, 3.3, 9), busy = new Set(ZH[h.id].map(([w]) => w)), key = (f) => SAME[f.id] || (WHO[f.id] ? f.id : /^dance/.test(f.id) ? 'dancer' : 'tourist'), who = v.folk.list.filter((f) => !f.gone && !busy.has(key(f)) && far(f.x, f.z, M[0], M[2]) < 26).sort((a, b) => far(a.x, a.z, M[0], M[2]) - far(b.x, b.z, M[0], M[2]))[0]; let best = null;
     const others = [...S.held, ...S.kept].filter((q) => q !== h).map((q) => q.life || q.p).concat(v.folk.list.filter((q) => !q.gone).map((q) => (q.put?.x !== undefined ? q.put : q)), BOARDS.map(([x, z]) => ({ x, z, y: S.y })));
     /** is there a clear view of something this wide? Walls, posts, and other people's heads */

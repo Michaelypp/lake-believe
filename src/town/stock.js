@@ -1,5 +1,5 @@
 // Things that move about, or that a photograph can bring along: each a mesh of its own, standing on the ground, facing +z.
-import { Builder, M } from './kit.js';
+import { Builder, M, rnd } from './kit.js';
 import { arch, bridge, lantern } from './houses.js';
 import { P } from './props.js';
 import { BRIDGE, ROPE } from './map.js';
@@ -27,6 +27,17 @@ export const STOCK = {
   /** one of the four he keeps in the air */
   ball: (B) => { const n = 9, r = 0.105; B.lathe(0, 0, Array.from({ length: n + 1 }, (_, i) => [Math.max(0.001, Math.sin(i / n * Math.PI) * r), -Math.cos(i / n * Math.PI) * r]), M.red, { seg: 14 }); },
   lamp: (B) => P.lamp(B, 1),
+  /** one bite is missing already. She let everybody taste them */
+  pear: (B) => { B.lathe(0, 0, [[0.001, 0], [0.050, 0.008], [0.070, 0.045], [0.062, 0.085], [0.034, 0.122], [0.026, 0.142], [0.001, 0.150]], M.yellow, { seg: 12, tint: 1.05 }); B.tube([[0, 0.145, 0], [0.006, 0.175, 0.004]], 0.006, M.bark, { seg: 5 }); B.sheet([0.004, 0.160, 0], [0.034, 0.176, 0.016], [0.062, 0.170, 0.006], [0.034, 0.160, -0.012], [0, 1, 0], M.leaf, { both: true }); },
+  /** sixty years later. Under water it was always winter, so it doesn't mind this one */
+  peartree: (B) => {
+    const h = 4.3; B.tube([[0, -0.4, 0], [0.10, 0.8, 0.05], [-0.06, 1.7, -0.04], [0.02, 2.5, 0.02]], [0.24, 0.19, 0.16, 0.12], M.bark, { seg: 9 });
+    const tips = [[0.3, 1.9, 3.3], [1.5, 1.7, 3.6], [2.6, 1.9, 3.1], [3.7, 1.6, 3.7], [4.8, 1.9, 3.3], [5.7, 1.4, 4.0]]; for (const [a, r, y] of tips) { const s = Math.sin(a), c = Math.cos(a); B.tube([[0, 1.5 + 0.12 * a, 0], [s * r * 0.45, 2.5, c * r * 0.45], [s * r, y, c * r]], [0.11, 0.07, 0.03], M.bark, { seg: 6 }); }
+    const puff = (x, y, z, r, k) => B.blob(x, y, z, r, M.white, { seg: 12, seed: k, rough: 0.30, flat: 0.80, tint: 1.06 + 0.12 * rnd(k, 3), low: 0.80 }), spots = [[0, h + 0.15, 0, 0.72]];
+    tips.forEach(([a, r, y], i) => { const s = (k, q = 0) => Math.sin(a + q) * r * k, c = (k, q = 0) => Math.cos(a + q) * r * k; spots.push([s(1.0), y + 0.18, c(1.0), 0.50 + 0.12 * rnd(i, 9)], [s(0.72, 0.34), y + 0.50, c(0.72, 0.34), 0.48 + 0.10 * rnd(i, 10)], [s(0.80, -0.38), y + 0.05, c(0.80, -0.38), 0.40 + 0.10 * rnd(i, 12)], [s(0.40, 0.6), y + 0.92, c(0.40, 0.6), 0.46 + 0.10 * rnd(i, 13)]); }); spots.forEach(([x, y, z, r], i) => puff(x, y, z, r, i + 1));
+    for (let i = 0; i < 300; i++) { const [x, y, z, r] = spots[i % spots.length], a = i * 2.4 + rnd(i, 24) * 2, b = Math.asin(2 * rnd(i, 22) - 1) * 0.92, q = r * (0.98 + 0.16 * rnd(i, 25)), leaf = i % 9 === 4; B.blob(x + Math.sin(a) * Math.cos(b) * q, y + Math.sin(b) * q * 0.82, z + Math.cos(a) * Math.cos(b) * q, (leaf ? 0.036 : 0.050) + 0.026 * rnd(i, 23), leaf ? M.leaf : i % 13 === 2 ? M.pink : M.white, { seg: 5, flat: 0.72, rough: 0.12, tint: leaf ? 1.4 : i % 13 === 2 ? 1.6 : 1.34, low: 0.95 }); }
+  },
+  petals: (B) => { for (let i = 0; i < 54; i++) { const a = i * 2.4, r = 0.35 + 2.5 * Math.sqrt(rnd(i, 31)), x = Math.sin(a) * r, z = Math.cos(a) * r, s = 0.030 + 0.022 * rnd(i, 32), q = rnd(i, 33) * 6; B.sheet([x + Math.cos(q) * s, 0.006, z + Math.sin(q) * s], [x - Math.sin(q) * s * 0.7, 0.007, z + Math.cos(q) * s * 0.7], [x - Math.cos(q) * s, 0.006, z - Math.sin(q) * s], [x + Math.sin(q) * s * 0.7, 0.007, z - Math.cos(q) * s * 0.7], [0, 1, 0], M.white, { both: true, tint: 1.1 }); } },
   portrait: (B) => { B.box(-0.312, 0.312, -0.022, 0.602, 0.012, 0.022, M.white, { flat: true }); },
   dinner: (B) => { P.table(B, 1.0, 0.72, false); for (const [x, z, m] of [[0, 0.40, M.white], [0, -0.40, M.white], [-0.40, -0.02, M.white], [0.40, -0.02, M.white], [-0.35, 0.36, M.yellow]]) { B.lathe(x, z, [[0.035, 0.72], [0.07, 0.755], [0.078, 0.79], [0.066, 0.79]], m, { seg: 10 }); B.blob(x, 0.785, z, 0.055, M.white, { seg: 7, flat: 0.5, rough: 0.1 }); }      // four of them, and five bowls
     for (const [x, z, m, h] of [[0, 0, M.white, 0.10], [0.26, 0.10, M.blue, 0.06], [-0.24, 0.16, M.white, 0.06], [0.06, -0.28, M.blue, 0.06]]) { B.lathe(x, z, [[0.05, 0.72], [0.11, 0.72 + h * 0.6], [0.13, 0.72 + h], [0.11, 0.72 + h]], m, { seg: 9 }); B.blob(x, 0.72 + h * 0.95, z, 0.095, x === 0 ? M.orange : z > 0.12 ? M.leaf : M.white, { seg: 7, flat: 0.5 }); } for (const [x, z] of [[0.38, 0.38], [-0.38, 0.38], [0.38, -0.38], [-0.38, -0.38]]) { B.lathe(x, z, [[0.03, 0.72], [0.065, 0.76], [0.07, 0.79]], M.white, { seg: 8 }); B.blob(x, 0.79, z, 0.055, M.white, { seg: 6, flat: 0.6 }); } },

@@ -41,6 +41,7 @@ const zh = {
   flee: { any: ['救命！', '别追了！'], groom: ['婚还结不结了！'], bride: ['我的裙子！'], streamer: ['家人们救命！'], vendor: ['肠给你！肠都给你！'], tourist: ['我拍够了！拍够了！'], friend: ['别拍了，先救我！'], scarfa: ['拍了没有——'], snapper: ['相机！先救相机！'], kid: ['奶奶——'], dancer: ['五六七八，快跑！'], gauger: ['这个不能写进报告！'] },
   bite: '……跟你说了，离那只鹅远点。',
   shower: ['下雨了？', '哎哟！'], class_: '老师好。', shop: ['给我来一条。', '我先来的。', '能扫码吗？'], shopOther: ['给我来一份。', '我先来的。', '能扫码吗？'], scan: '扫什么？',
+  pear: ['给我的？……我给我哥留一半。', '……开花了？大冬天的。', '……它一直等着呢。'],
   near: '过来点。站我前头。', ready: '好了。一个钟头以后，来店里取。', mine: '照相的给我照的。他说，别动。',
 };
 const en = {
@@ -81,6 +82,7 @@ const en = {
   flee: { any: ['Help!', 'Make it stop!'], groom: ['This wasn’t in the vows!'], bride: ['My dress!'], streamer: ['Chat! Chat, help!'], vendor: ['Take the sausages! All of them!'], tourist: ['I have enough pictures!'], friend: ['Stop filming and help me!'], scarfa: ['Did you get it?!'], snapper: ['The camera! Save the camera!'], kid: ['Grandmaaa!'], dancer: ['Five, six, seven, RUN!'], gauger: ['This is not going in the report!'] },
   bite: '…I did say to keep away from that goose.',
   shower: ['Is it raining?', 'Hey!'], class_: 'Good morning, teacher.', shop: ['One, please.', 'I was first.', 'Do you take cards?'], shopOther: ['I’ll have some.', 'I was first.', 'Do you take cards?'], scan: 'Take what?',
+  pear: ['For me? … I’ll save half for my brother.', '… It’s in flower? In the middle of winter?', '… It’s been waiting, then.'],
   near: 'Come closer. Stand in front of me.', ready: 'Good. Ready in an hour. At the shop.', mine: 'Taken by the photographer. He said: don’t move.',
 };
 export const says = () => (lang.id === 'zh' ? zh : en);

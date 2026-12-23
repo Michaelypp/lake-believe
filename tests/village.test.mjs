@@ -38,7 +38,8 @@ test('every sentence can come true, also from where Grandma sends you', () => {
   for (let a of ASKS) {
     if (OUTSIDE[a.id]) continue;
     if (a.id === 'tin') { a = { ...a, parts: [{ of: 'brother', seen: 0.36, size: 0.07, when: (o) => o.p.do === 'hide' }] }; S.asks[S.asks.findIndex((q) => q.id === 'tin')].parts = a.parts; }
-    if (a.id === 'post') continue;                 // he brings it himself, see the test below
+    if (a.id === 'post' || a.id === 'pear') continue;                 // done in today, not in the finder: see the test below
+    if (a.id === 'grudge') { assert.deepEqual(solve(S, thin(all.filter((p) => Math.hypot(p[0] - a.stand[0], p[2] - a.stand[1]) < 3.2), 160), a, 0.6, 1), [], 'it doesn’t know you yet'); S.know.goose = 1; }
     if (a.id === 'shop') { assert.deepEqual(solve(S, thin(all.filter((p) => Math.hypot(p[0] - 0.3, p[2] - 25.6) < 3.2), 160), a, 0.6, 1), [], 'the window is empty before he has taken it'); MINE.at = 54; shopAt(a = { ...a }); }
     const up = { far: 10, nose: 2, jar: 2, fish: 2 }[a.id] ?? -9, near = all.filter((p) => Math.hypot(p[0] - a.stand[0], p[2] - a.stand[1]) < 3.2 && p[1] > up);
     assert.ok(near.length, `${a.id}: somewhere to stand`); assert.ok(solve(S, thin(near, 160), a, a.id === 'fly' ? 0.2 : 0.6, 1).length, `${a.id} from (${a.stand})`);
@@ -50,7 +51,7 @@ test('your own picture hangs in his window an hour after he has taken it, and th
   MINE.at = null; shopAt(a); assert.ok(p.at(100).hide && a.hours[0] < 9, 'first she sends you to him'); MINE.at = 60; shopAt(a); assert.ok(p.at(59).hide && !p.at(61).hide && a.hours[0] === 11 && a.stand[1] > 20, 'then to the window');
   S.let_go(); S.x = 0.6; S.z = 25.6; S.y = S.now.floor(0.6, 25.6, 1.4); S.yaw = Math.PI / 2; S.pitch = 0; const why = () => { const v = S.look(); S.judge(v); return S.why(a, v, true); };
   S.tau = 50; assert.equal(why(), 'soon'); MINE.at = null; assert.equal(why(), 'empty'); MINE.at = 40; S.shoot(); assert.ok(a.done && S.kept.some((h) => h.id === 'portrait'), 'and it stays there, today as well');
-  const l = S.asks.find((q) => q.id === 'post'); S.judge(S.look()); assert.ok(!l.ready); S.know.mail = 1; S.judge(S.look()); assert.ok(l.ready); MINE.at = null; S.kept = []; S.let_go();
+  const l = S.asks.find((q) => q.id === 'post'); S.judge(S.look()); assert.ok(!l.ready); S.know.mail = 1; S.judge(S.look()); assert.ok(l.ready); const q = S.asks.find((o) => o.id === 'pear'); S.know.have = 'pear'; S.judge(S.look()); assert.equal(q.part[0], 0.5, 'half of it is done once you have the pear'); S.know = { pear: 1 }; S.judge(S.look()); assert.ok(q.ready); MINE.at = null; S.kept = []; S.let_go();
 });
 test('everything that was lost can be picked up', () => {
   for (const l of LOST) if (!['frog', 'harp'].includes(l.id)) assert.ok(lies(l, S, all), l.id);
