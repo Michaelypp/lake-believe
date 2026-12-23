@@ -1,7 +1,7 @@
 // Films the trailer: the game plays the storyboard in scenes.js one frame at a time, a second pass writes the sound.
 //   npm i puppeteer-core   (needs Chrome and ffmpeg)
 //   node tools/film/film.mjs --lang en --size 1920x1080 --out trailer-en.mp4
-//   --plain    without words        --days    the film about the seven days instead of the one on foot
+//   --plain    without words        --village    the village under the lake (--short: half of it)        --days    the seven days
 //   --scenes hook,photo    only these       --stills 1.2,3.4    just these moments as pictures       --silent    no sound
 import http from 'http';
 import fs from 'fs';
@@ -27,7 +27,8 @@ async function open() {
   await p.evaluateOnNewDocument((l) => localStorage.setItem('lake-believe.v1', JSON.stringify({ tutored: true, lookTold: true, best: 0, seenKinds: new Proxy({}, {}), set: { music: true, sfx: true, sens: 1, lang: l, calm: false, gyro: false } })), lang);
   p.on('pageerror', (e) => console.error('page error:', e.message));
   await p.goto(url, { waitUntil: 'load' });
-  await p.waitForFunction('window.game && game.state === "title" && game.R.whole && game.sound.raw', { timeout: 120000 });
+  await p.waitForFunction('window.game && game.state === "title" && game.R.whole && game.sound.ready', { timeout: 120000 });
+  if (arg('village', false)) { await p.evaluate(async (short) => { await document.fonts.load('900 60px Round', '看着它'); await document.fonts.load('400 60px Hand', '猫'); const m = await import('/tools/film/village.js'); window.film = { ...m, TRAILER: short ? m.SHORT : m.TRAILER }; window.D = new m.Director(game); await D.ready(); }, !!arg('short', false)); await p.evaluate((n) => { D.lines = n; }, 16); if (arg('plain', false)) await p.evaluate(() => { D.plain = true; }); return { b, p }; }
   await p.evaluate(async (days) => { await document.fonts.load('900 60px Round', '看着它'); await document.fonts.load('500 30px Hand', '猫'); const m = await import('/tools/film/scenes.js'), f = await import('/tools/film/onfoot.js'); window.film = { ...m, TRAILER: days ? m.TRAILER : f.ONFOOT }; for (const k in game.R.meshes) window.game.hud && (await import('/src/save.js')).save && ((await import('/src/save.js')).save.seenKinds[k] = 1); window.D = new m.Director(game); }, !!arg('days', false));
   if (arg('plain', false)) await p.evaluate(() => { D.plain = true; });
   return { b, p };
@@ -42,6 +43,7 @@ async function picture(name, i) {
   const ff = at ? null : spawn('ffmpeg', ['-v', 'error', '-y', '-f', 'image2pipe', '-framerate', String(fps), '-c:v', 'mjpeg', '-i', '-', '-c:v', 'libx264', '-preset', 'medium', '-crf', String(crf), '-pix_fmt', 'yuv420p', '-color_range', 'tv', '-vf', 'scale=in_range=full:out_range=tv', part], { stdio: ['pipe', 'inherit', 'inherit'] });
   const t0 = Date.now();
   for (let k = 0; k < frames; k++) {
+    if (at) await p.evaluate((skip) => { window.__skip = skip; }, !at.includes(k));      // nothing is drawn that nobody will look at
     await p.evaluate((ms) => __clock.step(ms), 1000 / fps);
     if (at) { if (at.includes(k)) { const f = path.join(tmp, `${name}-${(k / fps).toFixed(1)}.jpg`); await p.screenshot({ path: f, type: 'jpeg', quality: 92 }); console.log(f); } if (k > Math.max(...at)) break; continue; }
     const shot = await p.screenshot({ type: 'jpeg', quality: 92, optimizeForSpeed: true });

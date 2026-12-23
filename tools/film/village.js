@@ -1,0 +1,115 @@
+// The trailer of the village under the lake. The game plays it: the camera follows a few points, the day is turned by
+// hand, and everything else is what would happen anyway. Cut to her song, which is counted in threes of 1.8 seconds.
+import { lang } from '/src/ui/i18n.js';
+import { save } from '/src/save.js';
+import { LIN } from '/src/stage.js';
+import { at } from '/src/town/paths.js';
+import { ROPE } from '/src/town/map.js';
+import { clamp } from '/src/gfx/math.js';
+
+export const BEAT = 1.8;
+const DEG = Math.PI / 180, W = {
+  zh: { gone: '外婆的老家，在水底下。', back: '今年冬天，水退了。', lift: '举起相机，\n从前还在里头。', day: '转一转，\n那一天就往前走。', shot: '拍下来，\n它就到现在来。', bridge: '断了的桥，\n那天还没断。', climb: '那天上得去的地方，\n今天也上得去。', wait: '有人等一张照片，\n等了六十年。', find: '泥里还有东西。', pose: '跟八岁的外婆，\n合一张影。', ship: '六十年了，它还在。', play: '打开浏览器就能玩' },
+  en: { gone: 'Grandma’s village\nis at the bottom of a lake.', back: 'This winter\nthe water went down.', lift: 'Hold up the camera.\nIt’s all still in there.', day: 'Turn the film,\nand the day goes by.', shot: 'Take the picture,\nand it comes along.', bridge: 'The bridge is out.\nIt wasn’t, that day.', climb: 'Where you could climb then,\nyou can climb now.', wait: 'Some have waited sixty years\nfor a photograph.', find: 'There’s more in the mud.', pose: 'A picture with Grandma.\nShe was eight.', ship: 'Sixty years.\nIt’s still there.', play: 'Play it in your browser' },
+};
+const smooth = (x) => (x = clamp(x), x * x * (3 - 2 * x));
+
+export class Director {
+  constructor(game) {
+    this.g = game; this.v = game.village; this.t = 0; this.keys = null; this.hours = null; this.phrase = game.sound.phrase.bind(game.sound); game.sound.phrase = () => 0;
+    game.fixedQuality = true; game.R.quality = 1; game.pause = () => {}; game.look.lock = () => {}; game.look.step = () => 0; game.look.go = () => ({});
+    this.layer = document.createElement('div'); this.layer.className = 'film-layer'; document.body.append(this.layer);
+    const css = document.createElement('style'); css.textContent = `.film-layer { position: fixed; inset: 0; pointer-events: none; z-index: 60; }
+      .film-text { position: absolute; left: 0; right: 0; text-align: center; font-family: Hand, serif; color: #fff; line-height: 1.32; white-space: pre-line; font-size: var(--s); text-shadow: 0 .03em .34em rgba(20, 10, 44, .85), 0 0 .08em rgba(20, 10, 44, .8); animation: film-in .5s ease-out both; }
+      .film-text.out { animation: film-out .35s ease-in both; } @keyframes film-in { from { opacity: 0; translate: 0 .25em; } } @keyframes film-out { to { opacity: 0; } } .film-text.url { font-family: Round, sans-serif; font-weight: 900; color: #ffcb2b; }
+      .film-town .vbox, .film-town .vtip, .film-town .voice, .film-town .halt, .film-town .vposeb, .film-town .vnote, .film-town #shutter, .film-town .stick, .film-town .vdown, .film-town .toast, .film-town .corner { display: none !important; } .film-town #screens { visibility: hidden !important; } .film-town #screens * { visibility: hidden !important; } .film-bare .vfinder, .film-bare .vlast, .film-bare .vtalk { display: none !important; }
+      .film-black { position: absolute; inset: 0; background: #17131f; animation: film-black .7s ease-out both; } .film-black.end { animation: film-black .5s ease-in reverse both; } @keyframes film-black { from { opacity: 1; } to { opacity: 0; } }`; document.head.append(css);
+    const draw = game.draw.bind(game); game.draw = () => { if (!window.__skip) draw(); };
+    const tick = game.tick.bind(game); game.tick = (dt, i) => { this.drive(dt); tick(dt, i); if (this.after) this.after(); };
+  }
+  get tall() { return innerHeight > innerWidth; }
+  get words() { return W[lang.id]; }
+  /** above the finder */
+  get top() { return this.tall ? 0.10 : 0.032; }
+  wait(s) { return new Promise((r) => setTimeout(r, s * 1000)); }
+  /** builds the village before the clock is stopped */
+  async ready() { await this.v.load(); this.v.shown = true; document.body.classList.add('film-town'); }
+
+  /** a fresh village, seen from here. keys: [second, x, z, degrees, tilt, y?] */
+  town(keys, { done = ['arch', 'bridge'], bare = false, met = [], dog = true, folk = true, tau = 6.3, glow = [] } = {}) {
+    const g = this.g, v = this.v; if (g.town) v.leave(); g.lids = 0; g.lidsTo = 0; this.layer.replaceChildren(); this.after = null; v.rect = Object.getPrototypeOf(v).rect;
+    save.village = { ...v.blank(), told: true, tips: { raise: 1, shoot: 1, wheel2: 1, walk: 1, keep: 1, give: 1, list: 1, climb: 1, stuck: 1, pose: 1, posed: 1, book: 1 }, met: Object.fromEntries(met.map((k) => [k, 1])), dog: dog ? 2 : 0, crossed: true };
+    v.begin(); g.lids = 0; g.lidsTo = 0; v.queue = []; const S = v.S; for (const m of S.day.cast) if (m.at_) m.at = m.at_; for (const id of done) S.asks.find((a) => a.id === id).done = true; v.gate(); for (const id of glow) { const a = S.asks.find((q) => q.id === id); a.done = true; v.glow[id] = 1; }
+    if (!folk) v.folk.list.forEach((f) => { f.gone = true; }); if (!dog) v.dog.hide = true; S.tau = at(tau); S.still = true; S.flow = 0; this.hours = null;
+    document.body.classList.toggle('film-bare', bare); this.path(keys); this.drive(0); S.y = this.y ?? S.now.floor(S.x, S.z, 3); return v;
+  }
+  /** some people of that day are in the way */
+  hide(...ids) { const l = this.v.S.day.cast; for (const id of ids) { const m = l.find((c) => c.id === id); m.at_ ||= m.at; m.at = () => ({ hide: true, x: 0, y: 0, z: 0 }); } }
+  path(keys) { this.t = 0; this.keys = keys; this.y = keys[0][5]; }
+  /** turns the day from one hour to the other */
+  turn(a, b, secs) { this.hours = { a, b, from: this.t, secs }; }
+  drive(dt) {
+    const v = this.v, S = v.S; if (!this.keys || !S || this.g.state !== 'village') return; this.t += dt; const K = this.keys, t = this.t; let i = 0; while (i < K.length - 2 && K[i + 1][0] <= t) i++; const a = K[i], b = K[i + 1] || a, u = b === a ? 0 : K.length === 2 ? smooth((t - a[0]) / (b[0] - a[0])) * 0.55 + 0.45 * clamp((t - a[0]) / (b[0] - a[0])) : clamp((t - a[0]) / (b[0] - a[0]));
+    // a curve through all the points, with no corners in it
+    const p0 = K[Math.max(0, i - 1)], p3 = K[Math.min(K.length - 1, i + 2)], at_ = (k) => { const m1 = i ? (b[k] - p0[k]) / (b[0] - p0[0] || 1) : 0, m2 = i + 2 < K.length ? (p3[k] - a[k]) / (p3[0] - a[0] || 1) : 0, h = b[0] - a[0] || 1, u2 = u * u, u3 = u2 * u; return K.length === 2 ? a[k] + (b[k] - a[k]) * u : (2 * u3 - 3 * u2 + 1) * a[k] + (u3 - 2 * u2 + u) * h * m1 + (3 * u2 - 2 * u3) * b[k] + (u3 - u2) * h * m2; };
+    const x = at_(1), z = at_(2), pace = dt ? Math.hypot(x - S.x, z - S.z) / dt : 0; S.stride += pace * dt; S.pace = pace; S.x = x; S.z = z; S.yaw = at_(3) * DEG; this.g.look.pitch = at_(4); S.vx = S.vz = S.vy = 0;
+    if (a[5] !== undefined && b[5] !== undefined) S.y = at_(5); else { const f = S.now.floor(x, z, S.y + 0.75); if (f > -5) S.y += (f - S.y) * (dt ? 1 - Math.exp(-dt * 12) : 1); }
+    if (pace > 0.6 && (this.foot = (this.foot || 0) + pace * dt) > 0.86) { this.foot = 0; S.events.push({ type: 'step', x, z, wet: S.water > S.y + 0.01 }); }
+    if (this.hours) { const h = this.hours; S.tau = at(h.a + (h.b - h.a) * smooth((this.t - h.from) / h.secs)); } S.still = true;
+  }
+  /** her song: n lines of it, from now on; the music box joins in on the second round */
+  music(n) { const s = this.g.sound; if (!s.ctx) return; s.musicOn = false; s.applyMix(); let t = s.ctx.currentTime + 0.05; for (let i = 0; i < n; i++) { const t0 = t; t = this.phrase(i, { at: t0, tempo: 0.3, gain: 0.19, box: false }); if (i > 5) this.phrase(i, { at: t0, tempo: 0.3, gain: 0.12 }); } }
+  text(s, { y = this.tall ? 0.74 : 0.79, size = 1, url = false } = {}) { if (this.plain || !s) return () => {}; const n = document.createElement('div'), u = this.tall ? innerWidth / 1080 : innerHeight / 1080; n.className = `film-text${url ? ' url' : ''}`; n.textContent = this.tall ? s : s.replace(/\n/g, lang.id === 'zh' ? '' : ' '); n.style.setProperty('--s', `${(this.tall ? 74 : 66) * u * size}px`); n.style.top = `${y * 100}%`; this.layer.append(n); return () => { n.classList.add('out'); setTimeout(() => n.remove(), 360); }; }
+  async say(s, secs, o) { const off = this.text(s, o); await this.wait(secs); off(); }
+  black(end = false) { const n = document.createElement('div'); n.className = `film-black${end ? ' end' : ''}`; this.layer.append(n); if (!end) setTimeout(() => n.remove(), 720); }
+}
+
+export const SCENES = {
+  /* a grey village in a shallow lake, and nobody in it */
+  gone: { beats: 3, async run(D) {
+    const T = D.tall; D.town([[0, 0.2, 62, 1, -0.03, 6.2], [5.4, 0.2, 55, 0.5, -0.05, 4.2]], { done: [], bare: true, dog: false, folk: false }); D.black(); D.music(D.lines); const w = D.words; await D.wait(0.5); await D.say(w.gone, 1.9); await D.wait(0.25); await D.say(w.back, 2.2);
+  } },
+  /* the camera comes up */
+  lift: { beats: 3, async run(D) {
+    const v = D.town([[0, 0.5, 78.4, -3, -0.09, 4.22], [5.4, 0.55, 77.0, -3, -0.075, 4.12]], { done: [], dog: false, tau: 6.24 }); D.turn(6.24, 6.42, 5.4); await D.wait(0.7); v.raise(); const off = D.text(D.words.lift, { y: D.top }); await D.wait(4.1); off();
+  } },
+  /* a whole day in three seconds */
+  day: { beats: 2, async run(D) {
+    const v = D.town([[0, 0.5, -7.2, 0, 0.05], [3.6, 0.5, -8.2, 0, 0.05]], { folk: false, dog: false, tau: 8.6 }); v.S.up = true; v.S.raise = 1; v.e = 1; const off = D.text(D.words.day, { y: D.top }); await D.wait(0.2); D.turn(8.6, 21.2, 3.0); await D.wait(3.0); off();
+  } },
+  /* the shutter */
+  shot: { beats: 3, async run(D) {
+    const v = D.town([[0, 0.45, 54.2, 0, 0.03], [5.4, 0.45, 51.6, 0, 0.0]], { met: ['streamer'], dog: false, tau: 7.02 }); D.hide('uncleB', 'carter', 'postman'); v.S.up = true; v.S.raise = 1; v.e = 1; D.turn(7.02, 7.2, 1.2); await D.wait(1.35); v.press(); await D.wait(0.5); const off = D.text(D.words.shot); await D.wait(3.1); off();
+  } },
+  /* no bridge, and then a bridge */
+  bridge: { beats: 4, async run(D) {
+    const v = D.town([[0, 0.3, 9.9, 0, 0.02], [2.4, 0.3, 9.4, 0, 0.02], [4.6, 0.3, 2.4, 0, -0.03], [7.2, 0.3, -5.6, 0, 0.04]], { done: ['arch'], dog: true, tau: 10.9 }); v.dog.x = 1.4; v.dog.z = 7.4; v.dog.y = 0.7; await D.wait(0.45); v.raise(); const off = D.text(D.words.bridge, { y: D.top }); await D.wait(1.35); v.press(); await D.wait(1.9); off();
+  } },
+  /* along a rope that isn't there any more */
+  climb: { beats: 2, async run(D) {
+    const p = (u) => [ROPE.a[0] + (ROPE.b[0] - ROPE.a[0]) * u, ROPE.a[1] + (ROPE.b[1] - ROPE.a[1]) * u], y = (u) => ROPE.y0 + (ROPE.y1 - ROPE.y0) * u, yaw = Math.atan2(ROPE.b[0] - ROPE.a[0], ROPE.a[1] - ROPE.b[1]) / DEG, a = p(0.42), b = p(0.76), v = D.town([[0, ...a, yaw - 5, -0.16, y(0.42)], [3.6, ...b, yaw + 4, -0.02, y(0.76)]], { dog: false, glow: ['wed', 'group'] }); v.S.regive([['rope', at(14.5)]]); const off = D.text(D.words.climb); await D.wait(3.1); off();
+  } },
+  /* somebody has been waiting for this one */
+  dance: { beats: 1, async run(D) { const v = D.town([[0, 5.7, -16.7, -112, 0.0], [1.8, 5.1, -16.5, -110, 0.0]], { done: ['arch', 'bridge', 'dance'], dog: false, glow: ['dance'] }); v.S.regive([['clown', at(12.3)]]); v.folk.get('dancer').done = true; } },
+  wait: { beats: 2, async run(D) { const v = D.town([[0, 5.2, -19.0, 113, -0.05], [3.6, 5.6, -18.8, 115, -0.05]], { dog: false, glow: ['wait'] }); v.S.regive([['ming', at(21.0)]]); v.folk.get('oldlady').done = true; const off = D.text(D.words.wait); await D.wait(3.1); off(); } },
+  /* the dog has found something */
+  find: { beats: 2, async run(D) {
+    const v = D.town([[0, 11.9, -25.2, 39, -0.24], [1.2, 12.7, -26.3, 40, -0.36], [3.6, 12.8, -26.4, 40, -0.26]], { folk: false }), l = v.lost.list.find((q) => q.id === 'rattle'); for (const q of ['pen', 'wrapper', 'chess', 'marble', 'egg', 'nose']) { v.lost.list.find((o) => o.id === q).got = true; } v.dog.x = 15.1; v.dog.z = -28.3; v.dog.y = 0.7; v.dog.prey = l; v.dog.till = 99; const off = D.text(D.words.find); await D.wait(1.15); off(); v.lost.take(l); v.voiceEnd = 0;
+  } },
+  /* three, two, one */
+  pose: { beats: 4, async run(D) {
+    const v = D.town([[0, 4.35, 24.45, 92, -0.06], [7.2, 4.35, 24.45, 92, -0.06]], { glow: ['two'] }); v.S.regive([['girl', at(17.5)], ['brother', at(17.5)]]); v.dog.x = 4.9; v.dog.z = 25.4; v.dog.y = 0.95; v.dog.yaw = 1.5; const off = D.text(D.words.pose, { y: D.tall ? 0.10 : 0.07 }); await D.wait(0.5); v.pose.who = v.pose.find(); v.pose.start(); const c = v.pose.on.cam; D.path([[0, 4.35, 24.45, 92, -0.06], [0.7, 4.35, 24.45, c.yaw / DEG, c.pitch], [7, 4.35, 24.45, c.yaw / DEG, c.pitch]]); v.gaze = null; await D.wait(2.4); off();
+  } },
+  /* the whole of it, once */
+  ship: { beats: 3, async run(D) {
+    const v = D.town([[0, -13.4, -107.4, 157, -0.07, 14.0], [5.4, -12.7, -105.6, 160, -0.09, 13.7]], { bare: true, dog: false, tau: 18.9 }); v.S.up = true; let k = 0; v.e = 1; v.S.raise = 1; D.turn(18.75, 19.45, 5.4); v.rect = () => { const u = smooth((D.t - 0.9) / 0.9) ; k = Math.max(0.0001, u); return [0.5 - k / 2, 0.5 - k / 2, k, k]; }; const off = D.text(D.words.ship); await D.wait(4.4); off();
+  } },
+  /* the name, on the lake */
+  title: { beats: 3, async run(D) {
+    const g = D.g, v = D.v; if (g.town) v.leave(); D.layer.replaceChildren(); D.keys = null; document.body.classList.remove('film-bare'); g.lids = 1; g.aimTitle = () => (D.tall ? -0.03 : -0.028); await g.toTitle(); v.lit(); g.lids = 1; g.lidsTo = 0; g.lidSpeed = 2.4; g.titleIdle = true; const zh = lang.id === 'zh'; await D.wait(1.1); D.text(D.words.play, { y: D.tall ? 0.80 : 0.80, size: zh ? 0.92 : 0.84 }); await D.wait(0.4); D.text('michaelypp.github.io/lake-believe', { y: D.tall ? 0.86 : 0.895, size: 0.56, url: true }); await D.wait(3.3); D.black(true);
+  } },
+};
+export const TRAILER = ['gone', 'lift', 'day', 'shot', 'bridge', 'climb', 'dance', 'wait', 'find', 'pose', 'ship', 'title'];
+/** for a telephone held upright, in half the time */
+export const SHORT = ['lift', 'day', 'shot', 'pose', 'ship', 'title'];
+export function pulse() {}

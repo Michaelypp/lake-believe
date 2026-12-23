@@ -42,7 +42,8 @@ export class Sound {
       water: () => S.bed(sr, 'water'), rain: () => S.bed(sr, 'rain'), gale: () => S.bed(sr, 'wind'),
     };
     for (const k in jobs) { out[k] = jobs[k](); await idle(); }
-    this.raw = out;
+    this.raw = { ...this.raw, ...out };                    // the village may have brought its own sounds in the meantime
+    this.ready = true;
     if (this.ctx) this.fill();
   }
 
