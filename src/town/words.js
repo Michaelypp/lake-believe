@@ -40,9 +40,11 @@ const W = {
       ship: ['老人说，我们镇子是一条船，发大水也不怕。站到最高的地方看，桅杆都有。', '……他们没说错。六十年了，它还在。', '北边山上，塔底下。钟楼就是那根桅杆。', '点了灯以后最像。天擦黑再去。'],
     },
     wish: {
+      shout: '卖烤肠的：没人停下来。要是有个热闹看，就好了。', lively: '导游：年年都讲，这条街最热闹。到底怎么个热闹法？',
       stream: '直播的小伙子：来点东西吧，什么都行。大点的。', bite: '钓鱼的大叔：哪怕来一条呢。', wed: '拍婚纱的：后头太空了。热闹点，人越多越好。', wait: '井边的老太太：他说他来。我等到开锣，他没来。', show: '小朋友：奶奶说这儿有大戏看。没有啊。', door: '找门的老先生：到了饭点，我妈会站在门口喊我。', dance: '跳舞的阿姨：音响有，扇子有，就缺一个领头的。',
     },
     hint: {
+      shout: ['马戏团进镇那天，就是在你那个坡上集合的。', '天刚亮，六点多。翻跟头的那个，早就起来了。'], lively: ['河边啊。大象要过桥那个早上，谁都来了。', '八点半、九点。退远一点，人才装得下。'],
       stream: ['大的？……大象就是从牌坊底下走进来的。', '一大早，不到七点半。'], bite: ['老周的桶，天天搁在摊子边上。', '白天都在。'], wed: ['人都在广场上，他俩后头。', '走钢丝的时候，全镇的人都在。站到桥头来拍。'], wait: ['你问她等到几点。……她走了以后呢？', '九点前后。他是跑着来的。'], show: ['戏台上啊。', '晚上八点半开锣，唱到散场。'], door: ['孙家老二？他妈喊他，半个镇子都听得见。戏台西边那一排。', '六点来钟，天还亮着。'], dance: ['领头的得会蹦。广场上就有一个，脸画得花花绿绿的。', '半上午到下午两点多，他一直在那儿蹦。'],
     },
     folk: {
@@ -52,10 +54,10 @@ const W = {
       snapper: { near: ['笑一个。……再笑一个。', '后头太空了，拍出来跟证件照似的。'], done: '好好好，人够了！都看镜头，看镜头！……行吧，看天也行。', after: ['这一组，绝了。'], she: '全镇都喝喜酒去了？' },
       oldlady: { near: ['他说，看戏以前，到井边来一趟。', '我等到开锣。他没来。'], done: '……鞋是湿的。', done2: '他来过。', after: ['傻子。掉河里了，也不说一声。'], she: '让她坐一会儿吧。' },
       kid: { near: ['奶奶说，这儿有大戏看。', '没有啊。'], done: '有！真有！', after: ['嘘。开始了。'], she: '让他坐前头，后头看不见。' },
-      vendor: { near: ['烤肠！五块一根，十块三根！', '水底下的镇子，开张做生意的就我一个。'], after: ['慢走啊，回来再来一根。', '那只狗？不是我的。它就爱看。'] },
+      vendor: { near: ['烤肠！五块一根，十块三根！', '没人停下来。……要是有个热闹看，就好了。'], done: '哎哎哎，别挤！排好队！', done2: '边看边吃，十块三根！', after: ['看一个跟头，送一根。', '那只狗？不是我的。它就爱看。'], she: '她那会儿翻一个，能换两个馒头。' },
       tourist: { near: ['这水，还真就到脚脖子。', '我拍了四百多张了。……一张没看。'], after: ['等我回去慢慢看。'] },
       scarfa: { near: ['风来了，快拍快拍！', '……拍了没有？'], after: ['再来一张！刚才我闭眼了。'] },
-      guide: { near: ['大家跟上！这条就是当年最热闹的街。', '……怎么个热闹法，我也没见过。'], after: ['左手边，墙。右手边，也是墙。'] },
+      guide: { near: ['大家跟上！左手边，墙。右手边，也是墙。', '这条就是当年最热闹的街。……怎么个热闹法，我也没见过。'], done: '大家看！左手边，人！右手边，也是人！', done2: '……原来是这么个热闹法。', after: ['借过，借过，让一让。'], she: '那会儿天天这样，也没人觉得热闹。' },
       netkid: { near: ['我看见一条鱼！这么大！', '……又跑了。'], after: ['嘘，它就在那底下。'] },
       painter: { near: ['别动。……哦，我说的是云。', '这片紫色，我调了一上午。'], after: ['画到一半，它又变了。'] },
       dancer: { near: ['一二三四，二二三四！', '停停停，没个领头的，全乱了。'], done: '哎哟，这个带劲！', done2: '跟上跟上，都跟着他！', after: ['五六七八，再来一遍！'], she: '他下了台，从来不笑的。……他笑了？' },
@@ -165,9 +167,11 @@ const W = {
       ship: ['The old people said our village was a ship, so a flood couldn’t hurt it. From high enough you could see it, even the mast.', '… They were right. Sixty years, and it’s still there.', 'On the hill in the north, below the pagoda. The bell tower is the mast.', 'It looks most like one when the lamps are lit. Go at dusk.'],
     },
     wish: {
+      shout: 'The sausage man: nobody stops. If only there were something to look at.', lively: 'The guide: every year I tell them this was the liveliest street. But how lively?',
       stream: 'The boy with the phone: give me something, anything. Something big.', bite: 'The angler: even one would do.', wed: 'The wedding photographer: it’s so empty behind them. The more people the better.', wait: 'The lady at the well: he said he’d come. I waited until the drums began. He didn’t.', show: 'The kid: Granny said there’s a big show here. There isn’t.', door: 'The old man looking for his door: at supper time my mother stood outside and called me.', dance: 'The dancing ladies: we’ve got music, we’ve got fans. All we need is somebody to lead.',
     },
     hint: {
+      shout: ['The day the circus came, they all met right there on your slope.', 'Just after six, at first light. The girl who does the somersaults was already up.'], lively: ['By the canal. The morning the elephant had to cross the bridge, everybody came.', 'Half past eight, nine. Step back, or they won’t all fit in.'],
       stream: ['Something big? … The elephant came in through the gate.', 'First thing in the morning, before half past seven.'], bite: ['Old Zhou always had a bucket beside his stall.', 'It stood there all day.'], wed: ['Everybody was on the square, right behind those two.', 'When she walked the rope, the whole village was there. Take it from the bridge.'], wait: ['Ask her how long she waited. … And after she’d gone?', 'About nine. He came running.'], show: ['On the stage, where else.', 'It began at half past eight and went on until the end.'], door: ['The Suns’ second boy? When his mother called, half the village heard it. The row west of the stage.', 'About six. It was still light.'], dance: ['Somebody who can jump. There was one on the square, with paint all over his face.', 'He was hopping about there from mid-morning until past two.'],
     },
     folk: {
@@ -177,10 +181,10 @@ const W = {
       snapper: { near: ['Smile. … Smile more.', 'It’s so empty behind you. Looks like a passport photo.'], done: 'Yes! That’s a crowd! Everybody look here. Here! … Fine, look at the sky.', after: ['Best set I’ve ever done.'], she: 'So the whole village went to a wedding.' },
       oldlady: { near: ['Before the show, he said, come to the well.', 'I waited until the drums began. He didn’t come.'], done: '… His shoe is wet.', done2: 'He came.', after: ['Silly boy. Fell into the canal and never said a word.'], she: 'Let her sit for a while.' },
       kid: { near: ['Granny said there’s a big show here.', 'There isn’t.'], done: 'There is! There is!', after: ['Shh. It’s starting.'], she: 'Let him sit in front, or he won’t see a thing.' },
-      vendor: { near: ['Sausages! One for five, three for ten!', 'I’m the only shop still open in the whole drowned village.'], after: ['Come back for another one.', 'That dog? Not mine. He just likes to watch.'] },
+      vendor: { near: ['Sausages! One for five, three for ten!', 'Nobody stops. … If only there were something to look at.'], done: 'Hey, hey, no pushing! Get in line!', done2: 'Watch and eat! Three for ten!', after: ['One somersault, one sausage on the house.', 'That dog? Not mine. He just likes to watch.'], she: 'Back then, one of those got her two buns.' },
       tourist: { near: ['It really only goes up to your ankles.', 'I’ve taken four hundred pictures. … Haven’t looked at one.'], after: ['I’ll look at them when I’m home.'] },
       scarfa: { near: ['Here comes the wind! Quick, quick!', '… Did you get it?'], after: ['One more! I had my eyes shut.'] },
-      guide: { near: ['Stay together, please! This was once the liveliest street.', '… How lively? I never saw it either.'], after: ['On your left, a wall. On your right, another wall.'] },
+      guide: { near: ['Stay together, please! On your left, a wall. On your right, another wall.', 'This was once the liveliest street. … How lively? I never saw it either.'], done: 'Look, everybody! On your left, people! On your right, more people!', done2: '… So that’s how lively.', after: ['Excuse me. Excuse me. Coming through.'], she: 'It was like that every day. Nobody thought it was lively.' },
       netkid: { near: ['I saw a fish! This big!', '… Gone again.'], after: ['Shh. It’s right under there.'] },
       painter: { near: ['Don’t move. … Oh, I meant the cloud.', 'I’ve been mixing that purple all morning.'], after: ['Halfway through, and it’s changed again.'] },
       dancer: { near: ['One, two, three, four!', 'Stop, stop. Without a leader it’s a mess.'], done: 'Ooh, he’s got it!', done2: 'Everybody follow him!', after: ['Five, six, seven, eight, and again!'], she: 'Off stage he never smiled. … He’s smiling?' },

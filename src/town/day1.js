@@ -167,6 +167,8 @@ const showcase = (v, S) => { const f = S.project(v.cam, 2.8, LANE + 1.55, 25.6);
     by: who is asking, if it isn't her. gives: this photograph stays with whoever asked, and so does what is in it.
     from, to: the hours it can be done; stand: a good place for it, for when somebody is stuck; spot: where colour comes back */
 const near = (x, z, r) => (o) => Math.hypot(o.p.x - x, o.p.z - z) < r;
+/** the circus, before it set off; and whoever is on the street along the canal */
+const early = near(-2, 64, 4.6), canal = (o) => o.m.person && o.p.z > 4.6 && o.p.z < 11.6 && Math.abs(o.p.x) < 24 && o.p.y < 1.6, FAMILY = ['girl', 'brother', 'mother', 'father'];
 export const ASKS = [
   { id: 'arch', gives: ['arch'], parts: [{ of: 'arch', seen: 0.6 }], hours: [6, 22], stand: [0, 62], spot: [0, 50, 9] },
   { id: 'bridge', parts: [{ of: 'bridge', seen: 0.55, kept: true }], hours: [6, 22], stand: [0, 12], spot: [0, 0, 9] },
@@ -194,6 +196,8 @@ export const ASKS = [
   { id: 'straw', parts: [{ of: 'scarecrow', seen: 0.5, size: 0.09 }], hours: [6, 22], stand: [-54, -19.6], spot: [-57, -21, 9] },
   { id: 'ship', parts: [{ test: (v) => (v.cam.y > 12.4 && v.cam.z < -96 ? 1 : 0) }, { test: (v, S) => (v.cam.y > 12.4 && v.cam.z < -96 ? ship(v, S) : 0) }, { test: (v, S) => (v.cam.y > 12.4 && v.cam.z < -96 ? smooth(17.8, 18.9, S.tau / HOUR + 6) : 0) }], hours: [18.9, 21.8], stand: [-13, -108.2], aim: [12, 3, -42], spot: [-13, -108, 9] },
   // the ones who have come back to look
+  { id: 'shout', by: 'vendor', gives: (h) => h.filter(early).map((q) => q.id), parts: [{ of: ['acrobat', 'clown'], n: 1, seen: 0.45, kept: true, when: early }], hours: [6, 6.35], stand: [1.2, 66], spot: [-4, 60, 7] },
+  { id: 'lively', by: 'guide', gives: (h) => h.filter((q) => canal(q) && !FAMILY.includes(q.id)).map((q) => q.id), parts: [{ few: true, test: (v, S) => Math.min(1, S.keeps(v).filter(canal).length / 7) }], hours: [8.4, 9.2], stand: [-6.5, 5.6], aim: [0.8, 1.5, 8.2], spot: [6, 8, 7] },
   { id: 'stream', by: 'streamer', gives: ['elephant', 'mahout'], parts: [{ of: 'elephant', seen: 0.4, kept: true, when: near(1.7, 45.2, 7.5) }], hours: [6.7, 7.25], stand: [1, 52], spot: [0, 44, 7] },
   { id: 'bite', by: 'hooker', gives: ['creel'], parts: [{ of: 'creel', seen: 0.45, size: 0.05, kept: true }], hours: [6.8, 19.6], stand: [9.5, 8.8], spot: [9, 6, 6] },
   { id: 'wed', by: 'snapper', gives: (h) => h.filter(square).map((q) => q.id), parts: [{ few: true, test: (v, S) => Math.min(1, S.keeps(v).filter(square).length / 7) }], hours: [15.05, 15.8], stand: [0.2, -5.8], spot: [0, -15, 9] },

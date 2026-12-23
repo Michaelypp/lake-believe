@@ -21,7 +21,7 @@ export const FOLK = [
   { id: 'oldlady', mesh: 'oldlady', color: '#a58ac0', x: 8.9, z: -17.9, look: -40, ask: 'wait', h: 1.5 },
   { id: 'kid', mesh: 'kid', color: '#4fa9e0', x: 0.7, z: -27.3, look: 180, ask: 'show', h: 1.35, k: 0.78, hops: true },
   // on the road in, where the sausages are
-  { id: 'vendor', mesh: 'vendor', color: '#e8a13a', x: -6.15, z: 59.3, look: 84, y: hill(-6.15, 59.3) - 0.02, turns: true },
+  { id: 'vendor', mesh: 'vendor', color: '#e8a13a', x: -6.15, z: 59.3, look: 84, ask: 'shout', y: hill(-6.15, 59.3) - 0.02, turns: true },
   { id: 'tourist', mesh: 'tourist', color: '#7fb4d8', x: 2.55, z: 56.6, look: -160, y: hill(2.55, 56.6) - 0.02 },
   { id: 'sitter', mesh: 'oldlady', color: '#d98a6a', x: -7.5, z: 62.2, look: 60, y: hill(-7.5, 62.2) - 0.03, with: 'vendor' },
   // at the canal
@@ -30,7 +30,7 @@ export const FOLK = [
   { id: 'netkid', mesh: 'netkid', color: '#f2b632', x: 13, z: 5.2, look: 90, k: 0.95, h: 1.4, path: { at: [[12.6, 5.3], [21.5, 5.2], [21.5, 6.4], [12.6, 6.3]], v: 1.9, stops: 0.28 } },
   { id: 'painter', mesh: 'painter', color: '#6f7fb0', x: -14.4, z: -6.0, look: 78, h: 1.5 },
   // follow the flag
-  { id: 'guide', mesh: 'guide', color: '#3f8f5a', x: 20, z: 6.2, look: 90, h: 2.3, path: { at: [[30, 6.4], [30, 7.3], [-2, 7.3], [-14, 6.9], [-14, 5.9], [-2, 5.9]], v: 0.95 } },
+  { id: 'guide', mesh: 'guide', color: '#3f8f5a', x: 20, z: 6.2, look: 90, h: 2.3, ask: 'lively', path: { at: [[30, 6.4], [30, 7.3], [-2, 7.3], [-14, 6.9], [-14, 5.9], [-2, 5.9]], v: 0.95 } },
   ...[['#e07a4a', 0.35], ['#7a9fd0', -0.4], ['#d9b64a', 0.3], ['#9a7fc0', -0.3]].map(([color, off], i) => ({ id: `flock${i}`, mesh: 'tourist', color, x: 20, z: 6.2, look: 90, k: [1, 0.94, 0.80, 1.03][i], with: 'guide', behind: 1.5 + i * 1.25, off })),
   // music, on the square
   { id: 'dancer', mesh: 'dancea', color: '#e0457b', x: -6.5, z: -12.3, look: 0, ask: 'dance', dance: 0 },
