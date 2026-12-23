@@ -247,20 +247,20 @@ export class Town {
     return q.when && !q.when(o, this) ? Math.min(1, k) * 0.18 : k >= 1 ? 1 : Math.max(0.2, k * 0.9);
   }
   /** what is wrong with a picture that is nearly right: 'near' (go closer), 'cut' (it doesn't fit in), 'hid' (something is in the way), 'more' (not enough of them).
-      tried: the button has been pressed, so now it can be said as well that it was the right one at the wrong moment ('when') */
+      tried: the button has been pressed, so now it can be said as well that it was the right one at the wrong moment ('when'), or that somebody ('who') or something ('lack') isn't in it at all */
   why(a, v, tried = false) {
-    let late = null; if (a.twice) { const n = a.lit.filter(Boolean).length; if (n && n < a.lit.length && !(tried ? v.some((o) => o.first) : this.first)) return tried ? 'half' : 'layer'; }
+    let late = null, lack = null; const some = tried && a.part?.some((n) => n >= 1); if (a.twice) { const n = a.lit.filter(Boolean).length; if (n && n < a.lit.length && !(tried ? v.some((o) => o.first) : this.first)) return tried ? 'half' : 'layer'; }
     for (const [i, q] of a.parts.entries()) {
-      const n = a.part?.[i] ?? 0; if (n >= 1) continue; if (q.why) { const w = q.why(n, v, this, tried); if (w) return w; } if (n < (tried ? 0.02 : 0.2)) continue; if (q.few) return n >= 0.2 ? 'more' : null; if (q.test) continue;
+      const n = a.part?.[i] ?? 0; if (n >= 1) continue; if (q.why) { const w = q.why(n, v, this, tried); if (w) return w; } if (some && q.of && !q.n && !v.some((o) => [].concat(q.of).includes(o.id) && o.seen > 0.1)) lack ||= this.day.cast.find((c) => c.id === [].concat(q.of)[0])?.person ? 'who' : 'lack'; if (n < (tried ? 0.02 : 0.2)) continue; if (q.few) return n >= 0.2 ? 'more' : null; if (q.test) continue;
       let good = 0;
       for (const o of v) {
         if (![].concat(q.of).includes(o.id)) continue; const seen = Math.max(q.seen ?? 0.45, q.kept ? o.m.need ?? 0.5 : 0), size = Math.max(q.size ?? 0.09, q.kept ? o.m.least ?? 0.10 : 0);
-        if (q.when && !q.when(o, this)) { if (tried && !q.n && o.size >= size && o.seen >= seen) late ||= q.else || 'when'; continue; }
+        if (q.when && !q.when(o, this)) { if (tried && !q.n && o.size >= size * 0.5 && o.seen >= seen * 0.6) late ||= q.else || 'when'; continue; }
         if (o.size < size) { if (o.size > size * (tried ? 0.15 : 0.3)) return 'near'; continue; } if (o.clear < seen) return 'hid'; if (o.seen < seen) return 'cut'; good++;
       }
       if (q.n && good && good < q.n) return 'more';
     }
-    return late;
+    return late || lack;
   }
 
   /** the shutter. Whatever was here from the last photograph is let go */
