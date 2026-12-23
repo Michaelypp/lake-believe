@@ -8,6 +8,7 @@ import { clamp, damp, lerp, smooth } from './gfx/math.js';
 import { LIN } from './stage.js';
 import { T, lang } from './ui/i18n.js';
 import { tale, pageText, words } from './ui/tale.js';
+import { Voice } from './town/voice.js';
 import { save, keep } from './save.js';
 import { fillBlanks } from './core/keepsakes.js';
 
@@ -44,12 +45,12 @@ export class Story extends Walker {
   begin() {
     super.begin();
     const S = this.sim;
-    this.hud.riddle(this.lines[0], S.asks[0]);
+    this.hud.riddle(this.lines[0], S.asks[0]); this.read(this.lines[0]);
     this.hush(this.i ? 1.2 : 0.4);
   }
   /** nothing counts for a moment: she is still talking */
   hush(secs) { this.sim.hush = this.sim.time + secs; }
-  leave() { super.leave(); this.g.sound.quiet?.(1); }
+  leave() { this.toRead = null; this.mouth.hush(); super.leave(); this.g.sound.quiet?.(1); }
 
   /* every frame ------------------------------------------------------------------------ */
   tick(dt, inputDt) {
@@ -64,6 +65,7 @@ export class Story extends Walker {
     if (g.state !== 'walk') return;
     if (L.id === 'shore' && S.asks[0].done && !S.asks[1].done && !this.gone && !this.talk) this.sing(dt);
     if (this.talk && g.clock > this.talk) { this.talk = 0; this.hud.speak(''); }
+    if (this.toRead && !this.talk && g.clock > this.toRead.at) { const q = this.toRead; this.toRead = null; if (this.mouth.say(q.text, { near: 0.8 })) this.talk = g.clock + this.mouth.secs(q.text) + 0.2; }
     if (L.war && (this.rumble -= dt) < 0) { this.rumble = 5 + Math.random() * 9; const a = Math.random() * 1.4 - 0.7; g.sound.play('thunder', { gain: 0.10 + Math.random() * 0.10, rate: 0.7 + Math.random() * 0.4, pan: a, wet: 0.8 }); this.flare = 1; }
     this.flare = damp(this.flare || 0, 0, 3.2, dt);
     if (L.id === 'shore' && S.asks[0].done) { this.dusk = Math.min(1, (this.dusk || 0) + dt / 40); g.skyT = lerp(g.skyT, 1.13, smooth(0, 1, this.dusk)); }      // it does get dark
@@ -237,7 +239,11 @@ export class Story extends Walker {
   }
 
   /* what she says ------------------------------------------------------------------------- */
-  speak(text, secs = 4) { this.voice = text; this.hud.speak(text); this.talk = text ? this.g.clock + secs : 0; if (text) this.g.sound.murmur?.(text, this.i); }
+  speak(text, secs = 4) { this.voice = text; this.toRead = null; this.hud.speak(text); this.talk = text ? this.g.clock + Math.max(secs, this.mouth.secs(text) + 0.6) : 0; if (!text) this.mouth.hush(); else if (!this.mouth.say(text, { near: 0.8 })) this.g.sound.murmur?.(text, this.i); }
+  /** her own voice, where it has been recorded */
+  get mouth() { return (this.g.voice ||= new Voice(this.g.sound)); }
+  /** what she asks for is read out once, when she has finished what she was saying */
+  read(text) { this.toRead = { text, at: this.g.clock + 0.9 }; this.mouth.load(text); }
   name(kind) { const t = tale(); return t.names[kind] || T().kinds[kind]?.[0] || kind; }
   names(w) { return w && w !== true ? Object.fromEntries(Object.entries(w).map(([k, v]) => [k, this.name(v)])) : null; }
 
@@ -310,7 +316,7 @@ export class Story extends Walker {
         this.hud.handoff();
         this.say(tale().turns, 2.2);
       }
-      if (a) { this.hud.riddle(this.lines[a.i], a); this.since = 0; this.idle = 0; this.g.sound.play('swish', { gain: 0.14, wet: 0.4 }); } else if (!S.door) { S.openDoor(); this.g.sound.enough(); if (!this.told.way) { this.told.way = true; this.say(T().ui.doorBehind, 3.4); } }
+      if (a) { this.hud.riddle(this.lines[a.i], a); this.read(this.lines[a.i]); this.since = 0; this.idle = 0; this.g.sound.play('swish', { gain: 0.14, wet: 0.4 }); } else if (!S.door) { S.openDoor(); this.g.sound.enough(); if (!this.told.way) { this.told.way = true; this.say(T().ui.doorBehind, 3.4); } }
     } };
     if (L.id === 'shore' && !S.asks[1].done) this.next.at += 0.6;
   }

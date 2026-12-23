@@ -116,7 +116,7 @@ export class Village {
     if (d.gate) this.unbar(true);
     S.know = d.know ||= {};
     S.flow = d.tips.raise ? 1 : 0;                      // the first look goes to the elephant
-    this.voice ||= new Voice(g.sound); this.saying = false; this.toRead = null; this.t = 0; this.ripples = []; this.ask = -1; this.voiceEnd = 0; this.zone = {}; this.e = 0; this.queue = []; this.lastTau = S.tau; this.late = null; this.dusk = 0; this.marker = null; this.busy = 0; this.fade = {};
+    this.voice = g.voice ||= new Voice(g.sound); this.saying = false; this.toRead = null; this.t = 0; this.ripples = []; this.ask = -1; this.voiceEnd = 0; this.zone = {}; this.e = 0; this.queue = []; this.lastTau = S.tau; this.late = null; this.dusk = 0; this.marker = null; this.busy = 0; this.fade = {};
     this.glow = Object.fromEntries(S.asks.filter((a) => a.done).map((a) => [a.id, 1]));
     this.folk = new Folk(this); this.birds = new Birds(this); this.fin = new Finale(this); this.lost = new Lost(this); this.dog = new Dog(this); this.pose = new Pose(this);
     this.gate();

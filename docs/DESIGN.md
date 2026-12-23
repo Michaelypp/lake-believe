@@ -27,7 +27,7 @@ The version before this one had good single ideas and a wrong shape. Players wer
 
 ## Her voice
 
-Grandma says every one of her lines out loud, 196 in each language. She is on the phone for most of the game and sounds like it: the band between 330 and 3300 Hz, a little overdriven. On the hill at the start, and again at the end when she has walked home by herself, she stands next to you, and the telephone is gone. Nobody has to notice that. It should only feel as if she had come closer.
+Grandma says her lines out loud, in the village (196 in each language) and in her album (285). She is on the phone for most of the game and sounds like it: the band between 330 and 3300 Hz, a little overdriven. On the hill at the start, and again at the end when she has walked home by herself, she stands next to you, and the telephone is gone. Nobody has to notice that. It should only feel as if she had come closer.
 
 A new clue is read out once, a moment after its note appears, unless she is already talking. Everything that follows a line waits for as long as the line takes, and pressing `?` interrupts her, because somebody who asks twice doesn't want to hear the first answer to the end. If a line has no recording, because it has just been rewritten, she hums the few notes she hummed before, and the test says which ones are missing only when it is more than a tenth of them.
 

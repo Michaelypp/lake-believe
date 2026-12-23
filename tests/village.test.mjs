@@ -11,7 +11,7 @@ import { lang } from '../src/ui/i18n.js';
 import { words } from '../src/town/words.js';
 import { SPOKEN } from '../src/town/spoken.js';
 import { keyOf } from '../src/town/voice.js';
-import { herLines, keyOf as herKey } from '../tools/voice/lines.mjs';
+import { albumLines, herLines, keyOf as herKey } from '../tools/voice/lines.mjs';
 
 const W = world(), S = W.make(), range = (a, b, n = 6) => Array.from({ length: n }, (_, i) => at(a) + (at(b) - at(a)) * (i + 0.5) / n);
 const has = (l, x, z, y = null, r = 1.3) => l.some((p) => Math.hypot(p[0] - x, p[2] - z) < r && (y === null || Math.abs(p[1] - y) < 0.8));
@@ -77,7 +77,7 @@ test('both languages say everything', () => {
 });
 test('Grandma has said nearly everything she says', () => {
   for (const id of Object.keys(SPOKEN)) {
-    const l = herLines(id), have = l.filter((t) => SPOKEN[id]?.[keyOf(t)]); assert.ok(have.length / l.length > 0.9, `${id}: ${l.length - have.length} lines are new and still without a voice, see tools/voice/grandma.py`);
+    const l = [...herLines(id), ...albumLines(id)], have = l.filter((t) => SPOKEN[id]?.[keyOf(t)]); assert.ok(have.length / l.length > 0.9, `${id}: ${l.length - have.length} lines are new and still without a voice, see tools/voice/grandma.py`);
     for (const k in SPOKEN[id]) { assert.ok(existsSync(new URL(`../assets/voice/${id}/${k}.mp3`, import.meta.url)), `${id}/${k}`); assert.ok(SPOKEN[id][k] > 0.3 && SPOKEN[id][k] < 22, `${id}/${k} takes ${SPOKEN[id][k]} s`); }
   }
   assert.equal(keyOf('两个大黄。'), herKey('两个大黄。'));

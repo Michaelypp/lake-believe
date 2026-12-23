@@ -363,7 +363,7 @@ export class Game {
     this.tut = null; say(t.keep); await this.sleep(3200); say(t.go); await this.sleep(2600); say('');
   }
 
-  hold() { this.held = this.state; this.state = 'paused'; this.look.on = false; this.look.unlock(); }
+  hold() { this.voice?.hush(); this.held = this.state; this.state = 'paused'; this.look.on = false; this.look.unlock(); }
   ask(news) {
     const was = this.held;
     this.held = null;

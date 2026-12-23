@@ -109,7 +109,9 @@ def alike(a, b):
     """how much of it was understood. Chinese is compared by sound: 他 and 它 are the same to the ear"""
     try:
         from pypinyin import lazy_pinyin
-        a, b = (lazy_pinyin(bare(t).replace(' ', '')) if re.search(r'[\u4e00-\u9fff]', a) else bare(t).split() for t in (a, b))
+        zh = re.search(r'[\u4e00-\u9fff]', a)
+        a, b = (bare(t).replace(' ', '') for t in (a, b))
+        a, b = (lazy_pinyin(t) if zh else t for t in (a, b))
     except ImportError:
         a, b = bare(a), bare(b)
     return difflib.SequenceMatcher(None, list(a), list(b)).ratio()
@@ -175,11 +177,18 @@ def main():
                 subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', w.name, '-ac', '1', '-c:a', 'libmp3lame', '-b:a', '40k', path], check=True)
             done[key] = round(len(x) / SR, 1)
             print(lang, key, done[key], text[:60], '|', note, flush=True)
+            if i % 10 == 9:
+                table[lang] = done
+                write(table)
         table[lang] = {k: done[k] for k, _ in lines[lang] if k in done}
         gone = {k for k, _ in lines[lang]}
         for f in os.listdir(os.path.join(OUT, lang)):
             if f[:-4] not in gone:
                 os.remove(os.path.join(OUT, lang, f))
+    write(table)
+
+
+def write(table):
     with open(TABLE, 'w', encoding='utf8') as fh:
         fh.write('// How long Grandma takes to say each of her lines, in seconds. Written by tools/voice/grandma.py; the keys are made in voice.js.\nexport const SPOKEN = ' + json.dumps(table, separators=(',', ':')) + ';\n')
 
