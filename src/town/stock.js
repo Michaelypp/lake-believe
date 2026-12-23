@@ -1,0 +1,35 @@
+// Things that move about, or that a photograph can bring along: each a mesh of its own, standing on the ground, facing +z.
+import { Builder, M } from './kit.js';
+import { arch, bridge, lantern } from './houses.js';
+import { P } from './props.js';
+import { BRIDGE, ROPE } from './map.js';
+import { LANE } from './houses.js';
+
+const make = (fn, geo = true) => { const B = new Builder({ geo }); fn(B); return B; };
+/** the middle of the bridge as something to stand on */
+export const spanSolids = () => make((B) => bridge(B, { ...BRIDGE, from: BRIDGE.gap[0] - 0.1, to: BRIDGE.gap[1] + 0.1 }), false).solids;
+
+const L = Math.hypot(ROPE.b[0] - ROPE.a[0], ROPE.b[1] - ROPE.a[1]);
+export const STOCK = {
+  arch: (B) => arch(B, 'lost'),
+  bridge: (B) => B.in(0, 0, 0, -LANE, () => bridge(B, { ...BRIDGE, from: BRIDGE.gap[0] - 0.1, to: BRIDGE.gap[1] + 0.1 })),
+  cart: (B) => P.cart(B),
+  ladder: (B) => P.ladder(B, 3.3, 0.0),
+  treeladder: (B) => { for (const x of [-0.27, 0.27]) B.tube([[x, 0, 0], [x, 5.5, -1.72]], 0.04, M.plank); for (let i = 1; i < 17; i++) { const t = i / 17; B.tube([[-0.27, 5.5 * t, -1.72 * t], [0.27, 5.5 * t, -1.72 * t]], 0.028, M.plank, { seg: 5 }); } },
+  rope: (B) => { const n = 24, pts = Array.from({ length: n + 1 }, (_, i) => [0, (ROPE.y1 - ROPE.y0) * i / n - 0.03, -L / 2 + L * i / n]); B.tube(pts, 0.032, M.straw, { seg: 6 }); for (let i = 1; i < 12; i++) { const t = i / 12, y = (ROPE.y1 - ROPE.y0) * t - 0.06, z = -L / 2 + L * t; const a = B.v(-0.13, y, z, 1, 0, 0, [M.red, M.yellow, M.blue][i % 3]), b = B.v(0.13, y, z, 1, 0, 0, [M.red, M.yellow, M.blue][i % 3]), c = B.v(0, y - 0.34, z, 1, 0, 0, [M.red, M.yellow, M.blue][i % 3]); B.mesh.t(a, b, c); B.mesh.t(a, c, b); } },
+  umbrella: (B) => { const n = 12, r = 0.86; for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, b = (i + 1) / n * Math.PI * 2, c = (a + b) / 2, m = i % 2 ? M.white : M.red; B.sheet([Math.sin(a) * r, 0.52, Math.cos(a) * r], [Math.sin(b) * r, 0.52, Math.cos(b) * r], [Math.sin(b) * 0.03, 0.86, Math.cos(b) * 0.03], [Math.sin(a) * 0.03, 0.86, Math.cos(a) * 0.03], [Math.sin(c) * 0.4, 0.9, Math.cos(c) * 0.4], m, { both: true }); B.tube([[Math.sin(a) * 0.45, 0.68, Math.cos(a) * 0.45], [0, 0.42, 0]], 0.008, M.wood, { seg: 3 }); } B.tube([[0, -0.35, 0], [0, 0.98, 0]], 0.018, M.wood); },
+  shut: (B) => { B.lathe(0, 0, [[0.02, -0.35], [0.05, -0.1], [0.07, 0.4], [0.015, 0.62]], M.red, { seg: 8 }); },
+  fish: (B) => { B.blob(0, 0.05, 0, 0.17, M.metal, { seg: 9, flat: 0.45, rough: 0.02, tint: 1.45 }); B.sheet([-0.16, 0.05, 0], [-0.30, -0.04, 0], [-0.27, 0.05, 0], [-0.30, 0.14, 0], [0, 0.2, 1], M.metal, { both: true, tint: 1.3 }); B.blob(0.12, 0.09, 0.05, 0.02, M.black, { seg: 5 }); },
+  tripod: (B) => P.camera(B),
+  dinner: (B) => { P.table(B, 1.0, 0.72, false); for (const [x, z, m, h] of [[0, 0, M.white, 0.10], [0.26, 0.10, M.blue, 0.06], [-0.24, 0.16, M.white, 0.06], [0.06, -0.28, M.blue, 0.06]]) { B.lathe(x, z, [[0.05, 0.72], [0.11, 0.72 + h * 0.6], [0.13, 0.72 + h], [0.11, 0.72 + h]], m, { seg: 9 }); B.blob(x, 0.72 + h * 0.95, z, 0.095, x === 0 ? M.orange : z > 0.12 ? M.leaf : M.white, { seg: 7, flat: 0.5 }); } for (const [x, z] of [[0.38, 0.38], [-0.38, 0.38], [0.38, -0.38], [-0.38, -0.38]]) { B.lathe(x, z, [[0.03, 0.72], [0.065, 0.76], [0.07, 0.79]], M.white, { seg: 8 }); B.blob(x, 0.79, z, 0.055, M.white, { seg: 6, flat: 0.6 }); } },
+  wellmoon: (B) => { B.lathe(0, 0, [[0.40, 0.0], [0.36, 0.012], [0.001, 0.02]], M.glow, { seg: 20, ex: 1 }); for (const [x, z, r] of [[-0.12, 0.05, 0.07], [0.10, 0.12, 0.05], [0.06, -0.14, 0.06]]) B.lathe(x, z, [[r, 0.021], [0.001, 0.024]], M.yellow, { seg: 9, ex: 1 }); },
+  ferry: (B) => P.boat(B, { lit: 0.4 }),
+  creel: (B) => P.creel(B),
+  /** opens on the water where something has been remembered */
+  bloom: (B) => { for (const [x, z, r] of [[0, 0, 0.36], [0.46, 0.18, 0.27], [-0.30, 0.36, 0.24]]) { B.lathe(x, z, [[0.001, 0.012], [r * 0.6, 0.014], [r, 0.030]], M.leaf, { seg: 11, tint: 1.15 }); } for (const [n, r, y, s] of [[8, 0.105, 0.10, 0.085], [6, 0.055, 0.15, 0.075]]) for (let i = 0; i < n; i++) { const a = i / n * 6.283 + y * 9; B.in(Math.sin(a) * r, Math.cos(a) * r, a * 57.3, y, () => B.blob(0, 0, 0, s, M.pink, { seg: 6, flat: 1.5, rough: 0.02, low: 0.8, tint: 1.04 })); } B.blob(0, 0.17, 0, 0.035, M.yellow, { seg: 6 }); },
+  pads: (B) => { for (let i = 0; i < 9; i++) { const a = i * 2.4, q = 0.42 * Math.sqrt(i) + 0.05, r = 0.20 + 0.16 * ((i * 0.37) % 1); B.lathe(Math.sin(a) * q, Math.cos(a) * q, [[0.001, 0.008], [r * 0.7, 0.010], [r, 0.024]], M.leaf, { seg: 10, tint: 0.9 + 0.3 * ((i * 0.61) % 1) }); } },
+  /** one half of her gate, hung on the left */
+  leaf: (B) => { B.boards(0, 0.72, 0.03, 2.5, 0, M.lacquer, { n: 3, seed: 4, tint: 0.92 }); for (const y of [0.5, 2.0]) B.box(0, 0.72, y - 0.05, y + 0.05, -0.06, -0.03, M.wood, {}); B.in(0.58, 0.045, 0, 1.22, () => { B.lathe(0, 0, [[0.001, 0], [0.05, 0.02], [0.001, 0.06]], M.gold, { seg: 8 }); B.tube([[0, 0, 0.02], [0.05, -0.07, 0.03], [0, -0.13, 0.03], [-0.05, -0.07, 0.03], [0, 0, 0.02]], 0.010, M.gold, { seg: 4 }); }); },
+  gauge: (B) => { for (let i = 0; i < 12; i++) B.box(-0.07, 0.07, -1.2 + i * 0.3, -0.9 + i * 0.3, -0.02, 0.02, i % 2 ? M.red : M.white, { flat: true }); },
+};
+export function stockMeshes() { const out = {}; for (const k in STOCK) { const B = make(STOCK[k]); if (B.mesh.ni) out[k] = B.mesh; } return out; }

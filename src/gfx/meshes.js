@@ -54,7 +54,7 @@ export function* unpack(buf, heads) {
 }
 
 /** builds the models of one pack; between them the page gets time to draw */
-async function build(gl, out, data, heads) {
+export async function build(gl, out, data, heads) {
   let t = performance.now();
   for (const { h, vb, idx } of unpack(await gunzip(data), heads)) {
     const vao = gl.createVertexArray();

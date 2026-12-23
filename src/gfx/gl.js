@@ -55,7 +55,7 @@ export class Program {
         case gl.FLOAT_VEC4: gl.uniform4fv(u.loc, v); break;
         case gl.FLOAT_MAT4: gl.uniformMatrix4fv(u.loc, false, v); break;
         case gl.INT: case gl.BOOL: gl.uniform1i(u.loc, v); break;
-        case gl.SAMPLER_2D:
+        case gl.SAMPLER_2D: case gl.SAMPLER_2D_SHADOW:
           gl.activeTexture(gl.TEXTURE0 + v[0]);
           gl.bindTexture(gl.TEXTURE_2D, v[1]);
           gl.uniform1i(u.loc, v[0]);

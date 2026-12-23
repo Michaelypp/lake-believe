@@ -26,6 +26,7 @@ import { Saying } from './saying.js';
 import { unpackSaying, sayingsIn } from './core/sayings.js';
 import { STORY, ROLL } from './core/story.js';
 import { LEVELS } from './core/levels.js';
+import { Village } from './town/town.js';
 import { fovFor } from './core/walk.js';
 import { decode as decodeSame, dailyPicture } from './core/same.js';
 import { MESH_INFO } from './gfx/meshes.js';
@@ -46,6 +47,8 @@ export class Game {
     this.walk = new Walker(this);        // the feet; this.walker is set while they are in use
     this.story = new Story(this, this.walk.hud);
     this.saying = new Saying(this, this.walk.hud);
+    this.village = new Village(this);
+    this.town = null;                    // set while you are in it
     this.walker = null;
     this.state = 'boot';
     this.lids = 1;                       // 1 = eyes shut
@@ -64,7 +67,7 @@ export class Game {
       if (!$('.sheet')) $('.title .btn.main, .book:not(.whole) .btn.main, .dawn.ready')?.click();
     };
     // the mouse was let go (Esc). Wait a moment first: if it was let go because of another tab, leave() deals with it
-    this.look.onLock = (on) => { if (!on) setTimeout(() => { if (!document.hidden && !this.look.locked && (this.state === 'day' || this.state === 'walk') && !this.look.noLock && this.look.wantLock) this.pause(); }, 80); };
+    this.look.onLock = (on) => { if (!on) setTimeout(() => { if (!document.hidden && !this.look.locked && (this.state === 'day' || this.state === 'walk' || this.state === 'village') && !this.look.noLock && this.look.wantLock) { if (this.town) this.town.pauseNow(); else this.pause(); } }, 80); };
     this.hud.shutter.addEventListener('pointerdown', (e) => { e.preventDefault(); this.press(); });
     addEventListener('resize', () => { this.dirty = true; });
     addEventListener('hashchange', async () => { await this.whole(); this.follow(); });
@@ -104,6 +107,7 @@ export class Game {
     if (riddle) return go(() => this.saying.guess(riddle));
     if (say) return go(() => (sayingsIn(lang.id).includes(say[1]) ? this.saying.play(say[1]) : this.saying.open()));
     if (h === '#today') return go(() => this.startToday());
+    if (h === '#village') return go(() => this.village.open());
     return false;
   }
   /** the photograph everybody gets today */
@@ -129,6 +133,7 @@ export class Game {
   /* the rule doesn't stop at the edge of the window: look at another tab and everything here changes too */
   leave() {
     this.leftAt = performance.now();
+    if (this.town) { this.town.pauseNow(); return; }
     if ((this.state === 'day' && !this.tut) || this.state === 'walk') this.hold();
     const names = T().ui.absentTabs, icon = $('link[rel=icon]'), kinds = Object.keys(KINDS).filter((k) => KINDS[k].tier >= 0 && k in this.R.meshes);
     let i = 0;
@@ -174,6 +179,7 @@ export class Game {
     if (this.lake && (this.state === 'day' || this.state === 'count') && Math.abs(base - this.baseFov) > 0.03) { this.lake.reshape(base); this.stage.views.clear(); }
     this.baseFov = base; this.look.most = base < 0.95 ? 2 : 2.6;
     this.walker?.sim?.setView(this.aspect, base);
+    this.town?.layout();
     if (this.titleLake) {
       // Measure using the current arrangement even on the first frame after rotation.
       if (this.titleLake.tall !== TitleLake.upright(this.aspect)) this.titleLake.build(this.aspect, base);
@@ -199,7 +205,7 @@ export class Game {
 
   /* moving between scenes --------------------------------------------------------- */
   go() { this.speed = 1; this.hud.clearSum(); this.hud.say(''); this.hud.label(''); for (const n of this.hud.over.querySelectorAll('.pay,.fly,.pop')) n.remove(); return ++this.token; }
-  async shut(ms = 260) { this.lidsTo = 1; this.lidSpeed = 1000 / ms; await this.sleep(ms + 30); await this.whole(); this.walker?.leave(); }
+  async shut(ms = 260) { this.lidsTo = 1; this.lidSpeed = 1000 / ms; await this.sleep(ms + 30); await this.whole(); this.walker?.leave(); this.town?.leave(); }
   /** on a slow connection the eyes stay shut until everything has arrived */
   async whole() {
     if (this.R.whole) return;
@@ -364,6 +370,7 @@ export class Game {
   paintAgain() { const L = this.lake, d = this.week.day, t = T(), q = this.week.request; this.hud.last = {}; this.hud.note(q && !q.done ? this.mail() : null, q?.pay); this.hud.day(this.mode === 'daily' ? t.ui.daily : d <= DAYS ? t.days[d] : t.dayN(d), L.weather, () => this.pause()); this.hud.gear([...this.week.gear]); this.hud.film(L.films, this.shots); }
 
   key(k) {
+    if (this.town) return this.town.key(k);
     if (k === 'h' && this.state === 'walk' && this.walker?.tale) { this.walker.hint(); return true; }
     if (this.state === 'paused' && k === 'p') { $('.sheet .panel.small .btn.main')?.click(); return true; }
     if (k === 'f' && this.state === 'walk' && this.walker?.level.id === 'shore') { this.walker.sit(); return true; }
@@ -374,6 +381,7 @@ export class Game {
   }
 
   press() {
+    if (this.town) { this.town.press(); return; }
     if (this.state === 'count') { this.speed = 6; return; }
     if (this.state === 'stroll') { this.snapStroll(); return; }
     if (this.state === 'walk') { this.walker.press(); return; }
@@ -676,6 +684,7 @@ export class Game {
     this.pitch0 = damp(this.pitch0 || 0, this.titleLake ? this.titlePitch || 0 : 0.012, 3, dt);
     if (this.sayUntil && this.clock > this.sayUntil) { this.sayUntil = 0; this.hud.say(''); }
 
+    if (this.town) { this.town.tick(dt, inputDt); this.hud.tick(dt); this.sound.update({ light: 0.7 }); return; }
     const L = this.lake;
     if (this.state === 'title' && this.titleLake) this.tickTitle(dt, inputDt);
     else if (this.walker?.sim) { if (this.state === 'walk' || this.state === 'stroll') this.walker.tick(dt, inputDt); else this.stage.update(dt * (this.state === 'paused' ? 0.1 : 1), null); }
@@ -766,6 +775,7 @@ export class Game {
   draw() {
     const L = this.lake || this.titleLake || this.view || this.walker?.sim;
     this.drew = false;
+    if (this.town) { if (this.R.w > 1 && !this.R.gl.isContextLost() && !(this.lids >= 1 && this.lidsTo >= 1)) { this.town.draw(); this.drew = true; } return; }
     if (!L || this.R.w < 2 || this.R.gl.isContextLost()) return;
     if (this.lids >= 1 && this.lidsTo >= 1 && this.state !== 'dawn') return;
     if (this.state === 'dawn' || this.state === 'dark' || this.state === 'end' || this.state === 'card') return;

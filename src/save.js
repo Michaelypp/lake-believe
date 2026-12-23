@@ -2,7 +2,7 @@
 import { dayNumber } from './core/daily.js';
 
 const KEY = 'lake-believe.v1';
-const fresh = () => ({ runs: 0, wins: 0, best: 0, bestPhoto: 0, bestDay: 0, letters: 0, tutored: false, seenKinds: {}, seenGear: {}, camera: 'simple', unlocked: { simple: true }, daily: {}, walk: { at: 0, done: {} }, story: { told: false, at: 0, done: {}, kept: null, packed: [], ending: null, endings: {}, answer: null, both: false, through: false }, same: {}, say: {}, sayTold: false, walkTold: false, zoomTold: false, framed: false, set: { music: true, sfx: true, sens: 1, inertia: 0.3, grid: false, lang: null, calm: false, gyro: false } });
+const fresh = () => ({ runs: 0, wins: 0, best: 0, bestPhoto: 0, bestDay: 0, letters: 0, tutored: false, seenKinds: {}, seenGear: {}, camera: 'simple', unlocked: { simple: true }, daily: {}, walk: { at: 0, done: {} }, village: { told: false, done: {}, pos: null, tips: {}, heard: {}, crossed: false }, story: { told: false, at: 0, done: {}, kept: null, packed: [], ending: null, endings: {}, answer: null, both: false, through: false }, same: {}, say: {}, sayTold: false, walkTold: false, zoomTold: false, framed: false, set: { music: true, sfx: true, sens: 1, inertia: 0.3, grid: false, lang: null, calm: false, gyro: false } });
 export const save = fresh();
 try {
   const d = JSON.parse(localStorage.getItem(KEY) || 'null');

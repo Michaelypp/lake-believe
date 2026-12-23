@@ -94,6 +94,13 @@ export class Sound {
     this.nextChord = this.nextNote = c.currentTime + 0.1;
   }
 
+  /** one more sound, rendered somewhere else */
+  add(name, d) {
+    (this.raw ||= {})[name] = d;
+    if (!this.buf) return;
+    const b = this.ctx.createBuffer(1, d.length, 44100); b.copyToChannel(d, 0); this.buf[name] = b;
+  }
+
   applyMix() {
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
@@ -118,7 +125,7 @@ export class Sound {
     const c = this.ctx;
     let b = this.beds[name];
     if (!b) {
-      if (!vol) return;
+      if (!vol || !this.buf[name]) return;
       const src = c.createBufferSource(), g = c.createGain();
       src.buffer = this.buf[name]; src.loop = true; g.gain.value = 0.0001;
       src.connect(g); g.connect(this.sfx); src.start(c.currentTime, Math.random() * 4);

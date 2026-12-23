@@ -1,0 +1,90 @@
+/* The village: a camera in your hands, a note from Grandma, and her voice on the phone. */
+.village #over .corner, .village #over .slip, .village #over .lastpic { display: none; }
+.village #lake { cursor: default; }
+
+.vfinder { position: absolute; pointer-events: none; opacity: 0; z-index: 2; }
+.vfinder::before { content: ''; position: absolute; inset: -15px -15px -66px; border-radius: 20px; padding: 15px 15px 66px; background: linear-gradient(180deg, #2b2431, #1c1722 60%, #17121c); box-shadow: 0 18px 50px rgba(15, 8, 22, .45), inset 0 0 0 1.5px rgba(255, 255, 255, .13), inset 0 0 0 5px rgba(0, 0, 0, .25); -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+.vfinder::after { content: ''; position: absolute; inset: 0; border-radius: 3px; box-shadow: inset 0 0 0 1.5px rgba(0, 0, 0, .45), inset 0 0 34px rgba(20, 10, 10, .30); transition: box-shadow .18s; }
+.vfinder.ready::after { box-shadow: inset 0 0 0 5px var(--yellow), inset 0 0 44px rgba(255, 203, 43, .42); }
+.vgrid { position: absolute; inset: 0; opacity: .20; background: linear-gradient(90deg, transparent calc(33.33% - .5px), #fff 0 calc(33.33% + .5px), transparent 0 calc(66.66% - .5px), #fff 0 calc(66.66% + .5px), transparent 0), linear-gradient(transparent calc(33.33% - .5px), #fff 0 calc(33.33% + .5px), transparent 0 calc(66.66% - .5px), #fff 0 calc(66.66% + .5px), transparent 0); }
+.vtop { position: absolute; left: 12px; top: 9px; }
+.vtime { font-weight: 900; font-size: 17px; color: #fff; padding: 4px 11px 5px; border-radius: 99px; background: rgba(23, 19, 31, .52); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.vfinder.still .vtime { background: var(--yellow); color: var(--ink); }
+
+.vstrip { position: absolute; left: 0; right: 0; bottom: -58px; height: 50px; pointer-events: auto; cursor: ew-resize; touch-action: none; padding: 0 12px; }
+.vrule { position: relative; height: 100%; }
+.vrule > i { position: absolute; bottom: 21px; width: 2px; height: 7px; margin-left: -1px; border-radius: 1px; background: rgba(255, 226, 190, .38); } .vrule > i.big { height: 12px; background: rgba(255, 226, 190, .72); }
+.vrule > i b { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); font: 800 12.5px/1 Round, "PingFang SC", sans-serif; color: rgba(255, 226, 190, .75); font-style: normal; }
+.vrule > .vneedle { bottom: 18px; height: 24px; width: 3px; margin-left: -1.5px; background: #ff5b3a; box-shadow: 0 0 10px rgba(255, 91, 58, .8); }
+.vrule > .vsun { bottom: 34px; width: 15px; height: 15px; margin-left: -7.5px; border-radius: 50%; background: #ffcb2b; box-shadow: 0 0 12px rgba(255, 203, 43, .8); } .vrule > .vsun.moon { background: transparent; box-shadow: inset 5px -3px 0 0 #ffe7a8; }
+
+.vmarks { position: absolute; inset: 0; overflow: hidden; }
+.vmark { position: absolute; opacity: 0; transition: opacity .15s; --c: rgba(255, 255, 255, .95); --l: 20px; --t: 3.5px; filter: drop-shadow(0 0 2px rgba(23, 19, 31, .65));
+  background: linear-gradient(var(--c) 0 0) 0 0 / var(--l) var(--t), linear-gradient(var(--c) 0 0) 0 0 / var(--t) var(--l), linear-gradient(var(--c) 0 0) 100% 0 / var(--l) var(--t), linear-gradient(var(--c) 0 0) 100% 0 / var(--t) var(--l), linear-gradient(var(--c) 0 0) 0 100% / var(--l) var(--t), linear-gradient(var(--c) 0 0) 0 100% / var(--t) var(--l), linear-gradient(var(--c) 0 0) 100% 100% / var(--l) var(--t), linear-gradient(var(--c) 0 0) 100% 100% / var(--t) var(--l); background-repeat: no-repeat; }
+.vmark.on { opacity: 1; } .vmark.part { --c: var(--yellow); } .vmark.half { opacity: .5; --l: 9px; }
+.vnote { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); white-space: nowrap; font-weight: 900; font-size: 17px; color: #fff; padding: 6px 14px 7px; border-radius: 99px; background: rgba(23, 19, 31, .66); opacity: 0; transition: opacity .2s; } .vnote.on { opacity: 1; }
+
+.vbox { position: absolute; left: calc(22px + var(--sal)); top: calc(20px + var(--sat)); width: min(330px, 26vw); z-index: 3; pointer-events: none; } .vbox.none { display: none; } .vpad { position: relative; }
+.vslip { position: relative; display: block; width: 100%; padding: 15px 18px 12px; text-align: left; background: var(--paper); color: var(--ink); border-radius: 4px; box-shadow: 0 10px 26px rgba(20, 12, 30, .34); transform: rotate(-1.1deg); pointer-events: auto; cursor: pointer; }
+.vslip.wish { background: #dcebf3; transform: rotate(.9deg); }
+.vslip:empty { display: none; }
+.vline { display: block; font-size: 23px; line-height: 1.42; text-wrap: pretty; } :lang(zh-CN) .vline, :lang(zh-CN) .voice.phone p { word-break: keep-all; overflow-wrap: anywhere; }
+.vfoot { display: flex; align-items: center; justify-content: space-between; margin-top: 9px; padding-right: 24px; } .vcount { font: 800 13.5px Round, "PingFang SC", sans-serif; color: #8d8497; font-variant-numeric: tabular-nums; }
+.vdots { display: flex; gap: 9px; } .vdots i { width: 15px; height: 15px; border-radius: 50%; border: 2.5px solid #b9b0c2; transition: background .15s, border-color .15s, box-shadow .15s; } .vdots i.on { background: var(--yellow); border-color: #e0a800; box-shadow: 0 0 0 4px rgba(255, 203, 43, .3); }
+.vslip.come { animation: vcome .42s cubic-bezier(.2, 1.15, .4, 1) both; } @keyframes vcome { from { translate: -26px -8px; rotate: -5deg; opacity: 0; } }
+.vslip.ready { box-shadow: 0 0 0 5px var(--yellow), 0 10px 26px rgba(20, 12, 30, .34); } .vslip.got { animation: vgot .7s cubic-bezier(.2, 1.4, .4, 1) both; } @keyframes vgot { 0% { scale: 1; } 35% { scale: 1.09; rotate: 1.4deg; } 100% { scale: 1; } }
+
+.vask { position: absolute; right: -16px; bottom: -14px; width: 42px; height: 42px; border-radius: 50%; background: var(--yellow); color: var(--ink); font: 900 23px/1 Round, "PingFang SC", sans-serif; box-shadow: 0 5px 14px rgba(20, 12, 30, .32); pointer-events: auto; cursor: pointer; transition: scale .15s; } .vask:hover { scale: 1.1; }
+.vway { display: none; align-items: center; gap: 9px; margin: 13px 0 0 6px; padding: 6px 15px 6px 9px; width: max-content; border-radius: 99px; background: rgba(23, 19, 31, .74); color: #fff; font: 800 16px Round, "PingFang SC", sans-serif; font-variant-numeric: tabular-nums; } .vway.on { display: flex; }
+.vway i { width: 24px; height: 24px; background: var(--yellow); clip-path: polygon(50% 0, 92% 92%, 50% 70%, 8% 92%); } .vway.here { padding: 8px; } .vway.here i { clip-path: circle(38%); animation: vhere 1s ease-in-out infinite alternate; } @keyframes vhere { to { scale: .6; } }
+.vrule > i.vband { display: none; bottom: 14px; height: 32px; margin: 0; border-radius: 6px; background: rgba(255, 203, 43, .34); box-shadow: 0 0 12px rgba(255, 203, 43, .35); } .vrule > i.vband.on { display: block; }
+
+.vtalk { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
+.vbub { position: absolute; width: 0; height: 0; opacity: 0; transition: opacity .2s; } .vbub.on { opacity: 1; }
+.vbub span { position: absolute; left: 0; bottom: 0; transform: translateX(-50%) scale(var(--k, 1)); transform-origin: 50% 100%; width: max-content; max-width: min(340px, 60vw); padding: 11px 17px 12px; border-radius: 20px; background: rgba(255, 255, 255, .96); color: var(--ink); font-size: 21px; line-height: 1.36; text-align: center; text-wrap: balance; box-shadow: 0 6px 18px rgba(20, 12, 30, .26); }
+.vbub span::after { content: ''; position: absolute; left: 50%; bottom: -8px; width: 18px; height: 18px; margin-left: -9px; background: inherit; border-radius: 0 0 5px 0; transform: rotate(45deg); z-index: -1; }
+.vbub.come span { animation: vbub .3s cubic-bezier(.2, 1.5, .4, 1) both; } @keyframes vbub { from { opacity: 0; scale: .7; } }
+.vfly { position: absolute; z-index: 6; padding: 8px 8px 20px; background: #f8f7f4; border-radius: 3px; box-shadow: 0 10px 26px rgba(20, 12, 30, .36); pointer-events: none; }
+
+.vlast { position: absolute; right: calc(24px + var(--sar)); bottom: calc(24px + var(--sab)); z-index: 2; }
+.vprint { width: 150px; padding: 8px 8px 20px; background: #f8f7f4; border-radius: 3px; box-shadow: 0 10px 26px rgba(20, 12, 30, .36); transform: rotate(2.2deg); } .vprint img { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; border-radius: 1px; }
+.vprint.keeps { box-shadow: 0 0 0 4px var(--yellow), 0 10px 26px rgba(20, 12, 30, .36); } .vlast.come .vprint { animation: vprint .55s .1s cubic-bezier(.2, 1.2, .4, 1) both; } @keyframes vprint { from { translate: -40vw -20vh; scale: 2.2; rotate: -8deg; opacity: 0; } }
+
+.vtip { text-wrap: balance; position: absolute; left: 50%; bottom: 5%; transform: translateX(-50%); padding: 10px 22px 11px; border-radius: 99px; background: rgba(23, 19, 31, .78); color: #fff; font-weight: 900; font-size: 19px; line-height: 1.3; text-align: center; opacity: 0; transition: opacity .25s; z-index: 4; max-width: min(640px, calc(100% - 32px)); width: max-content; } .vtip.on { opacity: 1; }
+.village #over:has(.vtip.on) .voice { bottom: 13%; }
+.vend { position: absolute; inset: 0; z-index: 7; display: grid; place-items: center; }
+.voice.phone { z-index: 4; } .vdown { display: none; }
+@media (min-width: 761px) and (not (pointer: coarse)) {      /* with the camera up, words and hints go to the sides */
+  .village #over:has(.vfinder.up) .voice.phone { left: calc(22px + var(--sal)); bottom: 26px; transform: none; max-width: 27vw; } .village #over:has(.vfinder.up) .voice.phone p { font-size: 20px; }
+  .village #over:has(.vfinder.up) .vtip { left: auto; right: 24px; bottom: 26px; transform: none; max-width: 25vw; border-radius: 22px; } .village #over:has(.vfinder.up) .vlast { opacity: 0; }
+}
+.vbefore .lines { max-width: 24em; justify-items: center; text-align: center; }
+
+.vbook .vleaves { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 26px 22px; margin: 26px 0 30px; } .vleaf { margin: 0; } .vleaf .pic { aspect-ratio: 1; background: #3a3540; border: 8px solid #f8f7f4; box-shadow: 0 8px 20px rgba(0, 0, 0, .4); overflow: hidden; } .vleaf.none .pic { border-color: #4a4453; background: #2b2730; } .vleaf img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.vleaf figcaption { color: #f4efe6; font-size: 19px; line-height: 1.45; margin-top: 12px; text-wrap: pretty; } .vleaf.none figcaption { color: #a89fae; } .vbook .vleaf .vafter { color: #ffd98a; font-size: 17.5px; line-height: 1.45; margin: 6px 0 0; } .vfull { color: #ffd98a; font-size: 24px; }
+
+@media (max-width: 760px), (pointer: coarse) {
+  .vbox { left: 12px; top: calc(12px + var(--sat)); width: min(300px, calc(100% - 92px)); } .vslip { padding: 11px 14px 9px; } .vbub span { font-size: 17px; padding: 8px 13px 9px; } .vline { font-size: 18px; } .vdots i { width: 13px; height: 13px; }
+  .vprint { width: 88px; padding: 5px 5px 13px; } .vlast { right: auto; left: 14px; bottom: calc(150px + var(--sab)); }
+  .vtip { font-size: 16px; bottom: calc(128px + var(--sab)); padding: 8px 16px 9px; } .vtime { font-size: 15px; }
+  .village.touch #shutter { display: block; } .village.touch .vdown { display: grid; position: absolute; right: calc(116px + var(--sar)); bottom: calc(44px + var(--sab)); width: 50px; height: 50px; z-index: 5; opacity: 0; pointer-events: none; transition: opacity .15s; } .village.touch:has(.vfinder.up) .vdown { opacity: 1; pointer-events: auto; }
+  .village .voice.phone, .village #over:has(.vtip.on) .voice.phone { bottom: calc(190px + var(--sab)); max-width: calc(100% - 26px); }
+}
+
+.vhead { display: flex; align-items: baseline; justify-content: space-between; gap: 20px; } .vhead h2 { margin: 0; } .vnum { color: #cbbfd0; font: 800 17px Round, "PingFang SC", sans-serif; font-variant-numeric: tabular-nums; margin: 0; }
+.vtabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 4px; } .vtab { padding: 9px 18px 10px; border-radius: 99px; color: #f4efe6; background: rgba(255, 255, 255, .10); font: 800 16.5px Round, "PingFang SC", sans-serif; cursor: pointer; } .vtab:hover { background: rgba(255, 255, 255, .18); } .vtab.on { background: var(--paper); color: var(--ink); }
+.vpage { min-height: 46vh; } .vrow { position: sticky; bottom: 0; z-index: 2; padding: 26px 0 8px; background: linear-gradient(rgba(27, 23, 34, 0), #1b1722 30%); box-shadow: 0 60px 0 #1b1722; }
+.vleaf { position: relative; } .vpick { position: absolute; inset: 0; width: 100%; aspect-ratio: 1; height: auto; cursor: pointer; background: none; } .vpick i { position: absolute; right: 16px; bottom: 16px; width: 26px; height: 26px; border-radius: 50%; border: 3.5px solid var(--yellow); opacity: .8; } .vpick:hover i { background: var(--yellow); opacity: 1; }
+.vfaces { display: grid; grid-template-columns: repeat(auto-fill, minmax(232px, 1fr)); gap: 14px 18px; margin: 18px 0 26px; } .vface { margin: 0; display: flex; gap: 13px; align-items: center; } .vface img, .vface div { width: 74px; height: 74px; flex: none; border-radius: 50%; border: 4px solid #f8f7f4; object-fit: cover; background: #3a3540; } .vface.none div { border-color: #4a4453; background: #2b2730; }
+.vface figcaption { display: flex; flex-direction: column; gap: 2px; min-width: 0; } .vface b { color: #f4efe6; font-size: 16.5px; } .vface.none b { color: #6e6678; } .vface span { color: #ffd98a; font-size: 16.5px; line-height: 1.36; }
+.vmap { display: block; width: min(100%, 980px, 60vh); margin: 18px auto 24px; border-radius: 4px; box-shadow: 0 12px 30px rgba(0, 0, 0, .45); transform: rotate(-.5deg); }
+
+.vend { background: rgba(14, 9, 22, 0); transition: background 1.6s; } .vend.on { background: rgba(14, 9, 22, .74); }
+.vlastone { margin: 0 0 7vh; padding: 16px 16px 58px; background: #f8f7f4; border-radius: 3px; box-shadow: 0 24px 70px rgba(0, 0, 0, .55); transform: translateY(40px) rotate(-5deg) scale(.7); opacity: 0; transition: transform 1.5s cubic-bezier(.2, .9, .3, 1), opacity 1s; } .vend.on .vlastone { transform: rotate(-1.6deg); opacity: 1; } .vlastone img { display: block; width: min(56vh, 76vw); aspect-ratio: 1; object-fit: cover; }
+.village #over:has(.vend) .voice { z-index: 9; bottom: 5%; } .village #over:has(.vend) .vtip, .village #over:has(.vend) .vlast { display: none; }
+
+.vdream { background: none; padding: 0; } .vlake { position: absolute; inset: 0; color: #fff; text-align: center; pointer-events: none; }
+.vlake > * { position: absolute; left: 0; right: 0; opacity: 0; transition: opacity 2.2s; } .vlake .vlines { top: 9%; } .vlake .vlines p { margin: 0; font-size: 31px; line-height: 1.6; text-shadow: 0 2px 16px rgba(10, 8, 40, .55); } .vlake .vlines p + p { opacity: 0; transition: opacity 2.2s; font-size: 25px; } .vlake.a .vlines { opacity: 1; } .vlake.b .vlines p + p { opacity: .92; }
+.vlake .vname { bottom: 23%; } .vlake h1 { margin: 0; font-size: 82px; letter-spacing: .08em; text-indent: .08em; text-shadow: 0 4px 30px rgba(10, 8, 40, .7); } :lang(en) .vlake h1 { font-size: 58px; letter-spacing: 0; text-indent: 0; } .vlake .vname p { margin: 8px 0 0; font-weight: 800; font-size: 17px; opacity: .85; } .vlake.c .vname { opacity: 1; }
+.vlake .row { bottom: 7.5%; justify-content: center; } .vlake.d .row { opacity: 1; pointer-events: auto; }
+@media (max-width: 760px) { .vlake h1 { font-size: 58px; } :lang(en) .vlake h1 { font-size: 38px; padding: 0 20px; } .vlake .vlines p { font-size: 24px; } .vlake .vlines p + p { font-size: 19px; } .vbook .vleaves { grid-template-columns: repeat(2, 1fr); gap: 18px 14px; } .vleaf figcaption { font-size: 16.5px; } .vbook .vleaf .vafter { font-size: 15.5px; } .vtab { padding: 8px 13px 9px; font-size: 14.5px; } .vfaces { grid-template-columns: 1fr; } }

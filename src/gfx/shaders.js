@@ -1,12 +1,12 @@
 // All GLSL. Colours are linear inside shaders; every pass writes display-ready sRGB,
 // with "how much this glows" in alpha for the bloom pass.
 
-const HEAD = `
+export const HEAD = `
 precision highp float;
 precision highp int;
 `;
 
-const COMMON = `
+export const COMMON = `
 uniform vec3 uZen, uMid, uHor, uSunCol, uSunDir, uCloudLit, uCloudDark, uAmbTop, uAmbLow;
 uniform float uSunSize, uStars, uCloudAmt, uCloudRot, uTime, uHaze, uLowSun, uEclipse, uFront;
 uniform vec2 uMist;                   // haze starts and is thick at these distances
@@ -34,7 +34,7 @@ vec3 skyGradient(vec3 d) {
 }
 `;
 
-const SKY = `
+export const SKY = `
 vec4 sky(vec3 d) {                    // rgb + glow
   vec3 c = skyGradient(d);
   float glow = 0.;

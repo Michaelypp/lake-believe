@@ -80,7 +80,10 @@ export class Look {
     // a page that never got the mouse isn't allowed to have it: drag instead. One that had it before was only
     // asked too soon after Esc, so it asks again in a moment
     const refused = () => { if (!this.had) { this.noLock = true; this.onRefused?.(); return; } clearTimeout(this.again); this.again = setTimeout(() => { if (this.wantLock && !this.locked) this.lock(); }, 1350); };
-    try { const p = this.el.requestPointerLock(); if (p && p.catch) p.catch(refused); } catch { refused(); }
+    // The mouse as it is, without the pointer: Windows puts a captured pointer back into the middle again and again,
+    // and every one of those jumps can come through as a movement. Raw movement has none of that. Not every browser has it.
+    const ask = (raw) => { const p = raw ? this.el.requestPointerLock({ unadjustedMovement: true }) : this.el.requestPointerLock(); p?.catch?.((e) => { if (raw && e?.name === 'NotSupportedError') { this.adjusted = true; ask(false); } else refused(); }); };
+    try { ask(!this.adjusted); } catch { refused(); }
   }
   /** the mouse should be ours but isn't yet */
   get waiting() { return !this.pad && this.wantLock && !this.locked && this.canLock; }

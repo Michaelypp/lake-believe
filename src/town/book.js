@@ -1,0 +1,59 @@
+// The notebook: what Grandma said, what the others asked for, everybody you have met, and the map she drew.
+import { words } from './words.js';
+import { HOUSES, STAGE, TOWER, TREE, WELL, HOME } from './map.js';
+import { FOLK } from './folk.js';
+import { el, fill } from '../ui/dom.js';
+import { save } from '../save.js';
+import { lang } from '../ui/i18n.js';
+
+const TABS = ['said', 'folk', 'all', 'map'];
+
+export function notebook(v, page = null) {
+  const g = v.g, w = words(), S = v.S, d = save.village; let tab = page || v.page || 'said', sure = false;
+  const body = el('div.vpage'), own = S.asks.filter((a) => !a.by), n = own.filter((a) => a.done).length;
+  const leaf = (a) => {
+    const got = d.done[a.id], shut = a.shut && !got, said = a.by ? w.wish[a.id] : w.asks[a.id][0];
+    return el(`figure.vleaf${got ? '' : '.none'}`, el('div.pic', got ? el('img', { src: got.pic, alt: '' }) : null), el('figcaption.hand', { text: shut ? '……' : said }), got && !a.by ? el('p.hand.vafter', { text: w.asks[a.id][1] }) : null, !got && !shut && !v.fin.on ? el('button.vpick', { onclick: () => { v.resume(); v.show(a.i); } }, el('i')) : null);
+  };
+  const face = (id) => { const pic = d.people[id]; return el(`figure.vface${pic ? '' : '.none'}`, pic ? el('img', { src: pic, alt: '' }) : el('div'), el('figcaption', el('b', { text: pic ? w.names[id] : '？' }), pic && w.held[id] ? el('span.hand', { text: w.held[id] }) : null)); };
+  const pages = {
+    said: () => [el('div.vleaves', own.map(leaf))],
+    folk: () => [el('div.vleaves', S.asks.filter((a) => a.by).map(leaf))],
+    all: () => { const ids = Object.keys(w.names), got = ids.filter((id) => d.people[id]).length; return [el('p.vnum', { text: w.people(got, ids.length) }), el('div.vfaces', [...ids].sort((a, b) => !!d.people[b] - !!d.people[a]).map(face))]; },
+    map: () => { const c = el('canvas.vmap', { role: 'img', 'aria-label': w.tabs.map }); requestAnimationFrame(() => drawMap(c, v)); return [c]; },
+  };
+  const tabs = TABS.map((k) => el('button.vtab', { onclick: () => turn(k) }, w.tabs[k]));
+  const turn = (k) => { tab = v.page = k; tabs.forEach((t, i) => { t.classList.toggle('on', TABS[i] === k); t.setAttribute('aria-pressed', String(TABS[i] === k)); }); fill(body, pages[k]()); g.sound.play('swish', { gain: 0.08, wet: 0.3 }); };
+  const again = el('button.btn.ghost', { onclick: () => { if (!sure) { sure = true; again.textContent = w.sure; return; } v.restart(); } }, w.restart);
+  g.hud.screen(el('div.screen.placeend.book.vbook', el('div.wrap', el('div.vhead', el('h2.hand', { text: w.roll }), el('span.vnum', { text: w.done(n, own.length) })), el('div.vtabs', tabs), body,
+    el('div.row.vrow', el('button.btn.main', { onclick: () => v.resume() }, w.resume), el('button.btn.light', { onclick: () => g.screens.settings() }, w.settings), again, el('button.btn.ghost', { onclick: () => { v.leave(); g.toTitle(); } }, w.quit)))));
+  turn(tab);
+}
+
+/** drawn from memory, sixty years later, with a ball-point pen */
+export function drawMap(c, v) {
+  const w = words(), S = v.S, W = Math.min(1100, c.clientWidth || 900), k = Math.min(2, devicePixelRatio || 1), x0 = -48, x1 = 56, z0 = -60, z1 = 64, H = Math.round(W * (z1 - z0) / (x1 - x0)); c.width = W * k; c.height = H * k; c.style.aspectRatio = `${W} / ${H}`;
+  const x = c.getContext('2d'), s = W / (x1 - x0), X = (a) => (a - x0) * s, Z = (b) => (b - z0) * s, ink = '#33507e', red = '#d9482f'; x.scale(k, k);
+  let seed = 7; const r = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647 - 0.5; };
+  x.fillStyle = '#f6f1e4'; x.fillRect(0, 0, W, H); x.strokeStyle = 'rgba(80,120,170,.16)'; x.lineWidth = 1; for (let y = 26; y < H; y += 26) { x.beginPath(); x.moveTo(0, y); x.lineTo(W, y); x.stroke(); }
+  x.lineCap = x.lineJoin = 'round';
+  /** nobody draws a straight line at that age */
+  const line = (pts, o = {}) => { x.strokeStyle = o.c || ink; x.lineWidth = o.w || 2; x.beginPath(); pts.forEach(([a, b], i) => { if (!i) { x.moveTo(X(a), Z(b)); return; } const [p, q] = pts[i - 1], n = Math.max(1, Math.round(Math.hypot(a - p, b - q) / 5)); for (let j = 1; j <= n; j++) x.lineTo(X(p + (a - p) * j / n + r() * 0.35), Z(q + (b - q) * j / n + r() * 0.35)); }); if (o.f) { x.fillStyle = o.f; x.fill(); } x.stroke(); };
+  const text = (t, a, b, size = 19, col = ink) => { x.fillStyle = col; x.font = `${size}px Hand, "Kaiti SC", KaiTi, serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineWidth = 5; x.strokeStyle = '#f6f1e4'; x.strokeText(t, X(a), Z(b)); x.fillText(t, X(a), Z(b)); };
+  const big = Math.max(13, Math.min(21, W / 46));
+  // the canal, the lanes
+  line([[-47, -4.4], [55, -4.4]]); line([[-47, 4.4], [55, 4.4]]); for (let i = 0; i < 22; i++) { const a = -45 + i * 4.6 + r() * 2, b = r() * 6; if (Math.abs(a) < 4) continue; line([[a, b], [a + 0.9, b - 0.5], [a + 1.8, b]], { c: 'rgba(43,98,234,.45)', w: 1.6 }); }
+  for (const l of [[[-2.6, 8], [-2.6, 56], [-6, 70]], [[2.6, 8], [2.6, 56], [6, 70]], [[-46, 8.6], [-2.6, 8.6]], [[2.6, 8.6], [54, 8.6]], [[-46, -8.6], [-12, -8.6], [-12, -31], [12, -31], [12, -8.6], [54, -8.6]]]) line(l, { c: 'rgba(51,80,126,.4)', w: 1.4 });
+  for (const h of HOUSES) { const a = h.turn * Math.PI / 180, cs = Math.cos(a), sn = Math.sin(a), P = (p, q) => [h.x + p * cs + q * sn, h.z - p * sn + q * cs], a0 = h.w / 2, b0 = h.d / 2, mine = h.id === 'home'; line([P(-a0, -b0), P(a0, -b0), P(a0, b0), P(-a0, b0), P(-a0, -b0)], { f: mine ? '#fbe0a6' : 'rgba(51,80,126,.10)', w: mine ? 2.8 : 1.8 }); line([P(-a0, 0), P(a0, 0)], { w: 1.2 }); }
+  line([[-3, -5.4], [-3, 5.4]], { w: 3 }); line([[3, -5.4], [3, 5.4]], { w: 3 }); for (let i = -4; i < 5; i += 1.6) line([[-3, i], [3, i]], { w: 1.2 });      // the bridge
+  line([[-4.4, 50], [-4.4, 47], [4.4, 47], [4.4, 50]], { w: 3.4, c: red }); line([[-6, 46.4], [6, 46.4]], { w: 3, c: red });                                       // the gate
+  line([[STAGE[0] - 5, STAGE[1] + 3.7], [STAGE[0] - 5, STAGE[1] - 3.7], [STAGE[0] + 5, STAGE[1] - 3.7], [STAGE[0] + 5, STAGE[1] + 3.7], [STAGE[0] - 5, STAGE[1] + 3.7]], { c: red, f: 'rgba(217,72,47,.12)', w: 2.6 });
+  for (const q of [3.4, 2.2]) line(Array.from({ length: 15 }, (_, i) => [TREE[0] + Math.sin(i / 14 * 6.283) * q + r() * 0.8, TREE[1] + Math.cos(i / 14 * 6.283) * q + r() * 0.8]), { c: '#4d8a44', w: 2 });
+  line([[TOWER[0] - 2.6, TOWER[1] + 2.6], [TOWER[0] - 2.6, TOWER[1] - 2.6], [TOWER[0] + 2.6, TOWER[1] - 2.6], [TOWER[0] + 2.6, TOWER[1] + 2.6], [TOWER[0] - 2.6, TOWER[1] + 2.6], [TOWER[0], TOWER[1] - 6], [TOWER[0] + 2.6, TOWER[1] + 2.6]], { w: 2.4 });
+  line(Array.from({ length: 11 }, (_, i) => [WELL[0] + Math.sin(i / 10 * 6.283) * 1.2, WELL[1] + Math.cos(i / 10 * 6.283) * 1.2]), { w: 2.6 });
+  const L = w.places; for (const [t, a, b] of [[L.arch, 0, 53.4], [L.rice, -14.6, 34.6], [L.tea, -16.2, 9.6 + 4], [L.photo, 16.6, 25.4], [L.bridge, 7.6, 0], [L.well, 11.4, -21.6], [L.tree, -7, -27.6], [L.stage, 0, -41.8], [L.tower, 25, -53.4], [L.school, 38, -31.4], [L.home, HOME[0], HOME[1] - 7], [L.canal, 40, 0.4]]) text(t, a, b, big);
+  line([[-1.8, 59.4], [0, 61.6], [1.8, 59.4]], { c: red, w: 2.4 }); text(L.hill, lang.id === 'zh' ? -11 : -14, 60.4, big, red);
+  // who is still waiting for something, and you
+  if (!v.fin.on) for (const f of FOLK) { if (!f.ask || !save.village.met[f.id] || save.village.done[f.ask]) continue; x.fillStyle = '#ffcb2b'; x.beginPath(); x.arc(X(f.x), Z(f.z), big * 0.62, 0, 7); x.fill(); x.fillStyle = '#17131f'; x.font = `900 ${big * 0.85}px Round, sans-serif`; x.textAlign = 'center'; x.fillText('?', X(f.x), Z(f.z) + 1); }
+  x.save(); x.translate(X(S.x), Z(Math.min(61, S.z))); x.rotate(S.yaw); x.fillStyle = red; x.strokeStyle = '#fff'; x.lineWidth = 3; x.beginPath(); x.moveTo(0, -13); x.lineTo(9, 10); x.lineTo(0, 5); x.lineTo(-9, 10); x.closePath(); x.stroke(); x.fill(); x.restore(); text(w.here, Math.min(44, Math.max(-38, S.x)) + (S.z > 56 ? 10 : 0), S.z > 56 ? 57.6 : S.z + 4.4, big * 0.9, red);
+}

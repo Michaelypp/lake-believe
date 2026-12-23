@@ -19,6 +19,7 @@ import * as sayings from './sayings.js';
 import { wordsNow, phrase } from './words.js';
 import { tale, pageText } from './tale.js';
 import { STORY, PHOTOS } from '../core/story.js';
+import { words as townWords } from '../town/words.js';
 
 
 const icon = (html) => el('span', { html });
@@ -30,7 +31,8 @@ export class Screens {
   title() {
     const t = T(), g = this.g, u = t.ui;
     const begun = Object.keys(save.walk.done).length > 0;
-    const st = save.story, tl = tale(), main = st.through ? el('button.btn.main', { onclick: () => g.openBook() }, tl.look) : el('button.btn.main', { onclick: () => g.story.open() }, st.told ? tl.goOn(st.at + 1, tl.pages[STORY[st.at].id].name) : tl.start);
+    const v = save.village, vw = townWords(), town = Object.keys(v?.done || {}).length || v?.pos, main = el('button.btn.main', { onclick: () => g.village.open() }, town ? vw.again : vw.enter);
+    const st = save.story, tl = tale(), album = st.through ? el('button.btn', { onclick: () => g.openBook() }, tl.look) : el('button.btn', { onclick: () => g.story.open() }, st.told ? tl.goOn(st.at + 1, tl.pages[STORY[st.at].id].name) : vw.album);
     const picture = [u.picture, holiday(today()) ? el('span.fest', { text: t.holidays[holiday(today())][0] }) : save.same[today()] && el('span.fest', { text: `${save.same[today()].p}%` })];
     const s = el('div.screen.title', { 'aria-label': t.title },
       el('h1', { text: t.title }),
@@ -41,7 +43,7 @@ export class Screens {
         el('button.round', { html: UI_ICON.gear, 'aria-label': u.settings, title: u.settings, onclick: () => this.settings() })),
       el('p.line', { text: t.tagline }),
       el('div.row', main),
-      el('div.row.small',
+      el('div.row.small', album,
         el('button.btn', { onclick: () => g.saying.open() }, wordsNow().name),
         (begun || st.told) && el('button.btn', { onclick: () => this.roll() }, u.roll),
         el('button.btn', { onclick: () => g.startToday() }, picture),

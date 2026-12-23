@@ -69,6 +69,22 @@ html, body { margin: 0; background: #17131f; }
 <link rel="modulepreload" href="src/stage.js">
 <link rel="modulepreload" href="src/story.js">
 <link rel="modulepreload" href="src/title.js">
+<link rel="modulepreload" href="src/town/town.js">
+<link rel="modulepreload" href="src/town/book.js">
+<link rel="modulepreload" href="src/town/finale.js">
+<link rel="modulepreload" href="src/town/folk.js">
+<link rel="modulepreload" href="src/town/draw.js">
+<link rel="modulepreload" href="src/town/kit.js">
+<link rel="modulepreload" href="src/town/houses.js">
+<link rel="modulepreload" href="src/town/props.js">
+<link rel="modulepreload" href="src/town/map.js">
+<link rel="modulepreload" href="src/town/sim.js">
+<link rel="modulepreload" href="src/town/paths.js">
+<link rel="modulepreload" href="src/town/day1.js">
+<link rel="modulepreload" href="src/town/stock.js">
+<link rel="modulepreload" href="src/town/hud.js">
+<link rel="modulepreload" href="src/town/words.js">
+<link rel="modulepreload" href="src/town/noise.js">
 <link rel="modulepreload" href="src/ui/dom.js">
 <link rel="modulepreload" href="src/ui/hud.js">
 <link rel="modulepreload" href="src/ui/i18n.js">
@@ -115,6 +131,7 @@ function lost() { bootSay.textContent = zh ? '有文件没下载下来。检查�
 addEventListener('error', () => { if ((!window.game?.state || game.state === 'boot') && !fresh()) lost(); }, true);
 </script>
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="src/town/village.css">
 <script type="module" src="src/main.js"></script>
 </body>
 </html>

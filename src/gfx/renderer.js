@@ -114,6 +114,9 @@ export class Renderer {
     return list;
   }
 
+  /** a picture without depth */
+  plain(w, h) { return new Target(this.gl, w, h); }
+
   /** camera: { yaw, pitch, roll, hfov, bob } */
   setCamera(cam, aspect) {
     const tx = Math.tan(cam.hfov / 2), ty = tx / aspect;
@@ -161,6 +164,7 @@ export class Renderer {
       m[0] = c * ct * sx; m[1] = -c * st * k; m[2] = s * k; m[3] = t.x;
       m[4] = st * sx; m[5] = ct * k; m[6] = 0; m[7] = t.y || 0;
       m[8] = -s * ct * sx; m[9] = s * st * k; m[10] = c * k; m[11] = t.z;
+      if (t.nod) { const a = Math.cos(t.nod), b = Math.sin(t.nod); for (let i = 0; i < 12; i += 4) { const y = m[i + 1], z = m[i + 2]; m[i + 1] = y * a + z * b; m[i + 2] = z * a - y * b; } }
       if (t.flip) gl.frontFace(mirrored ? gl.CCW : gl.CW);
       p.set({
         uScale: t.mesh.scale, uBone: this.bones, uModel: m, uColor: t.color, uFade: t.fade ?? 1,
