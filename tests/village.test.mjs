@@ -58,6 +58,11 @@ test('a picture that is nearly right is told what is wrong with it', () => {
 test('nobody in the village is in two places at once', () => {
   for (const m of W.cast.list) { if (!m.person) continue; let p = m.at(0); for (let t = 0.2; t < DAY; t += 0.2) { const q = m.at(t); if (!p.hide && !q.hide && !(p.y > 6 || q.y > 6)) { const v = Math.hypot(q.x - p.x, q.z - p.z) / 0.2; assert.ok(v < 9.5, `${m.id} runs ${v.toFixed(1)} m/s at ${(t / HOUR + 6).toFixed(2)}`); } p = q; } }
 });
+test('five on the blackboard: only before the bell, only all of them, and it stays', () => {
+  const a = S.asks.find((q) => q.id === 'five'), look = (h, x) => { S.let_go(); S.x = x; S.z = -25.5; S.y = S.now.floor(x, -25.5, 1.4); S.tau = at(h); S.yaw = -Math.PI / 2; S.pitch = 0; S.asks.forEach((q) => { q.shut = q.id !== 'five'; q.done = false; }); const hit = S.judge(S.look()); return hit.length ? 'yes' : S.why(a, S.look(), true); };
+  assert.equal(look(7.4, 34.6), 'cut', 'the one in yellow is missing'); assert.equal(look(9, 38.8), null, 'wiped off'); assert.equal(look(7.4, 38.8), 'yes');
+  const r = S.shoot(); assert.deepEqual(r.given.map(([, l]) => l.map((h) => h.id)), [['drawing']]); S.kept = []; a.done = false;
+});
 test('both languages say everything', () => {
   const shape = (o) => (Array.isArray(o) ? o.map(shape) : typeof o === 'object' ? Object.fromEntries(Object.keys(o).sort().map((k) => [k, shape(o[k])])) : typeof o);
   const was = lang.id; lang.id = 'zh'; const zh = words(); lang.id = 'en'; const en = words(); lang.id = was;
@@ -65,7 +70,7 @@ test('both languages say everything', () => {
   for (const a of ASKS) { assert.ok(a.by ? zh.wish[a.id] && zh.hint[a.id].length === 2 : zh.asks[a.id].length === 4, a.id); if (a.by) assert.ok(FOLK.some((f) => f.id === a.by && f.ask === a.id)); }
   for (const f of FOLK) if (!f.with) { assert.ok(zh.folk[f.id]?.near.length, f.id); assert.ok(zh.meet[f.id]?.any, f.id); }
   for (const l of LOST) assert.equal(zh.lost[l.id]?.length, 2, l.id);
-  for (const id in zh.with) if (id !== 'both') assert.ok(zh.names[id], `${id} is somebody`);
+  for (const id in zh.with) if (!['both', 'drawing'].includes(id)) assert.ok(zh.names[id], `${id} is somebody`);
 });
 test('the hand font has every character that is spoken in the village', () => {
   const src = readFileSync(new URL('../tools/fonts/build.py', import.meta.url), 'utf8'); assert.match(src, /town\/words\.js/); assert.match(src, /town\/map\.js/);

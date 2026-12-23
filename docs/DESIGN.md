@@ -31,6 +31,14 @@ The past could have been a level you switch to. It is a window instead, held up 
 
 The day runs on by itself while you look, and the wheel turns it. Everybody’s place is a pure function of the hour, so turning back is as cheap as turning on, and a hint can say “a little past nine” and be right.
 
+## Somebody in yellow
+
+*(This gives something away.)* For most of the game the finder is a one-way window. Then there is a drawing on the blackboard: she was told to draw her family, and there is one too many, all in yellow, with a box in front of the face. She asks what you are wearing today.
+
+From then on she looks back. Whenever the finder finds her standing still, she turns round and waves, and if you take the picture she stands in today and waves there too. It is the only thing in the past that isn’t a function of the hour, which is why it works, and it costs one more pose of one figure.
+
+It comes after the picture at the photographer’s, because by then the self-timer has shown everybody their own raincoat, and before the end, because the end is about who gets to stay.
+
 ## A photograph as a tool
 
 One photograph is held at a time. That one rule makes all the others: to get a ladder here and a bridge there you have to plan, and whoever is in the picture by accident comes along as well. That is where most of the jokes come from.

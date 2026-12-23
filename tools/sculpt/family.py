@@ -261,13 +261,15 @@ def sitter():
     return Thing('sitter', parts, g, wide=.6)
 
 
-def girl():
-    """the girl in the water: her, a long time ago"""
+def girl(name='girl', wave=False):
+    """the girl in the water: her, a long time ago. wave: she has seen somebody"""
     shoes = ell(.075, .05, .12, (.095, .045, .04)).mx()
     legs = cap((.095, .55, 0), (.095, .12, 0), .056).mx()
     dress = union(cone(.35, .15, .29, .04, (0, .76, 0)), ell(.165, .13, .135, (0, 1.03, 0)), k=.05)
     sleeves = ell(.095, .085, .085, (.185, 1.05, 0)).mx()
-    arms = union(tube(bez([(.21, 1.03, 0), (.33, .90, .02), (.36, .74, .05)], 6), [.052, .046, .042]), sphere(.05, (.365, .70, .055)), k=.02).mx()
+    arm = union(tube(bez([(.21, 1.03, 0), (.33, .90, .02), (.36, .74, .05)], 6), [.052, .046, .042]), sphere(.05, (.365, .70, .055)), k=.02)
+    up = union(tube(bez([(-.21, 1.04, 0), (-.40, 1.06, .05), (-.50, 1.40, .08)], 7), [.052, .047, .042]), ell(.052, .062, .032, (-.515, 1.47, .085)), *[cap((-.515 + d, 1.50, .085), (-.515 + d * 2.1, 1.575 - abs(d) * .5, .09), .016) for d in (-.030, .0, .030)], cap((-.478, 1.455, .09), (-.440, 1.49, .10), .016), k=.015)
+    arms = union(arm, up, k=0) if wave else arm.mx()
     hem = SDF(lambda p: np.maximum(dress.f(p) - F(.012), np.abs(p[:, 1] - F(.52)) - F(.022)))
     neck = cyl(.06, .06, .02, (0, 1.16, 0))
     hd = head(1.44, .29)
@@ -276,8 +278,8 @@ def girl():
     tails = union(tube(bez([(.275, 1.54, -.06), (.46, 1.60, -.05), (.50, 1.28, -.02)], 8), [.055, .085, .035]), k=.02).mx()
     bows = union(ell(.065, .045, .03, (.335, 1.625, .0)).rz(28), ell(.065, .045, .03, (.29, 1.50, .02)).rz(28 + 90), sphere(.03, (.315, 1.565, .015))).mx()
     parts = [Part(shoes, INK, tris=120, res=46), Part(legs, SKIN, tris=140, res=60), Part(dress | sleeves, RED, tris=900, res=110), Part(hem, LINEN, tris=300, res=100), Part(arms | neck, SKIN, tris=320, res=90), Part(hd, SKIN, tris=640, res=92),
-             Part(hair.u(fringe, .03), HAIR, tris=900, res=120), Part(tails, HAIR, tris=460, res=110), Part(bows, YELLOW, tris=300, res=90), dots(.105, 1.445, .265, .032), cheeks(.175, 1.365, .222, .048), smile(1.335, .262, .055, .028)]
-    return Thing('girl', parts, {}, wide=.5)
+             Part(hair.u(fringe, .03), HAIR, tris=900, res=120), Part(tails, HAIR, tris=460, res=110), Part(bows, YELLOW, tris=300, res=90), dots(.105, 1.445, .265, .032), cheeks(.175, 1.365, .222, .048), Part(ell(.058, .052, .026, (0, 1.338, .256)).cut(half('y', 1.340, -1), .006), INK, tris=90, res=44) if wave else smile(1.335, .262, .055, .028)]
+    return Thing(name, parts, {}, wide=.5)
 
 
 # what a family had --------------------------------------------------------------

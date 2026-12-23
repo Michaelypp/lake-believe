@@ -3,6 +3,8 @@ nobody. And from the fields of back then: a buffalo, a woman planting rice, hens
 """
 import numpy as np
 
+import family
+
 from family import CREAM, EARTH, GREY, HAIR, LEAF, LINEN, NAVY, OLIVE, PINK, RED, SKIN, STEEL, WOOD, YELLOW, _raincoat, cheeks, dots, shut_eyes
 from sdf import (F, SDF, Part, Thing, bez, box, cap, cone, cyl, disc_z, ell, extrude, half, lathe, rcone, sphere, torus, torus_z, tube, union,
                  MAIN, LIGHT, DARK, INK, GLOW, BLUSH)
@@ -204,4 +206,9 @@ def merun():
     return traveller('merun', True)
 
 
-ALL = [me, merun, dancea, danceb, scarfa, vendor, guide, tourist, netkid, painter, pupstand, puprun, puprun2, pupsit, buffalo, planter, duck, hen]
+def girlwave():
+    """she has seen you"""
+    return family.girl('girlwave', True)
+
+
+ALL = [me, merun, girlwave, dancea, danceb, scarfa, vendor, guide, tourist, netkid, painter, pupstand, puprun, puprun2, pupsit, buffalo, planter, duck, hen]

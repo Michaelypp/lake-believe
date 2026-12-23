@@ -12,7 +12,7 @@ So the broken bridge can be crossed, because that day it wasn’t broken. A ladd
 
 ## In the village
 
-- **Grandma remembers in sentences.** “Everybody looked up when she walked the rope. I had climbed higher than anybody. I looked down, and it was all nostrils.” Where was that, when, and from where do you have to look? There are twenty-one of these. The lights under her sentence fill up as the picture gets closer, and it tells you what is wrong when it is nearly right.
+- **Grandma remembers in sentences.** “Everybody looked up when she walked the rope. I had climbed higher than anybody. I looked down, and it was all nostrils.” Where was that, when, and from where do you have to look? There are twenty-two of these. The lights under her sentence fill up as the picture gets closer, and it tells you what is wrong when it is nearly right.
 - **Other people are here today,** and seven of them are waiting for something. Give them the photograph, and what is in it stays with them. The boy who streams wants something big. The old lady at the well has been waiting for sixty years.
 - **They notice.** Whoever stands next to an elephant that wasn’t there a second ago has something to say about it.
 - **A yellow dog** has decided that you will do. He knows the way when you don’t, and he can smell the fourteen things that are still lying in the mud. Grandma knows whose they were.

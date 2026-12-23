@@ -34,7 +34,7 @@ const LIGHT = [[6, 0.90], [7, 0.70], [8.5, 0.42], [12, 0.12], [15.5, 0.40], [17.
 const PADS = [[-9, 1.6, 1], [-14, -1.8, 1.2], [-21, 0.9, 0.9], [8, -1.9, 1.1], [15, 1.4, 1], [23, -0.6, 1.3], [31, 1.9, 0.9], [-31, -1.2, 1.1], [6, 11.2, 0.6], [-12, 26, 0.8], [12, 28, 0.8], [27, -13, 0.8], [-8, -36, 0.8], [10, -38, 1]];
 const table = (t, x) => { let i = 0; while (i < t.length - 2 && t[i + 1][0] < x) i++; const [a, b] = [t[i], t[i + 1]]; return lerp(a[1], b[1], clamp((x - a[0]) / (b[0] - a[0]))); };
 /** what is still to be taken before she gets up from her chair: these, and this many altogether */
-const BEFORE = ['bridge', 'two', 'under', 'tin'], ENOUGH = 10;
+const BEFORE = ['bridge', 'two', 'under', 'tin', 'five'], ENOUGH = 10;
 
 export class Village {
   constructor(g) { this.g = g; this.hud = new TownHud(g.hud, g); this.S = null; }
@@ -180,6 +180,7 @@ export class Village {
     if (this.voiceEnd && this.t > this.voiceEnd) { this.voiceEnd = 0; this.hud.say(''); }
     for (const a of S.asks) if (a.done && (this.glow[a.id] ?? 0) < 1) this.glow[a.id] = Math.min(1, (this.glow[a.id] || 0) + dt / 3.5);
     this.see(dt);
+    { const n = this.notice || 0; this.notice = damp(n, this.eyed && S.up ? 1 : 0, this.eyed ? 3.4 : 5, dt); if (n < 0.55 && this.notice >= 0.55 && this.t > (this.waveAt || 0)) { this.waveAt = this.t + 20; [4, 7, 11].forEach((q, i) => g.sound.note?.('felt', 69 + q, { gain: 0.15, at: (g.sound.ctx?.currentTime || 0) + i * 0.13, wet: 0.8 })); } }
     this.folk.tick(dt); this.birds.tick(dt); this.fin.tick(dt); if (this.S && g.state === 'village') { this.dog.tick(dt); this.pose.tick(dt); }
     if (!this.S || g.state !== 'village') return;
     this.nudge(dt); this.point();
@@ -192,12 +193,14 @@ export class Village {
   see(dt) {
     const S = this.S, H = this.hud, g = this.g;
     H.raise(this.e, this.rect()); H.hour(S.tau, S.still);
-    if (!S.up || S.raise < 0.9) { if (this.saw) { this.saw = null; H.frame([]); H.remark(''); H.who(''); const a = S.asks[this.ask]; if (a && !a.done) { a.lit = a.lit.map(() => false); a.part = a.lit.map(() => 0); H.lights(a.part, false); } } this.empty = 0; this.ready = false; return; }
+    if (!S.up || S.raise < 0.9) { if (this.saw) { this.saw = null; H.frame([]); H.remark(''); H.who(''); const a = S.asks[this.ask]; if (a && !a.done) { a.lit = a.lit.map(() => false); a.part = a.lit.map(() => 0); H.lights(a.part, false); } } this.empty = 0; this.ready = false; this.eyed = false; return; }
     if ((this.look_ = (this.look_ || 0) - dt) > 0) return;
     this.look_ = 0.09;
     const v = this.saw = S.look(), keeps = S.keeps(v), hit = S.judge(v), had = this.ready; this.ready = hit.length > 0 || this.fin.ready(v);
     if (this.ready && !had) g.sound.play('tick', { gain: 0.3, rate: 1.4 });
     if (!S.know.hide && !S.asks.find((a) => a.id === 'tin').shut && v.some((o) => o.id === 'brother' && o.p.do === 'hide' && o.seen > 0.35 && o.size > 0.10)) { S.know.hide = 1; keep(); if (!this.voiceEnd) this.speak(words().saw, 4); this.show(S.asks.findIndex((a) => a.id === 'tin')); }
+    // once it has been said that somebody in yellow was there, she knows when you look at her
+    { const o = S.know.you && !this.fin.on && v.find((q) => q.id === 'girl' && q.seen > 0.4 && q.size > 0.085 && q.d < 15 && Math.abs(q.X) < 0.75), h = S.tau / HOUR + 6; this.eyed = !!o && !o.p.walk && o.p.do !== 'nap' && !(h > 17.15 && h < 17.75); }
     // the sentence that fits best comes to the front by itself
     const open = S.asks.filter((a) => !a.done && !a.shut), score = (a) => (a.part || []).reduce((n, q) => n + (q >= 1 ? 1 : q >= 0.4 ? q * 0.5 : 0), 0) / a.lit.length + (a.ready ? 1 : 0) + (a.i === this.ask ? 0.01 : 0), best = open.reduce((p, a) => (!p || score(a) > score(p) ? a : p), null), cur = S.asks[this.ask];
     if (!this.fin.on && best && best !== cur && score(best) > (cur && !cur.done ? score(cur) : 0) + 0.2) { this.lean = (this.lean || 0) + 0.09; if (this.lean > 0.3) { this.lean = 0; this.show(best.i); } } else this.lean = 0;
@@ -228,7 +231,7 @@ export class Village {
     this.busy = this.t + 0.55;
     g.sound.play('shutter', { gain: 0.8, wet: 0.15 });
     if (g.sound.sfxOn && g.look.touch) navigator.vibrate?.(this.ready ? [14, 60, 22] : 14);
-    const src = this.print(), at_ = [S.x, S.y, S.z, S.yaw, S.pitch], r = S.shoot();
+    const src = this.print(), at_ = [S.x, S.y, S.z, S.yaw, S.pitch], r = S.shoot(), waved = (this.notice || 0) > 0.55 && S.held.some((h) => h.id === 'girl'); if (waved) this.greet(S.held, S.x, S.z); src.you = waved;
     if (r.hit.length) { const c = this.V.picture({ eye: [S.x, S.y + EYE, S.z], yaw: at_[3], pitch: at_[4], roll: 0, hfov: 2 * Math.atan(S.tx * S.fx), bob: 0 }, this.now(), null, null, 380, 380); src.now = c.toDataURL('image/jpeg', 0.76); src.cam = [...at_, 2 * Math.atan(S.tx * S.fx)]; src.held = [...S.held, ...r.given.flatMap(([, l]) => l)].map((h) => [h.id, h.tau]); }
     this.saw = null; this.pic = src;
     g.lens.flash = 0.9; this.bornAt = this.t;
@@ -241,10 +244,12 @@ export class Village {
     for (const a of r.hit) this.got(a, src);
     for (const [a, l] of r.given) this.give(a, l, src);
     if (r.keep.length && !d.tips.keep && S.held.length && !r.given.length) { d.tips.keep = 1; this.later(1.4, () => this.tip('keep', 6)); }
-    if (!r.hit.length) this.remarkOn(r.keep);
+    if (waved && !d.heard.waved) { d.heard.waved = d.heard.girl = 1; if (!r.hit.length) this.later(1.8, () => this.speak(words().waved, 4)); } else if (!r.hit.length) this.remarkOn(r.keep);
     this.folk.behold(r.keep, r.given);
     keep();
   }
+  /** she is waving at whoever has taken the picture */
+  greet(list, x, z) { for (const h of list) if (h.id === 'girl') h.p = { ...h.p, yaw: Math.atan2(x - h.p.x, z - h.p.z), mesh: 'girlwave', do: undefined }; }
   /** close to the post, and looking at it */
   atPost() { const S = this.S, a = S.asks.find((q) => q.id === 'tin'); if (!S.know.hide || a.done || a.shut || this.fin.on) return false; const dx = POST.x - S.x, dz = POST.z - S.z, d = Math.hypot(dx, dz); return d < 2.1 && Math.abs(S.y - 1.5) < 1.0 && (d < 0.9 || Math.cos(Math.atan2(dx, -dz) - S.yaw) > 0.72); }
   /** eighty fen */
@@ -274,14 +279,14 @@ export class Village {
   /** that was the one she meant */
   got(a, src) {
     const g = this.g, w = words(), S = this.S;
-    save.village.done[a.id] = { pic: src.keep, now: src.now, cam: src.cam, held: src.held, tau: S.tau }; this.stash(); this.marker = null;
+    save.village.done[a.id] = { pic: src.keep, now: src.now, cam: src.cam, held: src.held, tau: S.tau, ...(src.you ? { you: 1 } : {}) }; this.stash(); this.marker = null;
     this.show(a.i); this.hud.lights(a.parts.map(() => true), true); this.later(0.25, () => this.hud.got());
     const n = S.asks.filter((q) => q.done).length; g.sound.phrase?.((n - 1) % 8);
     this.gate();
     if (a.by) { this.folk.happy(a.by); this.later(7.5, () => this.flip(1)); return; }
-    const said = w.asks[a.id][1], secs = 3.4 + said.length * (lang.id === 'zh' ? 0.12 : 0.05);
-    this.later(1.2, () => this.speak(said, secs));
-    this.later(secs + 2, () => { if (a.id === 'bridge') { this.speak(w.open, 5); this.later(3.2, () => this.tip('list', 7)); } else if (a.id === 'two' && S.held.some((h) => h.id === 'girl')) this.later(0.3, () => { this.speak(w.stand, 4.6); this.later(1.8, () => this.tip('pose', 8)); }); else if (n >= 4 && !save.village.tips.book) { save.village.tips.book = 1; this.later(1.5, () => { if (!this.tipped) this.tip('book', 7); }); } this.flip(1); if (!this.fin.on && this.enough()) this.later(3, () => this.fin.start()); });
+    const said = w.asks[a.id][1], secs = 3.4 + said.length * (lang.id === 'zh' ? 0.12 : 0.05), more = a.id === 'five' ? 9 : 0;
+    this.later(1.2, () => this.speak(said, secs)); if (more) { S.know.you = 1; this.later(secs + 2.4, () => { this.speak(w.you, 6); g.sound.note?.('felt', 57, { gain: 0.22, wet: 1 }); }); this.later(secs + 5.6, () => this.tip('pose', 9)); }
+    this.later(secs + 2 + more, () => { if (a.id === 'bridge') { this.speak(w.open, 5); this.later(3.2, () => this.tip('list', 7)); } else if (a.id === 'two' && S.held.some((h) => h.id === 'girl')) this.later(0.3, () => { this.speak(w.stand, 4.6); this.later(1.8, () => this.tip('pose', 8)); }); else if (n >= 4 && !save.village.tips.book) { save.village.tips.book = 1; this.later(1.5, () => { if (!this.tipped) this.tip('book', 7); }); } this.flip(1); const own = S.asks.filter((q) => !q.by && q.done), miss = own.length >= ENOUGH && S.asks.find((q) => BEFORE.includes(q.id) && !q.done && !q.shut); if (miss && !this.fin.on) this.show(miss.i); if (!this.fin.on && this.enough()) this.later(3, () => this.fin.start()); });
   }
   /** the photograph goes to whoever asked for it, and what is in it stays there */
   give(a, list, src) {
@@ -292,9 +297,9 @@ export class Village {
 
   /** a page of the book once more, as large as you like: the past, and today with what came along */
   again(d, n = 1000) {
-    this.lost.seen = null; const S = this.S, q = [S.x, S.y, S.z, S.yaw, S.pitch, S.tau, S.held], [x, y, z, yaw, pitch, hfov] = d.cam, cam = { eye: [x, y + EYE, z], yaw, pitch, roll: 0, hfov, bob: 0 }; Object.assign(S, { x, y, z, yaw, pitch, tau: d.tau });
-    const then = this.V.picture(cam, null, this.then(true), null, n, n); S.held = (d.held || []).filter(([id]) => !S.kept.some((k) => k.id === id)).map(([id, tau]) => { const m = S.day.cast.find((c) => c.id === id), p = m.at(tau); return { id, m, p: m.floats ? { ...p, y: S.water } : p, tau, born: 0, solids: [] }; });
-    const now = this.V.picture(cam, this.now(), null, null, n, n); [S.x, S.y, S.z, S.yaw, S.pitch, S.tau, S.held] = q; return [then, now];
+    this.lost.seen = null; const S = this.S, q = [S.x, S.y, S.z, S.yaw, S.pitch, S.tau, S.held], [x, y, z, yaw, pitch, hfov] = d.cam, cam = { eye: [x, y + EYE, z], yaw, pitch, roll: 0, hfov, bob: 0 }, n0 = this.notice; this.notice = d.you ? 1 : 0; Object.assign(S, { x, y, z, yaw, pitch, tau: d.tau });
+    const then = this.V.picture(cam, null, this.then(true), null, n, n); S.held = (d.held || []).filter(([id]) => !S.kept.some((k) => k.id === id)).map(([id, tau]) => { const m = S.day.cast.find((c) => c.id === id), p = m.at(tau); return { id, m, p: m.floats ? { ...p, y: S.water } : p, tau, born: 0, solids: [] }; }); if (d.you) this.greet(S.held, x, z);
+    const now = this.V.picture(cam, this.now(), null, null, n, n); [S.x, S.y, S.z, S.yaw, S.pitch, S.tau, S.held] = q; this.notice = n0; return [then, now];
   }
   /** the photograph: what is in the finder, square */
   print() {
@@ -398,7 +403,7 @@ export class Village {
     if (m.kit) return { kit: true, item: { ...q, y: p.y, mesh: this.stock[p.kit || m.kit], scale: 1, held: o.held || 0, flash: o.flash || 0, nod: p.lean ? -0.41 : p.flat ? Math.PI / 2 : 0, age: 0, lit: o.lamps } };
     const mesh = R.meshes[m.id === 'dog' ? (p.walk ? (Math.floor(t * 6) % 2 ? 'puprun' : 'puprun2') : p.do === 'sit' ? 'pupsit' : m.mesh) : p.mesh || m.mesh]; if (!mesh) return null;
     const calm = o.held ? 0 : 1, live = calm * Math.sin(t * 1.7 + m.phase), D = p.do;
-    if (D === 'up') q.nod = -0.30; else if (D === 'push') { q.nod = 0.30; q.x += Math.sin(q.yaw) * 0.04 * Math.sin(t * 9 + m.phase) * calm; } else if (D === 'hide') { q.nod = 0.20; q.yaw += Math.max(0, Math.sin(t * 2.1)) * 0.9 * Math.sign(Math.sin(t * 0.9)) * calm; } else if (D === 'read') q.nod = 0.14; else if (D === 'dare') { q.nod = 0.10 + 0.10 * Math.sin(t * 5) * calm; } else if (D === 'peer' || D === 'count') q.nod = D === 'peer' ? 0.42 : 0.16; else if (D === 'jump' || D === 'laugh') q.y += Math.abs(Math.sin(t * 7 + m.phase)) * 0.14 * calm; else if (D === 'ouch') q.nod = 0.35; else if (D === 'ring') q.nod = 0.16 * Math.sin(t * 2.6) * calm; else if (D === 'sing' || D === 'play') { q.tilt = 0.07 * Math.sin(t * 2.2 + m.phase) * calm; q.yaw += 0.18 * Math.sin(t * 1.1) * calm; } else if (D === 'busy' || D === 'lamp') q.yaw += 0.16 * Math.sin(t * 3) * calm; else if (D === 'call') { q.nod = -0.08 + 0.07 * Math.sin(t * 3.2) * calm; } else if (D === 'peck') q.nod = 0.55 * (0.5 + 0.5 * Math.sin(t * 13)); else if (D === 'graze') q.nod = 0.16; else if (D === 'drink') q.nod = 0.08 + 0.05 * Math.sin(t * 1.6) * calm; else if (D === 'plant') q.nod = 0.12; else if (D === 'nap') q.tilt = 0.03 * Math.sin(t * 1.1) * calm; else if (D === 'bow') q.nod = 0.24;
+    if (D === 'up') q.nod = -0.30; else if (D === 'wave') { q.tilt = 0.055 * Math.sin(t * 7.5) * calm; q.y += 0.02 * Math.abs(Math.sin(t * 7.5)) * calm; } else if (D === 'push') { q.nod = 0.30; q.x += Math.sin(q.yaw) * 0.04 * Math.sin(t * 9 + m.phase) * calm; } else if (D === 'hide') { q.nod = 0.20; q.yaw += Math.max(0, Math.sin(t * 2.1)) * 0.9 * Math.sign(Math.sin(t * 0.9)) * calm; } else if (D === 'read') q.nod = 0.14; else if (D === 'dare') { q.nod = 0.10 + 0.10 * Math.sin(t * 5) * calm; } else if (D === 'peer' || D === 'count') q.nod = D === 'peer' ? 0.42 : 0.16; else if (D === 'jump' || D === 'laugh') q.y += Math.abs(Math.sin(t * 7 + m.phase)) * 0.14 * calm; else if (D === 'ouch') q.nod = 0.35; else if (D === 'ring') q.nod = 0.16 * Math.sin(t * 2.6) * calm; else if (D === 'sing' || D === 'play') { q.tilt = 0.07 * Math.sin(t * 2.2 + m.phase) * calm; q.yaw += 0.18 * Math.sin(t * 1.1) * calm; } else if (D === 'busy' || D === 'lamp') q.yaw += 0.16 * Math.sin(t * 3) * calm; else if (D === 'call') { q.nod = -0.08 + 0.07 * Math.sin(t * 3.2) * calm; } else if (D === 'peck') q.nod = 0.55 * (0.5 + 0.5 * Math.sin(t * 13)); else if (D === 'graze') q.nod = 0.16; else if (D === 'drink') q.nod = 0.08 + 0.05 * Math.sin(t * 1.6) * calm; else if (D === 'plant') q.nod = 0.12; else if (D === 'nap') q.tilt = 0.03 * Math.sin(t * 1.1) * calm; else if (D === 'bow') q.nod = 0.24;
     return { item: { ...q, mesh, color: paint(m.color), squash: 1 + (p.still ? live * 0.012 : 0), base: D === 'nap' || D === 'swim' ? 0 : Math.min(0.9, (m.w || 0.34) * 1.35), wide: 1.2, hot: o.held ? 0.16 * o.held : 0, flash: o.flash || 0, excite: 0, fade: o.solid ? 1 : this.close(p, m.id === 'elephant' ? 1.05 : undefined) } };
   }
   /** what was here at this hour */
@@ -410,6 +415,7 @@ export class Village {
     for (const m of this.cast.list) {
       if (!m.mesh && !m.kit) continue; let q = m.at(S.tau); if (q.hide || m.id === 'arch' || m.id === 'bridge') continue;
       if (paper && m.id === 'brother' && h > 17.1 && h < 17.8) q = { ...q, mesh: 'blink' };      // he always did
+      if (m.id === 'girl' && this.notice > 0.02 && !q.walk) { const k = smooth(0, 1, this.notice); q = { ...q, yaw: (q.yaw || 0) + wrap(Math.atan2(S.x - q.x, S.z - q.z) - (q.yaw || 0)) * k, mesh: k > 0.6 ? 'girlwave' : q.mesh, do: k > 0.6 ? 'wave' : q.do }; }
       const f = this.figure(m, q, lift, { lamps }); if (!f) continue; if (f.item.fade <= 0) continue; (f.kit ? kit : things).push(f.item);
       if (q.do === 'swim') { const a = (S.tau % 0.9); ripples.push({ x: q.x, z: q.z, age: a, k: 1.0 }, { x: q.x, z: q.z, age: a + 0.9, k: 0.8 }); }
     }

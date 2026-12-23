@@ -14,6 +14,7 @@ import sys
 import time
 
 import bake
+import family
 import sdf
 import villagers
 import today
@@ -21,7 +22,7 @@ import visitors
 
 
 def key(fn):
-    more = (visitors.seated, visitors.bunch, visitors.egret) if fn in visitors.ALL else (visitors.seated, today.perm, today.fan, today.dancer, today.pup) + ((today.traveller, today._raincoat) if fn in (today.me, today.merun) else ()) if fn in today.ALL else ()
+    more = (visitors.seated, visitors.bunch, visitors.egret) if fn in visitors.ALL else (visitors.seated, today.perm, today.fan, today.dancer, today.pup) + ((today.traveller, today._raincoat) if fn in (today.me, today.merun) else (family.girl,) if fn is today.girlwave else ()) if fn in today.ALL else ()
     src = ''.join(inspect.getsource(x) for x in (fn, villagers.person, villagers.cap_hair, villagers.bun_hair, villagers.straw_hat, sdf) + more) + repr(villagers.ARMS)
     return hashlib.md5(src.encode()).hexdigest()
 

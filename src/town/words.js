@@ -25,6 +25,7 @@ const W = {
       group: ['大合影那天，照相的喊了三遍“别动”。', '就他自己动了。……这张照片，后来家家都有一张。', '戏台前头，全镇的人都坐齐了，连狗都在。你往后退，退到桥头。', '下午四点半以后，太阳还没下去。'],
       two: ['大合影里没有我和我哥。那会儿，照相馆里正好没人。', '我们俩就照过这一张。洗出来要一块钱，我们凑了八毛。……他还非说他没眨眼。', '照相馆在老街东边，门上有两扇小窗。', '五点多，全镇人都在戏台前头坐着。'],
       tin: ['那八毛钱，我哥藏起来了。他说，谁也找不着。', '八毛。一分不少。……你替我拿着，我有用。', '他没跟我一起回家。照完相，你跟着他。', '傍晚六点多，在桥上。北边，第二个石头墩子。'],
+      five: ['老师叫我们画全家。我画了五个，老师说我数错了。', '我爸，我妈，我哥，我。……还有一个，穿黄衣裳的，老举着个盒子看我。', '学校里，黑板上。', '上课铃一响，就擦了。你得早点去。'],
       letter: ['那天来过一封信。我妈看完，塞进围裙里，一天都没说。', '是通知。入秋以前，全镇都得搬走。……难怪那天我爸没骂我。', '送到我们家门口的。门开着，你就在外头看。', '快到中午，十一点半。'],
       under: ['台上唱的什么，我不知道。台底下的糖是甜的。', '糖是我买的，两毛钱。我哥问哪来的钱，我说捡的。', '戏台底下，从边上钻进去。你得蹲在旁边看。', '晚上九点，正唱着呢。'],
       moons: ['月亮有两个。天上的归我哥，井里的归我。', '他说他那个大。我说我那个近。', '广场东边那口井。', '散戏以前，快十点了。'],
@@ -81,7 +82,7 @@ const W = {
       hooker: { any: '嘘。鱼都让你吓跑了。', fishman: '老哥，你这条在哪儿钓的？', cat: '看什么看，一条都没有。' },
       snapper: { any: '往左一点。……不动？行，那就这样。', photoman: '前辈！', elephant: '新郎新娘，往大象那边靠一靠。' },
     },
-    saw: '……他在桥上磨蹭什么呢？', dog: { who: '那是谁家的狗？……跟大黄一个样。', name: '……你叫它一声大黄，看它应不应。', two: '两个大黄。' },
+    saw: '……他在桥上磨蹭什么呢？', you: '谁都说没这个人。……你今天穿的，什么衣裳？', waved: '……我就说有人。', dog: { who: '那是谁家的狗？……跟大黄一个样。', name: '……你叫它一声大黄，看它应不应。', two: '两个大黄。' },
     lost: {
       pen: ['钢笔', '邮差的。不识字的人家，信都是他念，也是他写。谁家的事他都知道，他谁也不说。'],
       wrapper: ['糖纸', '……这个糖，两毛钱一包。你先别跟我哥说。'],
@@ -100,7 +101,7 @@ const W = {
     },
     stand: '……你也站过去。难得人齐。', pose: '合影', withName: (n) => `和${n}。`, posesNone: '还没有。拍了谁进来，就站到谁旁边去', drop: '扔掉',
     with: {
-      both: '和外婆，和舅公。那年他们一个八岁，一个十二岁。', girl: '和外婆。她八岁。', brother: '和舅公。他还是十二岁。', mother: '和太外婆。她赶着回去做饭。', father: '和太外公。他不爱照相。', elephant: '和大象。它比我想的大。', goose: '和那只鹅。不能再近了。', clown: '和小丑。我们俩，有一个在笑。', dog: '和大黄，还有大黄。', cat: '和茶馆的猫。它没看我。',
+      drawing: '和外婆画的我。', both: '和外婆，和舅公。那年他们一个八岁，一个十二岁。', girl: '和外婆。她八岁。', brother: '和舅公。他还是十二岁。', mother: '和太外婆。她赶着回去做饭。', father: '和太外公。他不爱照相。', elephant: '和大象。它比我想的大。', goose: '和那只鹅。不能再近了。', clown: '和小丑。我们俩，有一个在笑。', dog: '和大黄，还有大黄。', cat: '和茶馆的猫。它没看我。',
       acrobat: '和走钢丝的姑娘。全镇都羡慕我。', photoman: '给照相的，也照一张。', teacher: '和外婆的老师。我站得很直。', singer: '和台上那位。她还没卸妆。', fishman: '和卖鱼的老周。他没收我钱。', lamplighter: '和点灯的老李。他赶时间。', postman: '和邮差。没有我的信。', scarecrow: '和全镇最老实的人。', tot: '和一个小孩。没人记得他叫什么。', fiddler: '和拉胡琴的。他知道是我。', mahout: '和赶象的。他只跟大象说话。',
     },
     lostAll: '都齐了。……我们家的东西，从来没有这么齐过。', tot: '小满', clip: '做成小视频', making: '正在拍……', reel: '举起来看。从前都在里头。', lostYet: '还没捡着',
@@ -147,6 +148,7 @@ const W = {
       group: ['The day of the big picture. “Don’t move,” the photographer shouted, three times.', 'He was the only one who moved. … Later there was one of these in every house.', 'In front of the stage. The whole village sat down, and so did the dog. Step back, as far as the bridge.', 'After half past four, with the sun still up.'],
       two: ['My brother and I aren’t in the big picture. There happened to be nobody at the photographer’s.', 'The only one there is of the two of us. It cost one yuan to have it printed. We had eighty fen. … And he swore he hadn’t blinked.', 'The photographer’s is on the east side of Old Street. Two small windows, one door.', 'Past five, when everybody else was sitting in front of the stage.'],
       tin: ['Those eighty fen, my brother hid them. Nobody will ever find them, he said.', 'Eighty fen. Not one missing. … Keep them for me. I’ll need them.', 'He didn’t come home with me. After the picture, follow him.', 'Past six in the evening, on the bridge. The second stone post on the north side.'],
+      five: ['At school we had to draw our families. I drew five. The teacher said I couldn’t count.', 'Father, Mother, my brother, me. … And one more, in yellow, always holding up a box to look at me.', 'At the school. On the blackboard.', 'It was wiped off as soon as the bell rang for class. Go early.'],
       letter: ['A letter came that day. My mother read it, put it in her apron, and never said a word.', 'It was the notice. Everybody had to be gone before autumn. … No wonder my father didn’t scold me that day.', 'It was brought to our gate. The gate was open. You can see it from outside.', 'Shortly before noon, half past eleven.'],
       under: ['What they sang up on the stage, I couldn’t tell you. The sweets were good down below.', 'I had bought them, for twenty fen. He asked where I got the money. Found it, I said.', 'Under the stage. We crawled in from the side, so look in from the side.', 'Nine at night, with the singing going on above.'],
       moons: ['There were two moons. The one in the sky was my brother’s. Mine was in the well.', 'He said his was bigger. I said mine was closer.', 'The well is on the east side of the square.', 'Nearly ten, before the show was over.'],
@@ -198,7 +200,7 @@ const W = {
     },
     stand: '… You go and stand there, too. It’s not often that everybody’s here.', pose: 'Together', withName: (n) => `With ${n}.`, posesNone: 'None yet. Bring somebody along and stand next to them', drop: 'Throw it away',
     with: {
-      both: 'With Grandma and my great-uncle. They were eight and twelve.', girl: 'With Grandma. She was eight.', brother: 'With my great-uncle. He is still twelve.', mother: 'With my great-grandmother. She had to get home and cook.', father: 'With my great-grandfather. He hated having his picture taken.', elephant: 'With the elephant. Bigger than I thought.', goose: 'With the goose. This is as close as I go.', clown: 'With the clown. One of us is smiling.', dog: 'With Biscuit. And Biscuit.', cat: 'With the teahouse cat. She wasn’t looking.',
+      drawing: 'With me, as Grandma drew me.', both: 'With Grandma and my great-uncle. They were eight and twelve.', girl: 'With Grandma. She was eight.', brother: 'With my great-uncle. He is still twelve.', mother: 'With my great-grandmother. She had to get home and cook.', father: 'With my great-grandfather. He hated having his picture taken.', elephant: 'With the elephant. Bigger than I thought.', goose: 'With the goose. This is as close as I go.', clown: 'With the clown. One of us is smiling.', dog: 'With Biscuit. And Biscuit.', cat: 'With the teahouse cat. She wasn’t looking.',
       acrobat: 'With the girl on the rope. The whole village is jealous.', photoman: 'One for the photographer, too.', teacher: 'With Grandma’s teacher. I’m standing up very straight.', singer: 'With the star of the show. Still in her make-up.', fishman: 'With old Zhou. He didn’t charge me.', lamplighter: 'With the lamplighter. He was in a hurry.', postman: 'With the postman. Nothing for me.', scarecrow: 'With the most honest man in the village.', tot: 'With a little one. Nobody remembers his name.', fiddler: 'With the fiddler. He knew it was me.', mahout: 'With the elephant’s friend. He only talks to the elephant.',
     },
     lostAll: 'That’s all of them. … We never had everything in one place before.', tot: 'Xiaoman', clip: 'Make a short video', making: 'Filming …', reel: 'Hold it up and look. It’s all still in there.', lostYet: 'Still out there',
@@ -224,7 +226,7 @@ const W = {
       hooker: { any: 'Shh. You’re scaring the fish.', fishman: 'Where did you catch that one, friend?', cat: 'Don’t look at me. I haven’t got any.' },
       snapper: { any: 'A little to the left. … No? Fine, stay there.', photoman: 'Maestro!', elephant: 'Bride and groom, a bit closer to the elephant, please.' },
     },
-    saw: '… What is he fiddling with, on the bridge?', dog: { who: 'Whose dog is that? … He looks just like Biscuit.', name: '… Call him Biscuit. See if he comes.', two: 'Two Biscuits.' },
+    saw: '… What is he fiddling with, on the bridge?', you: 'Everybody said there was no such person. … What are you wearing today?', waved: '… I told them there was somebody.', dog: { who: 'Whose dog is that? … He looks just like Biscuit.', name: '… Call him Biscuit. See if he comes.', two: 'Two Biscuits.' },
     open: 'There. You don’t need me to show you around any more. The rest you’ll find by yourself.',
     nudge: { rubble: 'The road’s blocked? … In the mornings there was always a handcart outside the rice shop.', home: 'The gate won’t open? It’s barred from the inside. The elephant had a nap right by our wall that day.', tower: 'No way up? The girl on the rope got there.', tea: 'Upstairs … The lamplighter comes in the evening. He has a ladder.', gap: 'The bridge is broken? Hold up the camera.' },
     held: {
