@@ -38,7 +38,7 @@ test('every sentence can come true, also from where Grandma sends you', () => {
   for (let a of ASKS) {
     if (OUTSIDE[a.id]) continue;
     if (a.id === 'tin') { a = { ...a, parts: [{ of: 'brother', seen: 0.36, size: 0.07, when: (o) => o.p.do === 'hide' }] }; S.asks[S.asks.findIndex((q) => q.id === 'tin')].parts = a.parts; }
-    if (a.id === 'post' || a.id === 'pear' || a.twice) continue;      // done in today, or with a film that isn’t wound on: see the tests below
+    if (['post', 'pear', 'seek'].includes(a.id) || a.twice) continue;      // done in today, or with a film that isn’t wound on: see the tests below
     if (a.id === 'grudge') { assert.deepEqual(solve(S, thin(all.filter((p) => Math.hypot(p[0] - a.stand[0], p[2] - a.stand[1]) < 3.2), 160), a, 0.6, 1), [], 'it doesn’t know you yet'); S.know.goose = 1; }
     if (a.id === 'shop') { assert.deepEqual(solve(S, thin(all.filter((p) => Math.hypot(p[0] - 0.3, p[2] - 25.6) < 3.2), 160), a, 0.6, 1), [], 'the window is empty before he has taken it'); MINE.at = 54; shopAt(a = { ...a }); }
     const up = { far: 10, nose: 2, jar: 2, fish: 2 }[a.id] ?? -9, near = all.filter((p) => Math.hypot(p[0] - a.stand[0], p[2] - a.stand[1]) < 3.2 && p[1] > up);
@@ -63,6 +63,17 @@ test('two pictures on one piece of film: four sentences need it, and half of one
   a = fresh('whole'); look(-1.5, -6.2, 1.2, 0, 1.8, -28.3, 17); half(a, [true, false]); S.layer(); S.tau = at(18.1); r = S.shoot(); assert.ok(a.done); assert.ok(S.held.some((h) => h.id === 'photoman' && h.p.do === 'mine') && S.held.filter((h) => h.p.z < -27).length > 14, 'nobody is missing');
   a = fresh('whole'); look(-1.5, -6.2, 1.2, 0, 1.8, -28.3, 18.1); half(a, [false, true]); S.layer(); look(-1.5, -6.2, 1.2, 6, 1.8, -28.3, 17); S.judge(S.look()); assert.ok(!a.ready, 'he has to stand among them'); S.tau = at(17); look(-1.5, -6.2, 1.2, 0, 1.8, -28.3, 17); S.shoot(); assert.ok(a.done, 'the other way round is just as good');
   a = fresh('self'); look(-32.62, -13.3, 1.4, -30.5, 1.2, -14.2, 6.5); assert.ok(S.y > 1, 'on the stool'); half(a, [true, false]); S.layer(); look(-31.2, -10.8, 1.2, -33.6, 1.4, -12.6, 19.2); r = S.shoot(); assert.ok(a.done); assert.equal(S.held.filter((h) => h.id === 'girl').length, 2, 'both of her, however deep the jar is'); fresh('arch'); for (const q of S.asks) q.shut = false;
+});
+test('hide and seek: five places, one after the other, and the last one is behind you', async () => {
+  const { Seek, PLACES } = await import('../src/town/seek.js'); const ask = S.asks.find((q) => q.id === 'seek'); S.let_go(); S.kept = []; S.first = null; S.know = { you: 1 }; for (const q of S.asks) { q.done = false; q.shut = false; }
+  const shown = [], v = { S, t: 0, ask: ask.i, fin: {}, g: { sound: {} }, show: (i) => shown.push(i) }, G = new Seek(v), look = (x, z, tx, ty, tz) => { S.x = x; S.z = z; S.y = S.now.floor(x, z, 1.4); S.yaw = Math.atan2(tx - x, z - tz); S.pitch = Math.atan2(ty - S.y - 1.52, Math.hypot(tx - x, tz - z)); }, wait = (secs) => { for (let i = 0; i < secs * 30; i++) { v.t += 1 / 30; G.tick(1 / 30); } };
+  S.tau = at(9); wait(0.1); assert.equal(S.swap, null, 'in the morning she has other things to do'); S.up = true; S.raise = 1; S.still = true;
+  for (let n = 0; n < 5; n++) {
+    S.tau = at(18.3); S.up = false; wait(3); assert.equal(G.n, n); assert.equal(G.text(), n ? words().seek.rounds[n - 1] : words().asks.seek[0]); const P = PLACES[n], q = G.pose(); S.up = true; G.raise(); S.still = true;
+    assert.ok(all.some((p) => Math.hypot(p[0] - P.stand[0], p[2] - P.stand[1]) < 1.6), `somewhere to stand for ${n}`); if (n && n < 3) { look(PLACES[0].x + 0.8, PLACES[0].z + 1, q.x, q.y + 0.6, q.z); wait(1); assert.equal(G.n, n, `${n} can’t be seen from the tree`); }
+    if (P.ride) { look(q.x - 3.2, q.z + 4.4, q.x, q.y + 0.4, q.z); } else look(...P.stand, q.x, q.y + 0.6, q.z); wait(0.3); assert.equal(G.n, n, 'one glance is not enough'); wait(0.4); assert.equal(G.n, n + 1, `found ${n}`); assert.ok(v.quote.text); S.up = false; wait(3.2); assert.ok(shown.length > n);
+  }
+  look(0.4, -14, 0, 1.5, -30); S.up = true; S.raise = 1; G.raise(); wait(0.3); let l = S.look(); S.judge(l); assert.ok(!l.some((o) => o.id === 'girl') && !ask.ready, 'not in front of you'); const b = G.back; S.yaw += Math.PI; S.pitch = -0.25; wait(0.3); assert.deepEqual(G.back, b, 'she doesn’t move while the camera is up'); l = S.look(); S.judge(l); assert.ok(ask.ready, 'turn round'); S.up = false; wait(0.5); S.up = true; G.raise(); wait(0.3); l = S.look(); assert.ok(!l.some((o) => o.id === 'girl'), 'put it down, and she is behind you again'); S.yaw += Math.PI; wait(0.3); const r = S.shoot(); assert.ok(ask.done && S.held.some((h) => h.id === 'girl')); assert.deepEqual(r.hit.map((q) => q.id).filter((i) => i === 'seek'), ['seek']); G.tick(0.1); assert.equal(S.swap, null); S.know = {}; S.up = false; S.let_go();
 });
 test('everything that was lost can be picked up', () => {
   for (const l of LOST) if (!['frog', 'harp'].includes(l.id)) assert.ok(lies(l, S, all), l.id);

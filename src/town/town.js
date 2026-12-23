@@ -16,6 +16,7 @@ import { notebook } from './book.js';
 import { Finale } from './finale.js';
 import { Alive } from './alive.js';
 import { Chat } from './chat.js';
+import { Seek } from './seek.js';
 import { says } from './sayings.js';
 import { words } from './words.js';
 import { voices } from './noise.js';
@@ -127,7 +128,7 @@ export class Village {
     S.flow = d.tips.raise ? 1 : 0;                      // the first look goes to the elephant
     this.voice = g.voice ||= new Voice(g.sound); this.saying = false; this.toRead = null; this.t = 0; this.ripples = []; this.ask = -1; this.voiceEnd = 0; this.zone = {}; this.e = 0; this.queue = []; this.lastTau = S.tau; this.late = null; this.dusk = 0; this.marker = null; this.busy = 0; this.fade = {};
     this.glow = Object.fromEntries(S.asks.filter((a) => a.done).map((a) => [a.id, 1]));
-    this.alive = new Alive(this); this.chat = new Chat(this); this.folk = new Folk(this); this.birds = new Birds(this); this.fin = new Finale(this); this.lost = new Lost(this); this.dog = new Dog(this); this.pose = new Pose(this);
+    this.alive = new Alive(this); this.chat = new Chat(this); this.seek = new Seek(this); this.quote = null; this.folk = new Folk(this); this.birds = new Birds(this); this.fin = new Finale(this); this.lost = new Lost(this); this.dog = new Dog(this); this.pose = new Pose(this);
     this.gate();
     g.town = this; g.state = 'village';
     g.body('walk'); g.hud.root.classList.add('village');
@@ -190,7 +191,7 @@ export class Village {
     if (this.voiceEnd && this.t > this.voiceEnd) { this.voiceEnd = 0; this.saying = false; this.hud.say(''); }
     this.read();
     for (const a of S.asks) if (a.done && (this.glow[a.id] ?? 0) < 1) this.glow[a.id] = Math.min(1, (this.glow[a.id] || 0) + dt / 3.5);
-    this.see(dt);
+    this.seek.tick(dt); this.see(dt);
     { const n = this.notice || 0; this.notice = damp(n, this.eyed && S.up ? 1 : 0, this.eyed ? 3.4 : 5, dt); if (n < 0.55 && this.notice >= 0.55 && this.t > (this.waveAt || 0)) { this.waveAt = this.t + 20; [4, 7, 11].forEach((q, i) => g.sound.note?.('felt', 69 + q, { gain: 0.15, at: (g.sound.ctx?.currentTime || 0) + i * 0.13, wet: 0.8 })); } }
     this.alive.tick(dt); this.chat.tick(dt); this.folk.tick(dt); this.birds.tick(dt); this.fin.tick(dt); if (this.S && g.state === 'village') { this.dog.tick(dt); this.pose.tick(dt); }
     if (!this.S || g.state !== 'village') return;
@@ -215,8 +216,8 @@ export class Village {
     // once it has been said that somebody in yellow was there, she knows when you look at her
     { const o = S.know.you && !this.fin.on && v.find((q) => q.id === 'girl' && q.seen > 0.4 && q.size > 0.085 && q.d < 15 && Math.abs(q.X) < 0.75), h = S.tau / HOUR + 6; this.eyed = !!o && !o.p.walk && o.p.do !== 'nap' && !(h > 17.15 && h < 17.75); }
     // the sentence that fits best comes to the front by itself
-    const open = S.asks.filter((a) => !a.done && !a.shut), score = (a) => (a.part || []).reduce((n, q) => n + (q >= 1 ? 1 : q >= 0.4 ? q * 0.5 : 0), 0) / a.lit.length + (a.ready ? 1 : 0) + (a.i === this.ask ? 0.01 : 0), best = open.reduce((p, a) => (!p || score(a) > score(p) ? a : p), null), cur = S.asks[this.ask];
-    if (!this.fin.on && best && best !== cur && score(best) > (cur && !cur.done ? score(cur) : 0) + 0.2) { this.lean = (this.lean || 0) + 0.09; if (this.lean > 0.3) { this.lean = 0; this.show(best.i); } } else this.lean = 0;
+    const open = S.asks.filter((a) => !a.done && !a.shut), score = (a) => (a.id === 'seek' ? [] : a.part || []).reduce((n, q) => n + (q >= 1 ? 1 : q >= 0.4 ? q * 0.5 : 0), 0) / a.lit.length + (a.ready ? 1 : 0) + (a.i === this.ask ? 0.01 : 0), best = open.reduce((p, a) => (!p || score(a) > score(p) ? a : p), null), cur = S.asks[this.ask];
+    if (!this.fin.on && !(this.seek.on && this.seek.dusk()) && best && best !== cur && score(best) > (cur && !cur.done ? score(cur) : 0) + 0.2) { this.lean = (this.lean || 0) + 0.09; if (this.lean > 0.3) { this.lean = 0; this.show(best.i); } } else this.lean = 0;
     const now = S.asks[this.ask]; if (this.fin.on) this.fin.lights(v); else if (now && !now.done) H.lights(now.part || now.lit, now.ready);
     const wanted = new Set(open.filter((a) => a.ready).flatMap((a) => a.parts.flatMap((p) => p.of || []))), half = v.filter((o) => o.m.useful && !keeps.includes(o) && o.seen > 0.12 && o.clear > 0.5 && o.size > 0.3);
     H.frame([...keeps.filter((o) => o.m.useful || wanted.has(o.id)).map((o) => ({ ...o, wanted: wanted.has(o.id) })), ...half.map((o) => ({ ...o, half: true }))].slice(0, 9));
@@ -224,7 +225,7 @@ export class Village {
     this.want = this.whyFor > 0.35 && why === 'layer'; if (S.know.twice && save.village.heard.twice && !save.village.tips.twice && !S.first && !this.tipped && now?.twice) this.tip('twice');
     H.remark(this.whyFor > 0.35 ? words().why[why] : half.length && !keeps.some((o) => o.m.useful) && !(now && !now.done && (now.part || []).some((q) => q >= 0.5)) ? words().partial : '');
     // whoever stands in the middle has a name
-    const N = this.names(), mid = v.filter((o) => (N[o.id] || o.id === 'flyer') && o.seen > 0.3 && o.size > 0.07 && Math.hypot(Math.max(0, Math.abs(o.X) - (o.x1 - o.x0) * 0.5), Math.max(0, Math.abs(o.Y) - (o.y1 - o.y0) * 0.5)) < 0.10).sort((a, b) => a.d - b.d)[0], id = mid && (mid.id === 'flyer' ? 'brother' : mid.id); this.stare = id === this.stared ? (this.stare || 0) + 0.09 : 0; this.stared = id; H.who(id && this.stare > 0.25 ? N[id] : id && H.named === N[id] ? N[id] : '');
+    const N = this.names(), mid = v.filter((o) => (N[o.id] || o.id === 'flyer') && o.seen > 0.3 && o.size > 0.07 && Math.hypot(Math.max(0, Math.abs(o.X) - (o.x1 - o.x0) * 0.5), Math.max(0, Math.abs(o.Y) - (o.y1 - o.y0) * 0.5)) < 0.10).sort((a, b) => a.d - b.d)[0], id = mid && (mid.id === 'flyer' ? 'brother' : mid.id); this.stare = id === this.stared ? (this.stare || 0) + 0.09 : 0; this.stared = id; H.who(this.quote && this.t < this.quote.till ? words().quote(this.quote.text) : id && this.stare > 0.25 ? N[id] : id && H.named === N[id] ? N[id] : '');
     if (!v.length) { this.empty = (this.empty || 0) + 0.09; if (this.empty > 4 && !save.village.tips.wheel2) this.tip('wheel'); }
     if (S.shots >= 1 && !save.village.tips.wheel2 && !this.told_) { this.told_ = true; this.later(2.4, () => { if (S.up && !save.village.tips.wheel2) this.tip('wheel'); }); }
   }
@@ -232,7 +233,7 @@ export class Village {
   rect() { const S = this.S, e = this.e, k = 0.55 + 0.45 * easeOut(e), w = S.fx * k, h = S.fy * k, y = 0.5 - h / 2 + 0.012 - (1 - easeOut(e)) * 0.42; return [0.5 - w / 2, y, w, h]; }
 
   /* the camera in your hands ------------------------------------------------------------------------- */
-  raise() { const S = this.S, g = this.g, d = save.village; if (S.up || this.busy > this.t || this.fin.frozen) return; S.up = true; this.hud.unpose(); if (this.tipped === 'raise' || this.tipped === 'pick') this.tip(null); if (this.voiceEnd && !d.tips.shoot) this.voiceEnd = Math.min(this.voiceEnd, this.t + 0.8); g.sound.play('swish', { gain: 0.22, rate: 1.25, wet: 0.5 }); if (!d.tips.raise) { d.tips.raise = 1; S.flow = 1; } if (!d.tips.shoot) this.later(1.6, () => { if (S.up) this.tip('shoot'); }); else if (this.tipped === 'raise') this.tip(null); this.hud.bubbles([]); }
+  raise() { const S = this.S, g = this.g, d = save.village; if (S.up || this.busy > this.t || this.fin.frozen) return; S.up = true; this.hud.unpose(); if (this.tipped === 'raise' || this.tipped === 'pick') this.tip(null); this.seek.raise(); if (this.voiceEnd && !d.tips.shoot) this.voiceEnd = Math.min(this.voiceEnd, this.t + 0.8); g.sound.play('swish', { gain: 0.22, rate: 1.25, wet: 0.5 }); if (!d.tips.raise) { d.tips.raise = 1; S.flow = 1; } if (!d.tips.shoot) this.later(1.6, () => { if (S.up) this.tip('shoot'); }); else if (this.tipped === 'raise') this.tip(null); this.hud.bubbles([]); }
   lower() { const S = this.S; if (!S?.up) return; S.up = false; this.g.sound.play('swish', { gain: 0.14, rate: 0.9, wet: 0.4 }); if (this.tipped === 'shoot' || this.tipped === 'wheel' || this.tipped === 'twice') this.tip(null); }
   press() {
     const g = this.g, S = this.S, d = save.village;
@@ -247,12 +248,12 @@ export class Village {
     g.sound.play('shutter', { gain: 0.8, wet: 0.15 });
     if (g.sound.sfxOn && g.look.touch) navigator.vibrate?.(this.ready ? [14, 60, 22] : 14);
     const src = this.print(), at_ = [S.x, S.y, S.z, S.yaw, S.pitch], r = S.shoot(), waved = (this.notice || 0) > 0.55 && S.held.some((h) => h.id === 'girl'); if (waved) this.greet(S.held, S.x, S.z); src.you = waved; for (const h of S.held) if (h.id === 'goose' && this.sour(h.p)) h.p = this.sour(h.p);
-    if (r.hit.length) { const c = this.V.picture({ eye: [S.x, S.y + EYE, S.z], yaw: at_[3], pitch: at_[4], roll: 0, hfov: 2 * Math.atan(S.tx * S.fx), bob: 0 }, this.now(), null, null, 380, 380); src.now = c.toDataURL('image/jpeg', 0.76); src.cam = [...at_, 2 * Math.atan(S.tx * S.fx)]; src.held = [...S.held, ...r.given.flatMap(([, l]) => l)].map((h) => [h.id, h.tau]); }
+    if (r.hit.length) { const c = this.V.picture({ eye: [S.x, S.y + EYE, S.z], yaw: at_[3], pitch: at_[4], roll: 0, hfov: 2 * Math.atan(S.tx * S.fx), bob: 0 }, this.now(), null, null, 380, 380); src.now = c.toDataURL('image/jpeg', 0.76); src.cam = [...at_, 2 * Math.atan(S.tx * S.fx)]; src.held = [...S.held, ...r.given.flatMap(([, l]) => l)].map((h) => (h.moved ? [h.id, h.tau, h.moved] : [h.id, h.tau])); if (S.swap) src.swap = S.swap; }
     if (r.first) { src.first = { cam: r.first.cam, tau: r.first.tau }; this.hud.ghost(null); if (this.tipped === 'second') this.tip(null); }
     this.saw = null; this.pic = src;
     g.lens.flash = 0.9; this.bornAt = this.t;
     if (!r.first) this.meet(r.v, src);
-    const lines = this.alive.wake([...S.held, ...r.given.flatMap(([, l]) => l)], r.hit.length > 0 || waved && !d.heard.waved && !S.know.have, r.hit.find((a) => a.twice)?.id), cur = S.asks[this.ask], why = !r.hit.length && !this.fin.on && cur && !cur.done && !cur.shut ? S.why(cur, r.v, true) : null;      // she writes on the print what is wrong with it
+    const lines = this.alive.wake([...S.held, ...r.given.flatMap(([, l]) => l)], r.hit.length > 0 || waved && !d.heard.waved && !S.know.have, r.hit.find((a) => a.twice || a.id === 'seek')?.id), cur = S.asks[this.ask], why = !r.hit.length && !this.fin.on && cur && !cur.done && !cur.shut ? S.why(cur, r.v, true) : null;      // she writes on the print what is wrong with it
     this.hud.photo(src.small, r.keep.some((o) => o.m.useful), why && words().why[why]);
     d.tips.shoot = 1; this.tip(null);
     this.later(0.34, () => { this.lower(); if (r.keep.length) g.sound.play('shimmer', { gain: 0.16, wet: 0.7 }); });
@@ -261,7 +262,7 @@ export class Village {
     for (const [a, l] of r.given) this.give(a, l, src);
     if (r.keep.length && !d.tips.keep && S.held.length && !r.given.length) { d.tips.keep = 1; this.later(1.4, () => this.tip('keep', 6)); }
     if (waved && !d.heard.waved && !S.know.have) { d.heard.waved = d.heard.girl = 1; if (!r.hit.length) this.later(1.8, () => this.speak(words().waved, 4)); } else if (!r.hit.length) this.remarkOn(r.keep, lines);
-    this.folk.behold(r.keep, r.given, lines); this.chat.saw([...S.held, ...r.given.flatMap(([, l]) => l)], r.hit.find((a) => a.id === 'late' || a.id === 'whole')?.id);
+    this.folk.behold(r.keep, r.given, lines); this.chat.saw([...S.held, ...r.given.flatMap(([, l]) => l)], r.hit.find((a) => ['late', 'whole', 'seek'].includes(a.id))?.id);
     keep();
   }
   /** her camera has a fault: if you don't wind it on, the next picture lands on top of this one */
@@ -322,7 +323,7 @@ export class Village {
   /** that was the one she meant */
   got(a, src) {
     const g = this.g, w = words(), S = this.S;
-    save.village.done[a.id] = { pic: src.keep, now: src.now, cam: src.cam, held: src.held, tau: S.tau, ...(src.you ? { you: 1 } : {}), ...(src.first ? { first: src.first } : {}) }; this.stash(); this.marker = null;
+    save.village.done[a.id] = { pic: src.keep, now: src.now, cam: src.cam, held: src.held, tau: S.tau, ...(src.you ? { you: 1 } : {}), ...(src.first ? { first: src.first } : {}), ...(src.swap ? { swap: src.swap } : {}) }; this.stash(); this.marker = null;
     this.show(a.i); this.hud.lights(a.parts.map(() => true), true); this.later(0.25, () => this.hud.got());
     const n = S.asks.filter((q) => q.done).length; g.sound.phrase?.((n - 1) % 8);
     this.gate();
@@ -349,10 +350,12 @@ export class Village {
 
   /** a page of the book once more, as large as you like: the past, and today with what came along */
   again(d, n = 1000) {
-    this.lost.seen = null; const S = this.S, q = [S.x, S.y, S.z, S.yaw, S.pitch, S.tau, S.held], [x, y, z, yaw, pitch, hfov] = d.cam, cam = { eye: [x, y + EYE, z], yaw, pitch, roll: 0, hfov, bob: 0 }, n0 = this.notice; this.notice = d.you ? 1 : 0; Object.assign(S, { x, y, z, yaw, pitch, tau: d.tau });
-    let then = this.V.picture(cam, null, this.then(true), null, n, n); if (d.first) then = double(this.under(d.first, n), then); S.held = (d.held || []).filter(([id]) => !S.kept.some((k) => k.id === id)).map(([id, tau]) => { const m = S.day.cast.find((c) => c.id === id), p = m.at(tau); return { id, m, p: m.floats ? { ...p, y: S.water } : p, tau, born: 0, solids: [] }; }); if (d.you) this.greet(S.held, x, z);
-    const now = this.V.picture(cam, this.now(), null, null, n, n); [S.x, S.y, S.z, S.yaw, S.pitch, S.tau, S.held] = q; this.notice = n0; return [then, now];
+    this.lost.seen = null; const S = this.S, q = [S.x, S.y, S.z, S.yaw, S.pitch, S.tau, S.held, S.swap], [x, y, z, yaw, pitch, hfov] = d.cam, cam = { eye: [x, y + EYE, z], yaw, pitch, roll: 0, hfov, bob: 0 }, n0 = this.notice; this.notice = d.you ? 1 : 0; Object.assign(S, { x, y, z, yaw, pitch, tau: d.tau, swap: d.swap || null });
+    let then = this.V.picture(cam, null, this.then(true), null, n, n); if (d.first) then = double(this.under(d.first, n), then); S.held = this.relive(d.held).filter((h) => !S.kept.some((k) => k.id === h.id)); if (d.you) this.greet(S.held, x, z);
+    const now = this.V.picture(cam, this.now(), null, null, n, n); [S.x, S.y, S.z, S.yaw, S.pitch, S.tau, S.held, S.swap] = q; this.notice = n0; return [then, now];
   }
+  /** what a picture had brought along, out of the book */
+  relive(list) { const S = this.S; return (list || []).map(([id, tau, moved]) => { const m = S.day.cast.find((c) => c.id === id), p = m?.at(tau); return p && (moved || !p.hide) ? { id, m, p: { ...p, ...(m.floats ? { y: S.water } : {}), ...moved, hide: false }, tau, born: 0, solids: [] } : null; }).filter(Boolean); }
   /** the other half of a picture that was taken twice */
   under(f, n) {
     const S = this.S, q = [S.x, S.y, S.z, S.yaw, S.pitch, S.tau], [x, y, z, yaw, pitch, hfov] = f.cam; Object.assign(S, { x, y, z, yaw, pitch, tau: f.tau }); const c = this.V.picture({ eye: [x, y + EYE, z], yaw, pitch, roll: 0, hfov, bob: 0 }, null, this.then(true), null, n, n); [S.x, S.y, S.z, S.yaw, S.pitch, S.tau] = q; return c;
@@ -385,7 +388,7 @@ export class Village {
     const w = this.g.look.waiting && !this.g.filming; this.waits = w ? (this.waits || 0) + dt : 0; if (w && this.waits > 0.35 && this.tipped !== 'mouse') this.tip('mouse'); else if (!w && this.tipped === 'mouse') { this.tip(null); if (!save.village.tips.raise) this.later(0.5, () => { if (!this.tipped && !this.S.up) this.tip('raise'); }); }
   }
   tip(id, secs = 0) { if (id === 'walk' && this.g.look.noLock && !this.g.look.touch) { save.village.tips.walk = 1; id = 'drag'; } this.tipped = id; const t = id && words().tips[id]; this.hud.hint(t ? t[this.g.look.touch ? 1 : 0] : ''); if (id && secs) this.later(secs, () => { if (this.tipped === id) this.tip(null); }); if (id === 'walk') save.village.tips.walk = 1; }
-  show(i) { const S = this.S, a = S.asks[i], w = words(), own = S.asks.filter((q) => !q.by); if (this.toRead?.i !== i) { this.toRead = null; if (!a.by && !a.done && !save.village.heard['q_' + a.id] && this.voice.secs(w.asks[a.id][0])) { this.toRead = { i, at: this.t + 0.7 }; this.voice.load(w.asks[a.id].slice(0, 2)); } } this.ask = i; this.askedAt = this.t; this.hud.ask(a, a.by ? w.wish[a.id] : w.asks[a.id][0], own.filter((q) => q.done).length, own.length); }
+  show(i) { const S = this.S, a = S.asks[i], w = words(), own = S.asks.filter((q) => !q.by); if (this.toRead?.i !== i) { this.toRead = null; if (!a.by && !a.done && !save.village.heard['q_' + a.id] && this.voice.secs(w.asks[a.id][0])) { this.toRead = { i, at: this.t + 0.7 }; this.voice.load(w.asks[a.id].slice(0, 2)); } } this.ask = i; this.askedAt = this.t; this.hud.ask(a, a.by ? w.wish[a.id] : a.id === 'seek' ? this.seek.text() : w.asks[a.id][0], own.filter((q) => q.done).length, own.length); }
   /** the next sentence that is still open */
   flip(n) {
     const S = this.S; if (this.fin.on) { this.fin.slip(); return; }
@@ -395,10 +398,10 @@ export class Village {
   /** stuck? She remembers where it was, then when, and then she takes you by the hand */
   askHer() {
     const S = this.S, w = words(), d = save.village, a = S.asks[this.ask]; if (this.fin.on) { this.fin.hint(); return; } if (!a || a.done) return;
-    const n = d.hints[a.id] = (d.hints[a.id] || 0) + 1, l = a.by ? w.hint[a.id] : w.asks[a.id].slice(2); if (this.tipped === 'stuck' || this.tipped === 'list') this.tip(null);
+    const n = d.hints[a.id] = (d.hints[a.id] || 0) + 1, l = a.by ? w.hint[a.id] : a.id === 'seek' ? this.seek.hints() : w.asks[a.id].slice(2); if (this.tipped === 'stuck' || this.tipped === 'list') this.tip(null);
     this.voice.load(l); this.speak(l[(n - 1) % l.length], 5.5, true);
     if (n === 2) this.later(2.4, () => { if (!this.tipped && this.marker) this.tip(save.village.dog > 1 ? 'lead2' : 'lead', 5); });
-    if (n >= 2) this.marker = { x: a.stand[0], z: a.stand[1], hours: a.hours, id: a.id, then: a.then };
+    if (n >= 2) this.marker = a.id === 'seek' ? this.seek.marker() : { x: a.stand[0], z: a.stand[1], hours: a.hours, id: a.id, then: a.then };
   }
   /** the way there: an arrow under her sentence, and a lighter piece of film */
   point() {
@@ -490,11 +493,11 @@ export class Village {
     sky.uSunDir = norm3([Math.sin(az) * Math.cos(elv), Math.max(-0.15, Math.sin(elv)), -Math.cos(az) * Math.cos(elv)]);
     const lamps = smooth(18.4, 20.0, h) + smooth(6.6, 6.0, h) * 0.4;
     for (const m of this.cast.list) {
-      if (!m.mesh && !m.kit) continue; let q = m.at(S.tau); if (q.hide || m.id === 'arch' || m.id === 'bridge') continue;
+      if (!m.mesh && !m.kit) continue; let q = S.swap?.[m.id] || m.at(S.tau); if (q.hide || m.id === 'arch' || m.id === 'bridge') continue;
       if (paper && m.id === 'brother' && h > 17.1 && h < 17.8) q = { ...q, mesh: 'blink' };      // he always did
       if (m.id === 'girl' && this.notice > 0.02 && !q.walk) { const k = smooth(0, 1, this.notice); q = { ...q, yaw: (q.yaw || 0) + wrap(Math.atan2(S.x - q.x, S.z - q.z) - (q.yaw || 0)) * k, mesh: k > 0.6 ? 'girlwave' : q.mesh, do: k > 0.6 ? 'wave' : q.do }; }
       if (m.id === 'goose') q = this.sour(q) || q;
-      const f = this.figure(m, q, lift, { lamps }); if (!f) continue; if (f.item.fade <= 0) continue; (f.kit ? kit : things).push(f.item);
+      const f = this.figure(m, q, lift, { lamps }); if (!f) continue; if (q.fade !== undefined) f.item.fade *= q.fade; if (f.item.fade <= 0) continue; (f.kit ? kit : things).push(f.item);
       if (q.do === 'swim') { const a = (S.tau % 0.9); ripples.push({ x: q.x, z: q.z, age: a, k: 1.0 }, { x: q.x, z: q.z, age: a + 0.9, k: 0.8 }); }
     }
     if (h > 19.6) { const a = MOON.turn * DEG, d = MOON.far; things.push({ mesh: g.R.meshes.moon, x: S.x + Math.sin(a) * d, y: MOON.up - lift, z: S.z - Math.cos(a) * d, yaw: Math.atan2(-Math.sin(a), Math.cos(a)), scale: 9, color: LIN.yellow, squash: 1, base: 0, hot: 0.2, phase: 1 }); }

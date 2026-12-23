@@ -43,7 +43,7 @@ const zh = {
   shower: ['下雨了？', '哎哟！'], class_: '老师好。', shop: ['给我来一条。', '我先来的。', '能扫码吗？'], shopOther: ['给我来一份。', '我先来的。', '能扫码吗？'], scan: '扫什么？',
   pear: ['给我的？……我给我哥留一半。', '……开花了？大冬天的。', '……它一直等着呢。'],
   // when there are two of somebody, or somebody has turned up after all
-  round: ['围住了！', '围住了！', '……你赖皮。'], wake: ['快起来。今天可好玩了。', '……嗯？'], late: ['你鞋怎么是湿的？', '……路上下雨。'], whole: ['别动。', '……这回，我也不动。'],
+  seek: ['该你躲了。', '一、二、三、四……'], round: ['围住了！', '围住了！', '……你赖皮。'], wake: ['快起来。今天可好玩了。', '……嗯？'], late: ['你鞋怎么是湿的？', '……路上下雨。'], whole: ['别动。', '……这回，我也不动。'],
   near: '过来点。站我前头。', ready: '好了。一个钟头以后，来店里取。', mine: '照相的给我照的。他说，别动。',
 };
 const en = {
@@ -85,7 +85,7 @@ const en = {
   bite: '…I did say to keep away from that goose.',
   shower: ['Is it raining?', 'Hey!'], class_: 'Good morning, teacher.', shop: ['One, please.', 'I was first.', 'Do you take cards?'], shopOther: ['I’ll have some.', 'I was first.', 'Do you take cards?'], scan: 'Take what?',
   pear: ['For me? … I’ll save half for my brother.', '… It’s in flower? In the middle of winter?', '… It’s been waiting, then.'],
-  round: ['Got you surrounded!', 'Got you surrounded!', '… That’s cheating.'], wake: ['Get up, quick. Today is going to be so good.', '… Hm?'], late: ['Why are your shoes wet?', '… It was raining.'], whole: ['Nobody move.', '… And this time, neither will I.'],
+  seek: ['Your turn to hide.', 'One, two, three, four …'], round: ['Got you surrounded!', 'Got you surrounded!', '… That’s cheating.'], wake: ['Get up, quick. Today is going to be so good.', '… Hm?'], late: ['Why are your shoes wet?', '… It was raining.'], whole: ['Nobody move.', '… And this time, neither will I.'],
   near: 'Come closer. Stand in front of me.', ready: 'Good. Ready in an hour. At the shop.', mine: 'Taken by the photographer. He said: don’t move.',
 };
 export const says = () => (lang.id === 'zh' ? zh : en);

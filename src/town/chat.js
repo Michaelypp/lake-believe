@@ -11,9 +11,9 @@ const far = (a, b, c, d) => Math.hypot(a - c, b - d);
 /** somebody close by hasn't finished */
 const t_ = (f, v) => far(f.x, f.z, v.S.x, v.S.z) < 10;
 /** when it is worth a picture, in seconds after it has come along */
-const WHEN = { twin: 3.6, late: 8.6, whole: 8.2, elephant: 4.0, goose: 4.4, clown: 3.0, acrobat: 2.35, photoman: 3.4, singer: 3.6, fiddler: 3.6, lamplighter: 3.4, teacher: 2.5, fishman: 5.4, mother: 3.6, brother: 4.4, sonny: 4.4, dog: 2.8 };
+const WHEN = { twin: 3.6, late: 8.6, whole: 8.2, seek: 3.4, elephant: 4.0, goose: 4.4, clown: 3.0, acrobat: 2.35, photoman: 3.4, singer: 3.6, fiddler: 3.6, lamplighter: 3.4, teacher: 2.5, fishman: 5.4, mother: 3.6, brother: 4.4, sonny: 4.4, dog: 2.8 };
 /** the most remarkable first */
-const FIRST = ['whole', 'late', 'twin', 'elephant', 'goose', 'dog', 'photoman', 'acrobat', 'clown', 'bridge', 'brother', 'girl', 'mother', 'father', 'lamplighter', 'teacher', 'singer', 'fiddler', 'fishman', 'postman', 'sunma', 'sonny', 'zhen', 'ming', 'tot', 'cat', 'portrait', 'drawing', 'dinner', 'ferry', 'boatman'];
+const FIRST = ['whole', 'late', 'seek', 'twin', 'elephant', 'goose', 'dog', 'photoman', 'acrobat', 'clown', 'bridge', 'brother', 'girl', 'mother', 'father', 'lamplighter', 'teacher', 'singer', 'fiddler', 'fishman', 'postman', 'sunma', 'sonny', 'zhen', 'ming', 'tot', 'cat', 'portrait', 'drawing', 'dinner', 'ferry', 'boatman'];
 const WHO = {
   vendor: ['A烤肠老张', 'Zhang’s Sausages'], streamer: ['小黄直播', 'Huang LIVE'], gauger: ['水位站小陈', 'Chen, Water Board'], hooker: ['岁月静好', 'Gone Fishing'], snapper: ['大山摄影', 'Dashan Photography'], bride: ['小雨', 'Xiaoyu'], groom: ['小雨老公', 'Xiaoyu’s Husband'],
   oldlady: ['平安是福', 'Peace Is a Blessing'], oldman: ['老孙', 'Old Sun'], dancer: ['舞动人生', 'Dance Is Life'], guide: ['导游小赵', 'Zhao the Guide'], tourist: ['在路上', 'On the Road'], scarfa: ['听花开的声音', 'Listening to Flowers'], painter: ['老莫', 'Mo'],
@@ -27,6 +27,7 @@ const ZH = {
   intro: [[0, '那个穿黄衣服的，是谁家的？'], ['granny', '我家的。']],
   twin: [[0, '刚才不是一个吗？'], ['tourist', '我眼镜没花吧'], ['snapper', '重曝。忘了过片就这样'], ['granny', '那台相机，一直这毛病。']],
   late: [[0, '井边那两个孩子，谁认得？'], ['tourist', '好般配'], ['oldlady', '……认得。']],
+  seek: [[0, '那个穿黄衣服的，举着相机，在原地转圈'], ['kid', '现在我家孩子也在转'], ['granny', '别管。玩呢。']],
   whole: [[0, '全镇的人，都在这儿了吧？'], ['oldman', '第二排那个，是我爸'], ['snapper', '中间那个是照相的。照相的从来不在照片里'], ['granny', '这回在了。']],
   elephant: [[0, '谁家的大象？'], ['tourist', '多少钱一张票'], ['admin', '@所有人 本群禁止散养大象'], ['granny', '一会儿就走。它怕生。']],
   goose: [[0, '谁！家！的！鹅！'], ['groom', '它追了我两圈'], ['bride', '三圈。我数了'], ['granny', '别看它眼睛。']],
@@ -82,6 +83,7 @@ const EN = {
   intro: [[0, 'Who’s the one in yellow?'], ['granny', 'Mine.']],
   twin: [[0, 'Wasn’t there only one of those a minute ago?'], ['tourist', 'It’s not my glasses, is it'], ['snapper', 'Double exposure. Forget to wind on and that’s what you get'], ['granny', 'That camera has always done it.']],
   late: [[0, 'Those two by the well. Does anybody know them?'], ['tourist', 'They look good together'], ['oldlady', '… I do.']],
+  seek: [[0, 'The one in yellow is turning round and round on the spot, holding up a camera'], ['kid', 'Now mine is doing it too'], ['granny', 'Leave them be. They’re playing.']],
   whole: [[0, 'Is that everybody? The whole town?'], ['oldman', 'Second row, that’s my father'], ['snapper', 'The one in the middle is the photographer. They’re never in the picture'], ['granny', 'He is now.']],
   elephant: [[0, 'Whose elephant is this?'], ['tourist', 'How much are the tickets'], ['admin', '@everyone No free-range elephants in this town'], ['granny', 'It won’t stay long. It’s shy.']],
   goose: [[0, 'WHOSE. GOOSE. IS. THIS.'], ['groom', 'It chased me round twice'], ['bride', 'Three times. I counted'], ['granny', 'Don’t look it in the eye.']],
@@ -154,7 +156,7 @@ export class Chat {
   mention(id) { const q = FACE[zh() ? 'zh' : 'en'][id], told = (save.village.faced ||= {}); if (!q || told[id] || !(q[0] === 'intro' ? this.log.length > 2 : this.log.some((o) => o.id === q[0])) || this.now) return null; told[id] = 1; return q[1]; }
   /** something from sixty years ago is standing about. Somebody is bound to notice */
   saw(list, as = null) {
-    const v = this.v, rank = (h) => { const i = FIRST.indexOf(h.id); return i < 0 ? 99 : i; }, two = list.find((h, i) => list.findIndex((q) => q.id === h.id) < i), like = (id, h) => h && { ...h, id, of: h }, l = [as && like(as, list.find((h) => h.id === (as === 'late' ? 'zhen' : 'photoman'))), like('twin', two), ...list].filter((h) => h && ZH[h.id] && !this.has(h.id)).sort((a, b) => rank(a) - rank(b)), h = l[0], o = h?.of || h; if (!h || v.fin.on || this.next) return;
+    const v = this.v, rank = (h) => { const i = FIRST.indexOf(h.id); return i < 0 ? 99 : i; }, two = list.find((h, i) => list.findIndex((q) => q.id === h.id) < i), like = (id, h) => h && { ...h, id, of: h }, l = [as && like(as, list.find((h) => h.id === ({ late: 'zhen', whole: 'photoman', seek: 'girl' })[as])), like('twin', two), ...list].filter((h) => h && ZH[h.id] && !this.has(h.id)).sort((a, b) => rank(a) - rank(b)), h = l[0], o = h?.of || h; if (!h || v.fin.on || this.next) return;
     this.next = h.id; v.later(WHEN[h.id] || 2.6, () => { this.next = null; if (!v.S || v.fin.on || !(v.S.held.includes(o) || v.S.kept.includes(o)) || this.has(h.id)) return; h.life = o.life; const q = this.snap(h); if (q) this.queue.push(q); });
   }
   /** not everything worth a picture comes out of a photograph */

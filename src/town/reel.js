@@ -19,7 +19,7 @@ export class Reel {
     this.canvas = document.createElement('canvas'); this.canvas.width = W; this.canvas.height = H; this.x = this.canvas.getContext('2d', { alpha: false });
     this.said = a.by ? w.wish[a.id] : w.asks[a.id][0]; this.after = a.by ? '' : w.asks[a.id][1];
     this.from = d.tau > DAY * 0.45 ? d.tau - 78 : d.tau + 78; this.gifts = new Set((save.village.gifts[a.id] || []).map(([id]) => id));
-    this.held = (d.held || []).map(([id, tau]) => { const m = S.day.cast.find((c) => c.id === id), p = m?.at(tau); return p && !p.hide && { id, m, p: m.floats ? { ...p, y: S.water } : p, tau, born: 0, solids: [] }; }).filter(Boolean); if (d.you) v.greet(this.held, d.cam[0], d.cam[2]);
+    this.held = v.relive(d.held); if (d.you) v.greet(this.held, d.cam[0], d.cam[2]);
     const s = v.g.sound, cue = (at, f) => this.cues.push({ at, f }); this.cues = [];
     // she tells it herself, if there is time for all of it; the second line is the one that matters
     const V = v.voice, one = V.secs(this.said), two = V.secs(this.after), both = one > 0 && 0.45 + one + 0.3 + two < T.stop - 0.4, from = both ? Math.max(T.say, 0.75 + one) : T.say, tell = (text) => V.say(text, { near: 0.85 }) || s.murmur(text);
@@ -34,16 +34,16 @@ export class Reel {
   /** the game draws it: today, and as much of that day as the camera shows */
   scene(t) {
     const v = this.v, S = v.S, R = v.g.R, d = this.d; v.lost.seen = null; const [x, y, z, yaw, pitch, hfov] = d.cam; if (R.w !== W || R.h !== H) R.resize(W, H);
-    const was = [S.x, S.y, S.z, S.yaw, S.pitch, S.tau, S.held, S.kept, v.glow, v.bornAt, v.dog.hide, v.folk.apart], born = t - T.shot, taken = born >= 0;
+    const was = [S.x, S.y, S.z, S.yaw, S.pitch, S.tau, S.held, S.kept, v.glow, v.bornAt, v.dog.hide, v.folk.apart, S.swap], born = t - T.shot, taken = born >= 0;
     const tau = t < T.spin ? this.from : t < T.still ? lerp(this.from, d.tau, ease((t - T.spin) / (T.still - T.spin))) : t < T.bloom ? d.tau : Math.min(DAY - 0.5, d.tau + (t - T.bloom) * 0.9);
-    Object.assign(S, { x, y, z, yaw, pitch, tau, held: taken ? this.held : [], kept: S.kept.filter((k) => !this.gifts.has(k.id)) }); v.bornAt = taken ? v.t - born : -9; v.glow = { ...v.glow, [this.a.id]: clamp((born - 0.3) / 2.6) }; v.dog.hide = true; v.folk.apart = 3.2; const n0 = v.notice; v.notice = d.you ? ease((t - T.still + 0.6) / 0.4) : 0;       // nobody in front of the lens
+    Object.assign(S, { x, y, z, yaw, pitch, tau, swap: t > T.still - 0.4 ? d.swap || null : null, held: taken ? this.held : [], kept: S.kept.filter((k) => !this.gifts.has(k.id)) }); v.bornAt = taken ? v.t - born : -9; v.glow = { ...v.glow, [this.a.id]: clamp((born - 0.3) / 2.6) }; v.dog.hide = true; v.folk.apart = 3.2; const n0 = v.notice; v.notice = d.you ? ease((t - T.still + 0.6) / 0.4) : 0;       // nobody in front of the lens
     const e = easeOut(clamp((t - T.up) / 0.36)) * (1 - ease((t - T.shot - 0.16) / 0.3)), k = 0.55 + 0.45 * e, big = ease((t - T.bloom) / (T.open - T.bloom)) * (1 - ease((t - T.close) / 0.5)), fh = K * W / H, push = 1 - 0.07 * ease((born - 0.4) / 2.6) * (1 - big);
     const rect = big > 0 ? [lerp(0.5, 0, big), lerp(0.5, 0, big), big, big] : [0.5 - K * k / 2, 0.5 - fh * k / 2 - (1 - e) * 0.42, K * k, fh * k], q = Math.sin(t * 0.8) * 0.004;
     const cam = { eye: [x, y + EYE + Math.sin(t * 0.9) * 0.006, z], yaw: yaw + q + (big > 0 ? 0.03 * Math.sin((t - T.bloom) * 0.9) : 0), pitch: pitch + Math.cos(t * 0.6) * 0.003, roll: 0, hfov: 2 * Math.atan(Math.tan(hfov / 2) / K * push), bob: 0 };
     const flash = taken ? Math.exp(-born * 7) : 0, end = ease((t - T.end) / 0.6), inside = e > 0.02 || big > 0.004;
     v.V.render(cam, v.now(), inside ? v.then(t > T.still && t < T.bloom) : null, rect, { gray: 0, fish: 0, edge: 0, blur: 0, flash: flash * 0.8, dim: 1 - 0.5 * end, blink: 1 - ease((t - 0.02) / 0.5), warm: 0, vignette: 0.24 });
     this.x.globalAlpha = 1; this.x.drawImage(R.canvas, 0, 0, W, H);
-    [S.x, S.y, S.z, S.yaw, S.pitch, S.tau, S.held, S.kept, v.glow, v.bornAt, v.dog.hide, v.folk.apart] = was; v.notice = n0;
+    [S.x, S.y, S.z, S.yaw, S.pitch, S.tau, S.held, S.kept, v.glow, v.bornAt, v.dog.hide, v.folk.apart, S.swap] = was; v.notice = n0;
     return { e, rect, tau, big, end };
   }
 

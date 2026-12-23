@@ -136,6 +136,8 @@ export const setSpan = (list) => { deck = list; };
 const span = () => deck;
 
 const inHour = (a, b) => (o, S) => S.tau >= at(a) && S.tau < at(b);
+/** hide and seek (seek.js): a light for each time she has been found, and the last one only with the picture */
+const seek = (i) => ({ test: i < 4 ? (v, S) => ((S.know.seek || 0) > i + 1 ? 1 : 0) : (v, S) => (S.know.seek === 5 && S.swap?.girl && !S.swap.girl.hide && v.some((o) => o.id === 'girl' && o.seen >= 0.3 && o.size >= 0.14) ? 1 : 0) });
 /** he said he could stand on both sides of her at once: her, and one of him on either side. 0.5: on one side */
 function round(v) { const b = v.filter((o) => o.id === 'brother' && o.seen > 0.3 && o.size > 0.06); let n = 0; for (const o of v) { if (o.id !== 'girl' || o.seen < 0.3 || o.size < 0.05) continue; const l = b.some((q) => q.X < o.X - 0.06), r = b.some((q) => q.X > o.X + 0.06); n = Math.max(n, l && r ? 1 : l || r ? 0.5 : 0); } return n; }
 const inRow = (o) => o.m.person && o.p.z < -27.4 && o.p.z > -31 && o.seen > 0.3, isHe = (o) => o.id === 'photoman' && o.p.do === 'mine' && o.seen > 0.4;
@@ -197,6 +199,7 @@ export const ASKS = [
   { id: 'round', after: 'two', twice: true, wait: 5.2, parts: [{ both: true, test: (v) => (round(v) ? 1 : v.some((o) => (o.id === 'girl' || o.id === 'brother') && o.seen > 0.3 && o.size > 0.06) ? 0.4 : 0) }, { both: true, test: (v) => (round(v) === 1 ? 1 : 0), why: (n, v, S) => (v.some((o) => o.id === 'brother' && !o.first && o.seen > 0.3) ? 'side' : null) }], hours: [17.2, 17.7], then: [17.2, 17.7], stand: [3.4, 25.4], spot: [5, 21, 8] },
   { id: 'whole', after: 'group', twice: true, wait: 7.5, parts: [{ few: true, test: (v, S) => (S.tau > at(16.42) && S.tau < at(17.26) ? Math.min(1, v.filter(inRow).length / 12) : 0) }, { both: true, test: (v, S) => { const n = among(v); return n && v.filter((o) => inRow(o) && !isHe(o)).length < 5 ? 1 : n; }, why: (n) => (n ? 'gap' : null) }], hours: [16.45, 17.25], then: [17.65, 18.3], stand: [-1.5, -6.2], spot: [0, -31, 9] },
   { id: 'self', after: 'jar', twice: true, wait: 9, parts: [{ of: 'girl', seen: 0.12, when: inHour(6, 7.12) }, { of: 'girl', seen: 0.3, when: (o, S) => S.tau > at(18.9) && S.tau < at(20.1) && near(SEATS[0][0], SEATS[0][1], 0.8)(o) }], hours: [6, 7.1], then: [19.05, 19.3], stand: [-32.62, -13.3], spot: [-32, -12, 7] },
+  { id: 'seek', after: 'five', wait: 7.5, parts: [0, 1, 2, 3, 4].map(seek), hours: [17.85, 18.7], stand: [-1.2, -13.2], spot: [-4, -18, 8] },
   { id: 'letter', parts: [{ of: 'mother', seen: 0.4, when: inHour(11.44, 11.96) }, { of: 'letter', seen: 0.4, size: 0.02 }], hours: [11.45, 11.95], stand: [-34, -7.6], spot: [-34, -8, 6] },
   { id: 'under', parts: [{ of: 'girl', seen: 0.3, when: inHour(20.94, 21.26) }, { of: 'brother', seen: 0.3, when: inHour(20.94, 21.26) }], hours: [20.95, 21.25], stand: [-7.8, -34.6], spot: [0, -35, 9] },
   { id: 'moons', parts: [{ of: 'wellmoon', seen: 0.5, size: 0.2 }, { of: 'girl', seen: 0.16, when: inHour(21.6, 22.2) }, { of: 'brother', seen: 0.16, when: inHour(21.6, 22.2) }], hours: [21.66, 22], stand: [8.6, -20.6], spot: [7.4, -19.5, 7] },

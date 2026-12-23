@@ -97,7 +97,7 @@ export class Folk {
   met(f) {
     const v = this.v, d = save.village; if (d.met[f.id]) return; d.met[f.id] = 1; keep(); if (!f.ask) return;
     v.gate(); const S = v.S, a = S.asks.find((q) => q.id === f.ask); if (a.done) return;
-    v.show(a.i); v.g.sound.play('swish', { gain: 0.16, rate: 1.2, wet: 0.5 }); if (!d.tips.list) { d.tips.list = 1; v.later(1.5, () => { if (!v.tipped) v.tip('list', 6); }); }
+    if (!(v.seek.on && v.seek.n)) v.show(a.i); v.g.sound.play('swish', { gain: 0.16, rate: 1.2, wet: 0.5 });      // not while she is hiding if (!d.tips.list) { d.tips.list = 1; v.later(1.5, () => { if (!v.tipped) v.tip('list', 6); }); }
     // it may be standing there already
     const q = a.parts[0], h = q.of && S.held.find((o) => o.id === q.of && (!q.when || q.when(o, S))); if (h) v.later(0.8, () => { if (a.done || !S.held.includes(h) || !v.pic) return; a.done = true; const ids = a.gives, l = S.held.filter((o) => ids.includes(o.id)); S.give(l); v.got(a, v.pic); v.give(a, l, v.pic); });
   }

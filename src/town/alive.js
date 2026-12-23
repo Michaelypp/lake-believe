@@ -38,6 +38,7 @@ export class Alive {
     const v = this.v, W = says()[id === 'self' ? 'wake' : id], all = (k) => list.filter((h) => h.id === k), say = (secs, h, text) => { if (!h) return; h.life ||= { at: v.t, k: 0, x: h.p.x, y: h.p.y, z: h.p.z, yaw: h.p.yaw || 0, mute: true }; h.life.till = Math.max(h.life.till || 0, secs + 5); if (!this.list.includes(h)) this.list.push(h); v.later(secs, () => { if (h.life && v.S) this.say(h, text); }); };
     if (id === 'round') { const [a, b] = all('brother'), g = all('girl')[0]; if (g) for (const h of [a, b]) if (h) { h.life.about = g; h.life.half = h === b; } say(0.8, a, W[0]); say(1.5, b || a, W[1]); say(3.9, g, W[2]); }
     else if (id === 'late') { say(1.2, all('zhen')[0], W[0]); say(3.9, all('ming')[0], W[1]); }
+    else if (id === 'seek') { const h = all('girl')[0]; say(1.0, h, W[0]); say(4.2, h, W[1]); if (h) h.life.count = true; }
     else if (id === 'whole') { const h = all('photoman')[0]; say(1.2, h, W[0]); say(4.0, h, W[1]); if (h) h.life.row = true; for (const o of list) if (o.life && o !== h) o.life.stiff = true; }
     else if (id === 'self') { const o = all('girl').find((h) => h.p.do === 'nap'), h = all('girl').find((q) => q !== o); if (o && h) { h.life.to = o; h.life.till = o.life.till = 14; } }
   }
@@ -202,7 +203,7 @@ const ACTS = {
   mother(h, L, a, dt, d) { this.come(L, a, dt, d); }, tot(h, L, a, dt, d) { this.come(L, a, dt, d); }, landlady(h, L, a, dt, d) { this.come(L, a, dt, d); },
   brother(h, L, a, dt, d) { if (L.about) this.about(h, L, a, dt); else this.round(h, L, a, dt, d); }, sonny(h, L, a, dt, d) { this.round(h, L, a, dt, d); },
   girl(h, L, a, dt, d) {
-    if (L.to) { this.rouse(h, L, a, dt); return; } if (L.woken) { const u = this.v.t - L.woken; L.do = 'still'; L.up = 0.52 * smooth(0, 0.5, u); L.tip = -0.10 * smooth(0, 0.5, u); return; }
+    if (L.count) { L.till = Math.max(L.till, 11); if (a > 3.8) { L.look = h.p.yaw + Math.PI * 0.86; L.do = 'count'; } return; } if (L.to) { this.rouse(h, L, a, dt); return; } if (L.woken) { const u = this.v.t - L.woken; L.do = 'still'; L.up = 0.52 * smooth(0, 0.5, u); L.tip = -0.10 * smooth(0, 0.5, u); return; }
     const v = this.v, S = v.S; if (S.know.have === 'pear' && !L.mute && !L.again && !L.gave) { L.till = Math.max(L.till, 11); if (a < 0.4) L.text = null; this.come(L, a, dt, d); if (a > 2.0 && (d < 2.45 || L.ok === false && d < 9 || a > 6 && d < 9) && !S.up) { L.gave = a; this.hush = 0; this.say(h, says().pear[0]); v.later(1.5, () => v.handover(h)); } return; }
     if (L.gave) { L.till = Math.max(L.till, L.gave + 6); L.tip = L.fruit ? 0.10 * Math.max(0, Math.sin((a - L.gave) * 3)) : 0; return; }
     if (L.key === 'you_girl' && a > 0.9 && a < 5) { L.mesh = 'girlwave'; L.do = 'wave'; }

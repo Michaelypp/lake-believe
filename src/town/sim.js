@@ -73,6 +73,7 @@ export class Town {
     this.events = []; this.stride = 0; this.pace = 0; this.walked = 0; this.safe = [this.x, this.y, this.z];
     this.asks = day.asks.map((a, i) => ({ ...a, i, done: false, lit: a.parts.map(() => false) }));
     this.know = {};                                 // what you have seen with your own eyes
+    this.swap = null;                               // somebody who isn't where that day usually has them: { id: where }
     this.first = null;                              // a picture that is on the film already: the next one goes on top of it
     this.setView(1.78, 1.32);
   }
@@ -182,7 +183,7 @@ export class Town {
   project(c, x, y, z) { const a = x - c.x, b = y - c.y, d = z - c.z, f = a * c.f[0] + b * c.f[1] + d * c.f[2], g = Math.max(f, 0.05); return [(a * c.r[0] + d * c.r[2]) / (g * this.tx * this.fx), (a * c.u[0] + b * c.u[1] + d * c.u[2]) / (g * this.ty * this.fy), f]; }
 
   /** how somebody or something looks in the finder: its outline, how much of it is there, and how large */
-  view(c, m, p = m.at(this.tau)) {
+  view(c, m, p = this.swap?.[m.id] || m.at(this.tau)) {
     if (!p || p.hide) return null;
     const k = p.k ?? 1, w = (p.w ?? m.w ?? 0.4) * k, h = (p.h ?? m.h ?? 1.6) * k, y = (p.y ?? 0) + (m.lift || 0) * k, d = Math.hypot(p.x - c.x, p.z - c.z);
     if (d < 0.2 || d > 140) return null;
@@ -285,12 +286,12 @@ export class Town {
   /** he is in the picture twice, but he hadn't moved: then the other one of him stands where the picture has him, on her other side */
   mirror(id, by) {
     const l = this.held.filter((h) => h.id === id), g = this.held.find((h) => h.id === by); if (l.length !== 1 || !g) return; const p = l[0].p, dx = g.p.x - p.x, dz = g.p.z - p.z, d = Math.hypot(dx, dz) || 1, k = Math.max(1, Math.min(d, 1.6) / d);
-    for (const [c, s] of [[1, 0], [0.8, 0.6], [0.8, -0.6], [0.3, 0.95], [0.3, -0.95]]) { const m = Math.min(1.5, d) / d * k, x = g.p.x + (dx * c - dz * s) * m, z = g.p.z + (dx * s + dz * c) * m, y = this.now.floor(x, z, g.p.y + 0.3); if (Math.abs(y - g.p.y) > 0.5 || !this.now.room(x, z, y)) continue; this.held.push(this.bring(l[0].m, { ...p, x, z, y, yaw: Math.atan2(g.p.x - x, g.p.z - z) }, l[0].tau)); return; }
+    for (const [c, s] of [[1, 0], [0.8, 0.6], [0.8, -0.6], [0.3, 0.95], [0.3, -0.95]]) { const m = Math.min(1.5, d) / d * k, x = g.p.x + (dx * c - dz * s) * m, z = g.p.z + (dx * s + dz * c) * m, y = this.now.floor(x, z, g.p.y + 0.3); if (Math.abs(y - g.p.y) > 0.5 || !this.now.room(x, z, y)) continue; const yaw = Math.atan2(g.p.x - x, g.p.z - z), h = this.bring(l[0].m, { ...p, x, z, y, yaw }, l[0].tau); h.moved = { x, y, z, yaw }; this.held.push(h); return; }
   }
   /** out of the photograph, into today */
   bring(m, p, tau) {
     p = { ...p }; if (m.floats) p.y = this.water;                  // a boat doesn't stay at the bottom
-    const h = { id: m.id, m, p, born: this.time, tau, solids: [] };
+    const h = { id: m.id, m, p, born: this.time, tau, solids: [] }; if (this.swap?.[m.id]) h.moved = { x: p.x, y: p.y, z: p.z, yaw: p.yaw, mesh: p.mesh, do: p.do };      // not where that day has her
     if (m.solids) h.solids = m.solids(p).map((s) => ({ ...s, held: m.id }));
     for (const s of h.solids) this.now.add(s);
     return h;
