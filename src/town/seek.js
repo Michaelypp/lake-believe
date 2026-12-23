@@ -24,8 +24,9 @@ export class Seek {
   constructor(v) { this.v = v; this.ask = v.S.asks.find((a) => a.id === 'seek'); this.held = 0; this.found = null; this.back = null; this.giggle = 3; }
   /** 0: she is waiting by the tree. 1 to 5: how many times she has hidden. After that it is over */
   get n() { return this.v.S.know.seek || 0; }
-  /** is the game on? Only while her sentence about it is in front of you */
-  get on() { const v = this.v, a = this.ask; return !a.done && !a.shut && !v.fin.on && v.ask === a.i; }
+  get front() { return this.v.ask === this.ask.i; }
+  /** is the game on? She always waits by the tree; but she only goes on hiding while her sentence about it is in front of you */
+  get on() { const a = this.ask; return !a.done && !a.shut && !this.v.fin.on && (!this.n || this.front); }
   dusk() { const t = this.v.S.tau; return t >= at(FROM) && t <= at(TO); }
 
   /** what is on the note */
@@ -66,7 +67,7 @@ export class Seek {
   }
   /** there she is */
   spotted(q) {
-    const v = this.v, S = v.S, n = this.n; this.held = 0; this.found = { n, at: v.t }; S.know.seek = n + 1; this.giggle = 5; keep(); this.say(words().seek.found[n], q); v.marker = null;
+    const v = this.v, S = v.S, n = this.n; this.held = 0; this.found = { n, at: v.t }; S.know.seek = n + 1; this.giggle = 5; keep(); this.say(words().seek.found[n], q); v.marker = null; if (!this.front) v.show(this.ask.i);
     [0, 4, 7].forEach((k, i) => v.g.sound.note?.('felt', 64 + n * 2 + k, { gain: 0.2, at: (v.g.sound.ctx?.currentTime || 0) + i * 0.11, wet: 0.8 }));
     if (save.village?.hints) save.village.hints.seek = 0;
   }

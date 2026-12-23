@@ -218,7 +218,7 @@ export class Village {
     { const o = S.know.you && !this.fin.on && v.find((q) => q.id === 'girl' && q.seen > 0.4 && q.size > 0.085 && q.d < 15 && Math.abs(q.X) < 0.75), h = S.tau / HOUR + 6; this.eyed = !!o && !o.p.walk && o.p.do !== 'nap' && !(h > 17.15 && h < 17.75); }
     // the sentence that fits best comes to the front by itself
     const open = S.asks.filter((a) => !a.done && !a.shut), score = (a) => (a.id === 'seek' ? [] : a.part || []).reduce((n, q) => n + (q >= 1 ? 1 : q >= 0.4 ? q * 0.5 : 0), 0) / a.lit.length + (a.ready ? 1 : 0) + (a.i === this.ask ? 0.01 : 0), best = open.reduce((p, a) => (!p || score(a) > score(p) ? a : p), null), cur = S.asks[this.ask];
-    if (!this.fin.on && !(this.seek.on && this.seek.dusk()) && best && best !== cur && score(best) > (cur && !cur.done ? score(cur) : 0) + 0.2) { this.lean = (this.lean || 0) + 0.09; if (this.lean > 0.3) { this.lean = 0; this.show(best.i); } } else this.lean = 0;
+    if (!this.fin.on && !(this.seek.on && this.seek.front && this.seek.dusk()) && best && best !== cur && score(best) > (cur && !cur.done ? score(cur) : 0) + 0.2) { this.lean = (this.lean || 0) + 0.09; if (this.lean > 0.3) { this.lean = 0; this.show(best.i); } } else this.lean = 0;
     const now = S.asks[this.ask]; if (this.fin.on) this.fin.lights(v); else if (now && !now.done) H.lights(now.part || now.lit, now.ready);
     const wanted = new Set(open.filter((a) => a.ready).flatMap((a) => a.parts.flatMap((p) => p.of || []))), half = v.filter((o) => o.m.useful && !keeps.includes(o) && o.seen > 0.12 && o.clear > 0.5 && o.size > 0.3);
     H.frame([...keeps.filter((o) => o.m.useful || wanted.has(o.id)).map((o) => ({ ...o, wanted: wanted.has(o.id) })), ...half.map((o) => ({ ...o, half: true }))].slice(0, 9));
