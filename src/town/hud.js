@@ -36,7 +36,7 @@ export class TownHud {
     this.h.over.append(this.wet_, this.carry_, this.talk, this.finder, this.box, this.last, this.tip, this.found_, this.three, this.posed_, this.voice); this.h.root.append(this.poseb, this.layer_); this.layered = null; this.layer(0); this.ghost(null); this.poseb.lastChild.textContent = words().pose; this.posing(false); fill(this.posed_); this.bubbles([]); this.arrow(null); this.band(null); fill(this.last); this.none(); this.h.root.append(this.pause, this.down, this.ring, this.ping_); this.pause.append(this.badge_); this.ping(null);
     this.stick(null); this.say(''); this.hint(''); this.lit = '';
   }
-  hide() { fill(this.wet_); this.mail_?.remove(); this.mail_ = null; for (const n of [this.wet_, this.carry_, this.talk, this.finder, this.box, this.last, this.tip, this.found_, this.three, this.posed_, this.poseb, this.layer_, this.voice, this.pause, this.down, this.ring, this.ping_]) n.remove(); }
+  hide() { this.sum(null); fill(this.wet_); this.mail_?.remove(); this.mail_ = null; for (const n of [this.wet_, this.carry_, this.talk, this.finder, this.box, this.last, this.tip, this.found_, this.three, this.posed_, this.poseb, this.layer_, this.voice, this.pause, this.down, this.ring, this.ping_]) n.remove(); }
 
   /** e: how far up the camera is, 0 to 1. rect: where the picture stands, in the picture's own measure from the lower left */
   raise(e, rect) {
@@ -59,6 +59,11 @@ export class TownHud {
   ghost(cv, tau) {
     this.ghost_?.remove(); this.ghost_ = null; this.first_.classList.toggle('on', !!cv); if (!cv) return; const n = el('canvas.vghost'), s = Math.min(560, cv.width); n.width = n.height = s; n.getContext('2d').drawImage(cv, 0, 0, s, s);
     this.ghost_ = n; this.finder.prepend(n); this.first_.style.left = `${tau / DAY * 100}%`;
+  }
+  /** this one, and that one, on one piece of film: three small prints with a sum between them */
+  sum(list, hours) {
+    clearTimeout(this.summed); if (!list) { const n = this.sum_; if (n) { n.classList.remove('on'); setTimeout(() => n.remove(), 300); } this.sum_ = null; return; }
+    this.sum_?.remove(); const n = this.sum_ = el('div.vsum', { 'aria-hidden': 'true' }, list.map((c, i) => [i ? el('b', { text: i === 1 ? '+' : '=' }) : null, el('figure', c, hours[i] ? el('figcaption', { text: hours[i] }) : null)])); this.h.over.append(n); void n.offsetWidth; n.classList.add('on'); this.summed = setTimeout(() => this.sum(null), 9500);
   }
   /** twice on one piece of film. 0: not now, 1: this could be the first, 2: there is one on it */
   layer(n, wanted = false) { const k = `${n}${wanted}`; if (k === this.layered) return; this.layered = k; const b = this.layer_; b.classList.toggle('on', n > 0); b.classList.toggle('half', n === 2); b.classList.toggle('wanted', wanted); b.tabIndex = n ? 0 : -1; if (n) b.lastChild.textContent = words().layer[n - 1]; }

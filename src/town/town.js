@@ -5,7 +5,7 @@ import { LANE, SOIL } from './houses.js';
 import { EDGE } from './country.js';
 import { Town, Solids, EYE } from './sim.js';
 import { castFor, ASKS, setSpan, MOON, MINE, shopAt } from './day1.js';
-import { DAY, HOUR, at } from './paths.js';
+import { DAY, HOUR, at, clock } from './paths.js';
 import { stockMeshes, spanSolids, portrait } from './stock.js';
 import { TownHud } from './hud.js';
 import { Folk, Birds } from './folk.js';
@@ -46,6 +46,9 @@ const table = (t, x) => { let i = 0; while (i < t.length - 2 && t[i + 1][0] < x)
 const BEFORE = ['bridge', 'two', 'under', 'tin', 'five', 'pear', 'post', 'round'], ENOUGH = 11;
 /** two pictures on one piece of film: half of the light from each */
 const double = (a, b) => { const n = b.width, c = document.createElement('canvas'), x = c.getContext('2d'); c.width = c.height = n; x.drawImage(a, 0, 0, n, n); x.globalAlpha = 0.5; x.drawImage(b, 0, 0, n, n); x.globalAlpha = 0.34; x.globalCompositeOperation = 'overlay'; x.drawImage(c, 0, 0); return c; };
+
+/** her goose, twice, from the same place: what two pictures on one piece of film look like */
+const TWO_GEESE = { cam: [-25.555, 0.58, -10.119, 3.036, -0.119, 0.56], at: [61.5, 73.5] };
 
 export class Village {
   constructor(g) { this.g = g; this.hud = new TownHud(g.hud, g); this.S = null; }
@@ -184,7 +187,7 @@ export class Village {
     { const n = this.notice || 0; this.notice = damp(n, this.eyed && S.up ? 1 : 0, this.eyed ? 3.4 : 5, dt); if (n < 0.55 && this.notice >= 0.55 && this.t > (this.waveAt || 0)) { this.waveAt = this.t + 20; [4, 7, 11].forEach((q, i) => g.sound.note?.('felt', 69 + q, { gain: 0.15, at: (g.sound.ctx?.currentTime || 0) + i * 0.13, wet: 0.8 })); } }
     this.alive.tick(dt); this.chat.tick(dt); this.folk.tick(dt); this.birds.tick(dt); this.fin.tick(dt); if (this.S && g.state === 'village') { this.dog.tick(dt); this.pose.tick(dt); }
     if (!this.S || g.state !== 'village') return;
-    if (S.know.twice && !save.village.heard.twice && !this.voiceEnd && !S.up && !this.fin.on && S.asks[this.ask]?.twice && this.t - (this.askedAt || 0) > 1.8) { save.village.heard.twice = 1; this.speak(words().twice, 6.5); }
+    if (S.know.twice && !save.village.heard.twice && !this.voiceEnd && !S.up && !this.fin.on && S.asks[this.ask]?.twice && this.t - (this.askedAt || 0) > 1.8) { save.village.heard.twice = 1; this.speak(words().twice, 6.5); this.later(0.9, () => this.example()); }
     this.orchard(); this.nudge(dt); this.point(); this.mouse(dt);
     this.listen(dt);
     if ((this.saveAt = (this.saveAt || 0) + dt) > 12) { this.saveAt = 0; this.remember(); }
@@ -244,7 +247,7 @@ export class Village {
   rect() { const S = this.S, e = this.e, k = 0.55 + 0.45 * easeOut(e), w = S.fx * k, h = S.fy * k, y = 0.5 - h / 2 + 0.012 - (1 - easeOut(e)) * 0.42; return [0.5 - w / 2, y, w, h]; }
 
   /* the camera in your hands ------------------------------------------------------------------------- */
-  raise() { const S = this.S, g = this.g, d = save.village; if (S.up || this.busy > this.t || this.fin.frozen) return; S.up = true; this.hud.unpose(); if (this.tipped === 'raise' || this.tipped === 'pick') this.tip(null); this.seek.raise(); if (this.voiceEnd && !d.tips.shoot) this.voiceEnd = Math.min(this.voiceEnd, this.t + 0.8); g.sound.play('swish', { gain: 0.22, rate: 1.25, wet: 0.5 }); if (!d.tips.raise) { d.tips.raise = 1; S.flow = 1; } if (!d.tips.shoot) this.later(1.6, () => { if (S.up) this.tip('shoot'); }); else if (this.tipped === 'raise') this.tip(null); this.hud.bubbles([]); }
+  raise() { const S = this.S, g = this.g, d = save.village; if (S.up || this.busy > this.t || this.fin.frozen) return; S.up = true; this.hud.unpose(); this.hud.sum(null); if (this.tipped === 'raise' || this.tipped === 'pick') this.tip(null); this.seek.raise(); if (this.voiceEnd && !d.tips.shoot) this.voiceEnd = Math.min(this.voiceEnd, this.t + 0.8); g.sound.play('swish', { gain: 0.22, rate: 1.25, wet: 0.5 }); if (!d.tips.raise) { d.tips.raise = 1; S.flow = 1; } if (!d.tips.shoot) this.later(1.6, () => { if (S.up) this.tip('shoot'); }); else if (this.tipped === 'raise') this.tip(null); this.hud.bubbles([]); }
   lower() { const S = this.S; if (!S?.up) return; S.up = false; this.g.sound.play('swish', { gain: 0.14, rate: 0.9, wet: 0.4 }); if (this.tipped === 'shoot' || this.tipped === 'wheel' || this.tipped === 'twice') this.tip(null); }
   press() {
     const g = this.g, S = this.S, d = save.village;
@@ -367,6 +370,8 @@ export class Village {
   }
   /** what a picture had brought along, out of the book */
   relive(list) { const S = this.S; return (list || []).map(([id, tau, moved]) => { const m = S.day.cast.find((c) => c.id === id), p = m?.at(tau); return p && (moved || !p.hide) ? { id, m, p: { ...p, ...(m.floats ? { y: S.water } : {}), ...moved, hide: false }, tau, born: 0, solids: [] } : null; }).filter(Boolean); }
+  /** one picture, and another one, and what that makes */
+  example() { if (!this.S || this.S.up || this.fin.on) return; const { cam, at } = TWO_GEESE, l = at.map((tau) => this.under({ cam, tau }, 320)); const both = double(l[0], l[1]), x = both.getContext('2d'); x.globalCompositeOperation = 'lighten'; x.globalAlpha = 0.6; for (const c of l) x.drawImage(c, 0, 0, both.width, both.height); this.hud.sum([...l, both], at.map((tau) => words().time(...clock(tau)))); [0, 0.55, 1.25].forEach((t, i) => this.later(t, () => this.g.sound.play('shutter', { gain: 0.16 + 0.05 * i, rate: 1.25 - 0.12 * i, wet: 0.3 }))); }
   /** the other half of a picture that was taken twice */
   under(f, n) {
     const S = this.S, q = [S.x, S.y, S.z, S.yaw, S.pitch, S.tau], [x, y, z, yaw, pitch, hfov] = f.cam; Object.assign(S, { x, y, z, yaw, pitch, tau: f.tau }); const c = this.V.picture({ eye: [x, y + EYE, z], yaw, pitch, roll: 0, hfov, bob: 0 }, null, this.then(true), null, n, n); [S.x, S.y, S.z, S.yaw, S.pitch, S.tau] = q; return c;
@@ -410,7 +415,7 @@ export class Village {
   askHer() {
     const S = this.S, w = words(), d = save.village, a = S.asks[this.ask]; if (this.fin.on) { this.fin.hint(); return; } if (!a || a.done) return;
     const n = d.hints[a.id] = (d.hints[a.id] || 0) + 1, l = a.by ? w.hint[a.id] : a.id === 'seek' ? this.seek.hints() : w.asks[a.id].slice(2); if (this.tipped === 'stuck' || this.tipped === 'list') this.tip(null);
-    this.voice.load(l); this.speak(l[(n - 1) % l.length], 5.5, true);
+    this.voice.load(l); this.speak(l[(n - 1) % l.length], 5.5, true); if (a.twice && n < 3) this.later(0.7, () => this.example());
     if (n === 2) this.later(2.4, () => { if (!this.tipped && this.marker) this.tip(save.village.dog > 1 ? 'lead2' : 'lead', 5); });
     if (n >= 2) this.marker = a.id === 'seek' ? this.seek.marker() : { x: a.stand[0], z: a.stand[1], hours: a.hours, id: a.id, then: a.then };
   }
