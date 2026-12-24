@@ -53,7 +53,7 @@ export class Alive {
   /** their bubbles, for folk.js to hang up with the others */
   talking() { return this.list.filter((h) => h.life?.line).map((h) => ({ id: `then_${h.id}`, line: h.life.line, at: h.life.cue, x: h.life.x, y: h.life.y, z: h.life.z, h: (h.m.h || 1.7) + (h.life.up || 0), k: 1, then: true })); }
   /** how it stands at the moment, or nothing if it is only a picture */
-  pose(h) { const L = h.life; if (!L) return null; return { ...h.p, x: L.x + (L.off ? L.off[0] : 0), y: L.y, z: L.z + (L.off ? L.off[1] : 0), yaw: L.yaw, roll: lerp(h.p.roll || 0, L.roll, Math.min(1, L.k + (L.step ? 1 : 0))), tip: L.tip, up: L.up, ...(L.mesh ? { mesh: L.mesh } : {}), ...(L.do ? { do: L.do } : {}), walk: L.step ? 2 : 0 }; }
+  pose(h) { const L = h.life; if (!L) return null; return { ...h.p, x: L.x + (L.off ? L.off[0] : 0), y: L.y, z: L.z + (L.off ? L.off[1] : 0), yaw: L.yaw, roll: lerp(h.p.roll || 0, L.roll, Math.min(1, L.k + (L.step ? 1 : 0))), tip: L.tip, up: L.up, ...(L.mesh ? { mesh: L.mesh } : {}), ...(L.do ? { do: L.do } : {}), walk: L.step ? 2 : 0, line: L.line }; }
 
   /** some steps towards a place. true when it is there */
   walk(L, x, z, v, dt) {
