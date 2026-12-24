@@ -70,13 +70,15 @@ async function paper(q) {
   x.fillStyle = '#8d8497'; x.font = '800 24px Round, "PingFang SC", sans-serif'; x.textBaseline = 'alphabetic'; x.fillText(w.fin.by, P, H - 34); x.textAlign = 'right'; x.fillText('michaelypp.github.io/lake-believe', W - P, H - 34); return c;
 }
 /** the same as a short film. It is watched once while it is being recorded, and then it can be kept */
-async function film(v, a) {
-  const g = v.g, u = T().ui, w = words(), reel = new Reel(v, a), bar = el('i'), row = el('div.row', el('p', { text: w.making })), stage = el('div.reel', reel.canvas); let job = null, url = '', gone = false; await reel.prepare();
-  const over = () => { if (g.reel === reel) { g.reel = null; g.filming = false; g.dirty = true; } }, hide = () => document.hidden && close();
+const film = async (v, a) => { v.lastReel = await showing(v, new Reel(v, a), `huli-${a.id}`) || v.lastReel; };
+export async function showing(v, reel, name) {
+  const g = v.g, u = T().ui, w = words(), bar = el('i'), row = el('div.row', el('p', { text: w.making })), stage = el('div.reel', reel.canvas); let job = null, url = '', gone = false; await reel.prepare();
+  const over = () => { if (g.reel === reel) { g.reel = null; g.filming = false; g.dirty = true; reel.end?.(); } }, hide = () => document.hidden && close();
   const close = g.screens.sheet(el('div.film', el('button.round', { html: UI_ICON.close, 'aria-label': u.close, onclick: () => close() }), stage, el('div.bar', bar), row), () => { gone = true; v.voice.hush(); document.removeEventListener('visibilitychange', hide); job?.stop(); over(); if (url) setTimeout(() => URL.revokeObjectURL(url), 5000); });
   document.addEventListener('visibilitychange', hide); g.reel = reel; g.filming = true;
-  job = shoot(reel, g.sound, (k) => { bar.style.width = `${k * 100}%`; }); const out = await job.done; document.removeEventListener('visibilitychange', hide); if (!gone) reel.draw(5.9); over(); if (!out || gone) return; url = URL.createObjectURL(out.blob); v.lastReel = out;
-  fill(row, el('button.btn.main', { onclick: async () => { const r = await saveFile(out.blob, `huli-${a.id}.${out.ext}`); if (r !== 'cancel') g.hud.toast(r === 'no' ? u.cantSaveFilm : w.saved); } }, u.filmSave), el('button.btn', { onclick: () => { const q = stage.querySelector('video') || el('video', { src: url, controls: true, playsinline: true, loop: true }); fill(stage, q); q.currentTime = 0; q.play().catch(() => {}); } }, u.filmAgain));
+  job = shoot(reel, g.sound, (k) => { bar.style.width = `${k * 100}%`; }); const out = await job.done; document.removeEventListener('visibilitychange', hide); if (!gone) reel.still(); over(); if (!out || gone) return; url = URL.createObjectURL(out.blob);
+  fill(row, el('button.btn.main', { onclick: async () => { const r = await saveFile(out.blob, `${name}.${out.ext}`); if (r !== 'cancel') g.hud.toast(r === 'no' ? u.cantSaveFilm : w.saved); } }, u.filmSave), el('button.btn', { onclick: () => { const q = stage.querySelector('video') || el('video', { src: url, controls: true, playsinline: true, loop: true }); fill(stage, q); q.currentTime = 0; q.play().catch(() => {}); } }, u.filmAgain));
+  return out;
 }
 /** both halves on one card, with what she said */
 async function card(v, a, k) {

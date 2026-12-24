@@ -77,5 +77,6 @@ export class Reel {
     if (zh) { x.font = `400 154px ${HAND}`; x.fillText(w.fin.by, W / 2, 560 + (1 - a) * 26); } else { const L = this.rows(w.fin.by, 104, 600); x.font = `400 104px ${HAND}`; L.forEach((l, i) => x.fillText(l, W / 2, 560 + (i - (L.length - 1) / 2) * 118 + (1 - a) * 26)); }
     x.globalAlpha = b; x.font = `400 ${zh ? 40 : 38}px ${HAND}`; this.rows(w.reel, zh ? 40 : 38, 600).forEach((l, i) => x.fillText(l, W / 2, (zh ? 706 : 760) + i * 56)); x.font = `900 27px ${FACE}`; x.fillStyle = '#ffcb2b'; x.fillText('michaelypp.github.io/lake-believe', W / 2, 1150); x.fillStyle = 'rgba(255,255,255,.9)'; x.font = `800 24px ${FACE}`; x.fillText(w.fin.maker, W / 2, 1196); x.restore();
   }
+  still() { this.draw(5.9); }
   draw(t) { t = Math.min(t, T.stop - 0.001); const q = this.scene(t); this.finder(q, t); this.slip(t); this.says(t); this.title(q, t); const x = this.x, out = ease((t - T.stop + 0.35) / 0.35); if (out > 0) { x.globalAlpha = out; x.fillStyle = '#17131f'; x.fillRect(0, 0, W, H); x.globalAlpha = 1; } }
 }

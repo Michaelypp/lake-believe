@@ -8,11 +8,14 @@ import { DAY, at, clock } from './paths.js';
 import { Back, heads, lineUp, FILM, STEP_UP, STEP_BACK } from './back.js';
 import { Builder, M } from './kit.js';
 import { LAMPS } from './map.js';
-import { drawMap } from './book.js';
+import { drawMap, showing } from './book.js';
+import { StayReel } from './stayreel.js';
 import { groupcard } from './groupcard.js';
 import { words } from './words.js';
 import { skyAt } from '../gfx/sky.js';
 import { copy, saveCanvas } from '../album.js';
+import { filmType } from '../film.js';
+import { UI_ICON } from '../ui/icons.js';
 import { save, keep, visit, home, guest } from '../save.js';
 import { el, fill, phrases, restart } from '../ui/dom.js';
 import { clamp, damp, easeOut, lerp, lin, norm3, smooth } from '../gfx/math.js';
@@ -120,7 +123,7 @@ export class Stay extends Village {
     this.alive.wake(list); for (const h of list) if (h.life) h.life.at = h.due;
     this.later(0.34, () => { this.lower(); if (live.length) g.sound.play('shimmer', { gain: 0.14, wet: 0.7 }); });
     if (!live.length) { this.flash_(w.nobody); return; }                      // that piece of film wasn't used
-    save.stay.tips = 1; const i = this.took.length; this.took.push({ n, tau, small: src.small, x: S.x, z: S.z }); if (!this.free) this.film--; this.tally(); if (n >= 8) this.flash_(w.crowd(n), 0.6);
+    save.stay.tips = 1; const i = this.took.length; this.took.push({ n, tau, small: src.small, x: S.x, z: S.z, who: live.map((h) => h.id) }); if (!this.free) this.film--; this.tally(); if (n >= 8) this.flash_(w.crowd(n), 0.6);
     let k = 0; for (const h of live) { const j = k++; this.later(h.due - this.t, () => { this.shown += heads(h.m); this.tally(); if (this.rival && this.shown > this.rival && !this.beat) { this.beat = true; this.versus.classList.add('won'); g.sound.play('shimmer', { gain: 0.2, wet: 0.8 }); } restart(this.many, 'up'); this.patch(h.p.x, h.p.z); g.sound.note?.('pluck', 60 + UP[Math.min(12, j)] + (j > 12 ? 12 * (j % 2) : 0), { gain: 0.17, wet: 0.45 }); }); }
     const seen = save.stay.seen; for (const h of live) seen[h.id] = 1; keep(); const last = live.length ? live[live.length - 1].due - this.t : 0;
     if (!this.back.missing.length) { this.later(last + 2.2, () => this.finish()); return; }
@@ -155,7 +158,7 @@ export class Stay extends Village {
   now(o = {}) {
     const n = super.now(o), k = clamp(this.warm), day = skyAt('sat', lerp(lerp(0.30, 0.42, k), 1.17, this.dusk), { azimuth: lerp(0.9, -0.35, this.dusk) }); for (const q in n.sky) if (day[q] !== undefined && q !== 'uSunDir') n.sky[q] = mix(n.sky[q], day[q], k * 0.94); if (n.sky.uSunDir) n.sky.uSunDir = norm3(mix(n.sky.uSunDir, day.uSunDir, k));
     n.age = 1 - 0.86 * k; n.spots = this.patches.map((q) => [q.x, q.z, q.r, easeOut(q.k)]); if (this.risers) n.kit.push(this.risers); if (this.reading && this.pic && !this.pose.on) n.things.push({ mesh: this.g.R.meshes.me, x: this.mid.x, y: LEVEL - n.lift, z: this.mid.z, yaw: 0, scale: 1.02, color: YELLOW, squash: 1, base: 0.46, wide: 1.2, phase: 0.4 });
-    if (this.lamped) { const E = this.from || this.S; this.paper ||= this.V.upload(PAPER()); for (const h of this.S.kept) { const q = h.lamp; if (!q) continue; const a = this.t - q.t, u = clamp(a / 1.4) * clamp((44 - q.y) / 9); n.kit.push({ mesh: this.paper, x: q.x, y: q.y, z: q.z, yaw: q.s + a * 0.2, tilt: 0.05 * Math.sin(a + q.s), scale: 0.35 + 0.65 * clamp(a / 1.4), age: 0, color: WARM[Math.floor(q.s * 7) % 3], lit: 0.30, fade: Math.min(u, clamp((Math.hypot(q.x - E.x, q.z - E.z) - 0.5) / 0.7)) }); n.dots.push({ x: q.x, y: q.y + 0.25 - n.lift, z: q.z, size: 1.15, color: [1, 0.50, 0.18], alpha: (0.03 + 0.10 * this.dusk) * u }); } }
+    if (this.lamped) { const E = this.from || this.S; this.paper ||= this.V.upload(PAPER()); for (const h of this.S.kept) { const q = h.lamp; if (!q) continue; const a = this.t - q.t, u = clamp(a / 1.4) * clamp((44 - q.y) / 9); n.kit.push({ mesh: this.paper, x: q.x, y: q.y, z: q.z, yaw: q.s + a * 0.2, tilt: 0.05 * Math.sin(a + q.s), scale: 0.35 + 0.65 * clamp(a / 1.4), age: 0, color: WARM[Math.floor(q.s * 7) % 3], lit: 0.30, fade: Math.min(u, clamp((Math.hypot(q.x - E.x, q.z - E.z) - 0.5) / 0.7)) }); n.dots.push({ x: q.x, y: q.y + 0.25 - n.lift, z: q.z, size: 1.15, color: [1, 0.50, 0.18], alpha: (0.01 + 0.08 * this.dusk * this.dusk) * u }); } }
     return n;
   }
 
@@ -221,7 +224,7 @@ export class Stay extends Village {
   result() {
     const g = this.g, w = words().stay, e = this.end, W = save.stay; if (!e || !this.S || g.state === 'paused') return; if (this.reading && this.eve > 0.4) this.night = this.develop(); if (g.state === 'village') this.halt(); const btn = (k, cls, f) => el(`button.btn.${cls}`, { onclick: f }, w[k]), src = this.pic ? (e.url ||= this.pic.toDataURL('image/jpeg', 0.9)) : '', late = this.night ? (e.late ||= this.night.toDataURL('image/jpeg', 0.9)) : '';
     const more = this.rival && !e.free ? w.against(this.rival, e.n) : e.record ? w.record : !e.free && W.rolls > 1 ? w.best(W.best) : null, tip = this.tip_();
-    g.hud.screen(el('div.screen.placeend.wend.sres', el(`figure.spic${late ? '.two' : ''}`, el('img', { src, alt: w.card(e.n, e.shots) }), late ? el('img', { src: late, alt: '' }) : null), el('div.sside', el('h2.hand', { text: w.verdict(e.n, this.back.all) }), el('p.wscore', el('b', { text: String(e.n) }), el('span', { text: w.count })), more ? el('p.wfacts', { text: more }) : null, el('p.wrest', { text: `${w.shots(e.shots)}${this.back.missing.length ? `　${w.missing(this.back.all - e.n)}` : ''}` }), W.rolls > 1 ? el('p.wrest', { text: w.seen(this.met(), this.back.all) }) : null, tip ? el('div.stip', el('img', { src: g.icon('granny', 'blue'), alt: '' }), el('p.hand', phrases(tip))) : null,
+    g.hud.screen(el('div.screen.placeend.wend.sres', el(`figure.spic${late ? '.two' : ''}`, el('img', { src, alt: w.card(e.n, e.shots) }), late ? el('img', { src: late, alt: '' }) : null, late && filmType() ? el('button.splay', { onclick: () => showing(this, new StayReel(this), `huli-${e.n}`) }, el('span', { html: UI_ICON.play }), words().clip) : null), el('div.sside', el('h2.hand', { text: w.verdict(e.n, this.back.all) }), el('p.wscore', el('b', { text: String(e.n) }), el('span', { text: w.count })), more ? el('p.wfacts', { text: more }) : null, el('p.wrest', { text: `${w.shots(e.shots)}${this.back.missing.length ? `　${w.missing(this.back.all - e.n)}` : ''}` }), W.rolls > 1 ? el('p.wrest', { text: w.seen(this.met(), this.back.all) }) : null, tip ? el('div.stip', el('img', { src: g.icon('granny', 'blue'), alt: '' }), el('p.hand', phrases(tip))) : null,
       el('div.row', btn('share', 'main', () => this.send()), btn('again', 'light', () => this.again())), el('div.row.small', this.back.missing.length ? btn('more', 'ghost', () => this.onwards()) : null, btn('walk', 'ghost', () => { this.resume(); }), btn('quit', 'ghost', () => this.off())))));
   }
   again() { this.leave(); this.open(this.rival); }
