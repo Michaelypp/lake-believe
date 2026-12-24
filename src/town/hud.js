@@ -69,7 +69,8 @@ export class TownHud {
   layer(n, wanted = false) { const k = `${n}${wanted}`; if (k === this.layered) return; this.layered = k; const b = this.layer_; b.classList.toggle('on', n > 0); b.classList.toggle('half', n === 2); b.classList.toggle('wanted', wanted); b.tabIndex = n ? 0 : -1; if (n) b.lastChild.textContent = words().layer[n - 1]; }
   /** who that is, in the middle of the picture */
   who(text) { if (text === this.named) return; this.named = text; if (text) this.who_.textContent = text; this.who_.classList.toggle('on', !!text); }
-  remark(text) { text = (text || '').replace('|', ''); if (text === this.remarked) return; this.remarked = text; this.note.textContent = text; this.note.classList.toggle('on', !!text); }
+  /** what is wrong with it. go: nothing is, press the button */
+  remark(text, go = false) { text = (text || '').replace('|', ''); if (text === this.remarked) return; this.remarked = text; if (text) this.note.textContent = text; this.note.classList.toggle('on', !!text); if (text) this.note.classList.toggle('go', go); }
 
   /** one of her sentences, and how much of it is in the picture */
   ask(a, text, n, all) { this.now = a; this.slip.classList.toggle('wish', !!a.by); this.slip.classList.toggle('long', text.length > (/[\u3400-\u9fff]/.test(text) ? 34 : 96)); this.box.classList.remove('none'); fill(this.slip, el('span.vline', phrases(text)), el('span.vfoot', el('span.vdots', a.parts.map(() => el('i'))), all > 1 && !a.by ? el('span.vcount', { text: `${n} / ${all}` }) : null)); this.lit = ''; restart(this.slip, 'come'); this.lights(a.part || a.lit, a.ready); }

@@ -240,7 +240,7 @@ export class Village {
     H.frame([...around(part).map((o) => ({ ...o, wanted: true })), ...told.map((o) => ({ ...o, need: true })), ...(part.length || told.length ? [] : whole), ...(whole.length || part.length ? [] : mid(half.slice(), 1).map((o) => ({ ...o, half: true })))]);
     const why = now && !now.done && !now.ready && !this.fin.on && !keeps.some((o) => o.m.useful && !wanted.has(o.id) && !now.parts.some((q) => [].concat(q.of || []).includes(o.id))) ? S.why(now, v) : null; this.whyFor = why && why === this.whyWas ? (this.whyFor || 0) + 0.09 : 0; this.whyWas = why;
     this.want = this.whyFor > 0.35 && why === 'layer'; if (S.know.twice && save.village.heard.twice && !save.village.tips.twice && !S.first && !this.tipped && now?.twice) this.tip('twice');
-    H.remark(this.whyFor > 0.35 ? words().why[why] : half.length && !keeps.some((o) => o.m.useful) && !(now && !now.done && (now.part || []).some((q) => q >= 0.5)) ? words().partial : '');
+    if (this.ready && this.tipped !== 'shoot' && S.asks.filter((q) => q.done).length < 5) H.remark(words().now_[g.look.touch ? 1 : 0], true); else H.remark(this.whyFor > 0.35 ? words().why[why] : half.length && !keeps.some((o) => o.m.useful) && !(now && !now.done && (now.part || []).some((q) => q >= 0.5)) ? words().partial : '');
     this.naming(v);
     if (!v.length) { this.empty = (this.empty || 0) + 0.09; if (this.empty > 4 && !save.village.tips.wheel2) this.tip('wheel'); }
     if (S.shots >= 1 && !save.village.tips.wheel2 && !this.told_) { this.told_ = true; this.later(2.4, () => { if (S.up && !save.village.tips.wheel2) this.tip('wheel'); }); }
