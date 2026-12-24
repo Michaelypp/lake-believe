@@ -2,6 +2,8 @@
 import { words } from './words.js';
 import { HOUSES, STAGE, TOWER, TREE, WELL, HOME } from './map.js';
 import { fields, PEAK, pathX, SCARECROW } from './country.js';
+import { pack } from './spot.js';
+import { Solids } from './sim.js';
 import { FOLK } from './folk.js';
 import { LOST } from './lost.js';
 import { el, fill } from '../ui/dom.js';
@@ -40,15 +42,17 @@ export function notebook(v, page = null) {
   turn(tab);
 }
 
+/** a photograph that somebody else could take again: on one piece of film, from a place you can walk to */
+const quiz = (v, d) => { if (!d.cam || d.first || d.swap) return null; const [x, y, z, yaw, pitch] = d.cam, q = { x, y, z, yaw, pitch, tau: d.tau ?? d.held?.[0]?.[1] }; return q.tau !== undefined && Math.abs(new Solids(v.solid.now).floor(x, z, y + 0.1) - y) < 0.35 ? q : null; };
 /** the same place twice, with sixty years between them. Pull the line */
 function compare(v, a) {
-  const g = v.g, w = words(), d = save.village.done[a.id], box = el('div.vcmp'), then = el('img', { src: d.pic, alt: '' }), now = el('img', { src: d.now || d.pic, alt: '' }), line = el('i'), clip = el('div', then); let k = 0.5, close = () => {};
+  const g = v.g, w = words(), d = save.village.done[a.id], box = el('div.vcmp'), then = el('img', { src: d.pic, alt: '' }), now = el('img', { src: d.now || d.pic, alt: '' }), line = el('i'), clip = el('div', then), ask = quiz(v, d); let k = 0.5, close = () => {};
   const put = (x) => { k = Math.max(0, Math.min(1, x)); clip.style.clipPath = `inset(0 ${(1 - k) * 100}% 0 0)`; line.style.left = `${k * 100}%`; };
   fill(box, now, clip, line, el('b.a', { text: w.then }), el('b.b', { text: w.now })); put(0.5);
   const move = (e) => { const r = box.getBoundingClientRect(); put((e.clientX - r.left) / r.width); }; let on = false;
   box.addEventListener('pointerdown', (e) => { e.preventDefault(); on = true; box.setPointerCapture(e.pointerId); move(e); }); box.addEventListener('pointermove', (e) => { if (on || e.pointerType === 'mouse') move(e); }); for (const q of ['pointerup', 'pointercancel']) box.addEventListener(q, () => { on = false; });
   const said = a.by ? [w.wish[a.id]] : [w.asks[a.id][0], w.asks[a.id][1]];
-  close = g.screens.sheet(el('div.vtwo', box, el('div', said.map((t, i) => el(`p.hand${i ? '.vafter' : ''}`, { text: t })), el('div.row', el('button.btn.main', { onclick: async () => { const r = await saveCanvas(await card(v, a, k), `huli-${a.id}.jpg`); g.hud.toast(r === 'no' ? w.cantSave : w.saved); } }, w.save), filmType() && d.cam ? el('button.btn.light', { onclick: () => { close(); film(v, a); } }, w.clip) : null, el('button.btn.ghost', { onclick: () => close() }, w.close)))));
+  close = g.screens.sheet(el('div.vtwo', box, el('div', said.map((t, i) => el(`p.hand${i ? '.vafter' : ''}`, { text: t })), el('div.row', el('button.btn.main', { onclick: async () => { const r = await saveCanvas(await card(v, a, k), `huli-${a.id}.jpg`); g.hud.toast(r === 'no' ? w.cantSave : w.saved); } }, w.save), filmType() && d.cam ? el('button.btn.light', { onclick: () => { close(); film(v, a); } }, w.clip) : null, ask ? el('button.btn.light', { onclick: () => g.where.post(w.where.dareText, g.where.link(pack(ask))) }, w.where.dare) : null, el('button.btn.ghost', { onclick: () => close() }, w.close)))));
   setTimeout(() => { try { const [t, n] = v.again(d, 900); then.src = t.toDataURL('image/jpeg', 0.9); now.src = n.toDataURL('image/jpeg', 0.9); } catch { /* the small ones will do */ } }, 60);
 }
 /** a picture somebody else has taken of you */

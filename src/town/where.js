@@ -213,5 +213,3 @@ export class Where extends Village {
   }
 }
 const bar = (p) => { const n = p >= FOUND ? 10 : Math.min(9, Math.round(clamp(p, 0, 100) / 10)); return el('span.wbar', { 'aria-label': String(p) }, Array.from({ length: 5 }, (_, i) => el(`i${n >= i * 2 + 2 ? '.full' : n === i * 2 + 1 ? '.half' : ''}`))); };
-/** can everybody get to where this one was taken? */
-export function fair(v, q) { const s = new Solids(v.solid.now).floor(q.x, q.z, q.y + 0.1); return Math.abs(s - q.y) < 0.35; }
