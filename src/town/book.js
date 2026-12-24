@@ -34,7 +34,7 @@ export function notebook(v, page = null) {
     map: () => { const c = el('canvas.vmap', { role: 'img', 'aria-label': w.tabs.map }); requestAnimationFrame(() => drawMap(c, v)); return [c]; },
   };
   const tabs = TABS.map((k) => el('button.vtab', { onclick: () => turn(k) }, w.tabs[k]));
-  const turn = (k) => { tab = v.page = k; tabs.forEach((t, i) => { t.classList.toggle('on', TABS[i] === k); t.setAttribute('aria-pressed', String(TABS[i] === k)); }); fill(body, pages[k]()); body.closest('.vbook')?.classList.toggle('onmap', k === 'map'); g.sound.play('swish', { gain: 0.08, wet: 0.3 }); };
+  const turn = (k) => { tab = v.page = k; tabs.forEach((t, i) => { t.classList.toggle('on', TABS[i] === k); t.setAttribute('aria-pressed', String(TABS[i] === k)); }); const page = body.closest('.vbook'); if (page) page.scrollTop = 0; fill(body, pages[k]()); page?.classList.toggle('onmap', k === 'map'); g.sound.play('swish', { gain: 0.08, wet: 0.3 }); };
   const again = el('button.btn.ghost', { onclick: () => { if (!sure) { sure = true; again.textContent = w.sure; return; } v.restart(); } }, w.restart);
   g.hud.screen(el('div.screen.placeend.book.vbook', el('div.wrap', el('div.vhead', el('h2.hand', { text: w.roll }), el('span.vnum', { text: w.done(n, own.length) })), el('div.vtabs', tabs), body,
     el('div.row.vrow', el('button.btn.main', { onclick: () => v.resume() }, w.resume), el('button.btn.light', { onclick: () => g.screens.settings() }, w.settings), again, el('button.btn.ghost', { onclick: () => { v.leave(); g.toTitle(); } }, w.quit)))));
