@@ -19,8 +19,8 @@ export async function groupcard(o) {
   const y1 = y0 + h + 36;
 
   // how many, the way a teacher writes it
-  const nx = 176, ny = y1 + 168; x.save(); x.translate(nx, ny); x.rotate(-0.08); text(String(o.n), 0, 0, 176, { col: RED, al: 'center' }); const wide = x.measureText(String(o.n)).width; x.strokeStyle = RED; x.lineWidth = 7; x.beginPath(); for (let i = 0; i <= 44; i++) { const a = -2.2 + i / 44 * 6.9, k = 1 + i / 44 * 0.09; x.lineTo(Math.cos(a) * (wide * 0.5 + 52) * k, -58 + Math.sin(a) * 112 * k); } x.stroke(); x.restore();
-  const q = 236, QX = W - q - 48, QY = H - q - 104; text(o.line, 372, y1 + 112, 50, { max: W - 372 - 48 });
+  const nx = 188, ny = y1 + 168; x.save(); x.translate(nx, ny); x.rotate(-0.08); text(String(o.n), 0, 0, 176, { col: RED, al: 'center' }); const wide = x.measureText(String(o.n)).width; x.strokeStyle = RED; x.lineWidth = 7; x.beginPath(); for (let i = 0; i <= 44; i++) { const a = -2.2 + i / 44 * 6.9, k = 1 + i / 44 * 0.09; x.lineTo(Math.cos(a) * (wide * 0.5 + 40) * k, -58 + Math.sin(a) * 106 * k); } x.stroke(); x.restore();
+  const q = 236, QX = W - q - 48, QY = H - q - 104; text(o.line, 386, y1 + 112, 50, { max: W - 386 - 48 });
 
   // the film
   const s = 124, gap = 12, per = 5; film.forEach((im, i) => { const X = 60 + (i % per) * (s + gap), Y = y1 + 268 + Math.floor(i / per) * (s + gap + 6); x.fillStyle = '#17131f'; x.fillRect(X - 6, Y - 12, s + 12, s + 24); for (let k = 0; k < 6; k++) { x.fillStyle = '#f6f1e4'; x.fillRect(X + 4 + k * 21, Y - 9, 10, 5); x.fillRect(X + 4 + k * 21, Y + s + 4, 10, 5); } x.drawImage(im, X, Y, s, s); x.fillStyle = 'rgba(23,19,31,.78)'; x.fillRect(X, Y + s - 38, s, 38); text(`+${o.shots[i].n}`, X + s / 2, Y + s - 9, 30, { face: ROUND, bold: 900, col: '#ffcb2b', al: 'center' }); });

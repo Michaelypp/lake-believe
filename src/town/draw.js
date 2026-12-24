@@ -54,7 +54,7 @@ void main() {
   vec3 n = normalize(vN), v = normalize(uEye - vW);
   if (!gl_FrontFacing && uPass < .5) n = -n;
   int m = vM;
-  vec3 w = vW + vec3(0., uLift, 0.), base = m == 9 && uPaint.r >= 0. ? uPaint : uPal[m];
+  vec3 w = vW + vec3(0., uLift, 0.), base = (m == 9 || m == 15) && uPaint.r >= 0. ? uPaint : uPal[m];
   vec3 a = abs(n);
   vec2 q = a.y > .6 ? w.xz : a.x > a.z ? w.zy : w.xy;         // the plane this piece lies in
   float dist = length(uEye - vW), near = exp(-dist * .05);

@@ -191,8 +191,8 @@ export const SCENES = {
       const [p, yaw, tilt] = ROOMS[id], w = D.stay([[0, p[0], p[2], yaw, tilt], [2.1, p[0], p[2], yaw, tilt]], { here: [...FIRST, ...SECOND, ...(n > 29 ? ['mahja', 'mahjb', 'mahjc'] : []), ...(n > 32 ? ['bather'] : [])].map((k) => [k, k === 'bather' ? 17.2 : /^mah/.test(k) ? 12.75 : 18.6]), tau: h, took }); w.S.y = p[1]; w.S.up = true; w.S.raise = 1; w.e = 1; await D.wait(0.7); w.busy = 0; w.press(); await D.wait(1.4);
     }
   } },
-  rows: { beats: 6, async run(D) {
-    const w = D.stay([[0, 2, -9, 2, 0.02], [1.2, 2, -9.4, 2, 0.02]], { here: LAST.map((id) => [id, ['bather', 'girl'].includes(id) ? 17.3 : id === 'strong' ? 11 : id === 'elope' ? 21.2 : 17.35]), took: [16, 13, 3, 1, 1, 3, 2, 2, 1, 1] }); D.keys = null; const off = D.text(D.words.stayC, { y: D.top + 0.02 }); w.finish(); w.queue = []; w.gather(); await D.wait(3.4); off(); await D.wait(7.3);
+  rows: { beats: 9.5, async run(D) {
+    const w = D.stay([[0, 2, -9, 2, 0.02], [1.2, 2, -9.4, 2, 0.02]], { here: LAST.map((id) => [id, ['bather', 'girl'].includes(id) ? 17.3 : id === 'strong' ? 11 : id === 'elope' ? 21.2 : 17.35]), took: [16, 13, 3, 1, 1, 3, 2, 2, 1, 1] }); D.keys = null; const off = D.text(D.words.stayC, { y: D.top + 0.02 }); w.finish(); w.queue = []; w.gather(); await D.wait(3.4); off(); await D.wait(13.6);
   } },
   /* the name, on the lake */
   title: { beats: 3, async run(D) {
@@ -206,10 +206,10 @@ const FIRST = ['girl', 'brother', 'father', 'elephant', 'mahout', 'clown', 'acro
 const LAST = [...FIRST, ...SECOND, 'mahja', 'mahjb', 'mahjc', 'bather', 'strong', 'newmum', 'midwife', 'dad', 'cat', 'miss', 'spinner', 'donkey', 'noodler', 'elope'];
 const ROOMS = { mahja: [[20.05, 0.95, -28.54], 207, -0.12], bather: [[-22.03, 0.95, 15.9], 38.8, -0.215], strong: [[4.17, 0.95, 42.34], 91.5, -0.213] };
 /* the same two for the trailer, where the title comes right after the click */
-SCENES.stays = { beats: 4.5, run: SCENES.many.run }; SCENES.allin = { beats: 4.5, run: SCENES.rows.run };
+SCENES.stays = { beats: 4.5, run: SCENES.many.run }; SCENES.allin = { beats: 7.5, run: SCENES.rows.run };
 export const STAY = ['many', 'square', 'rooms', 'rows', 'title'];
 export const WHERE = ['ask', 'there', 'same', 'five', 'title'];
-export const TRAILER = ['gone', 'lift', 'day', 'shot', 'group', 'goose', 'bridge', 'late', 'seek', 'pear', 'stays', 'square', 'allin', 'title'];
+export const TRAILER = ['gone', 'lift', 'day', 'shot', 'group', 'goose', 'bridge', 'late', 'seek', 'pear', 'stays', 'allin', 'title'];
 /** for a telephone held upright, in half the time */
 export const SHORT = ['shot', 'group', 'goose', 'late', 'seek', 'pear', 'title'];
 export function pulse() {}

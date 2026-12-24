@@ -111,6 +111,8 @@ A photograph holds one moment, and the next one lets it go. Everything in the vi
 
 **Grey until then.** The colour comes back where somebody has come back, and the sky goes from violet to the blue of that day. When the film is used up they line up on the square: whoever sits goes to the front, whoever is holding a barbell over his head goes to the back. You run into the middle, three, two, one. The sky behind you says how well it went before you have read the number.
 
+**Then it gets dark.** In my first version the number came right after the flash, and there was no moment left to look at the rows. Now the sun goes down in eight seconds and everybody who came back lets a lantern go. Few people, few lights. A second picture is taken then, and that one is on the card you send.
+
 ## A few seconds
 
 What came along used to stand in today like a cut-out, and it was the first thing playtesters called boring: a lot of things in a row, and none of them new. Now a fresh photograph has a few seconds left in it. Whoever comes along looks round, says something, and does what they always did: the goose picks a fight, the clown juggles, the lamplighter lights the stumps of his lamps, and they stay lit.
@@ -148,7 +150,7 @@ The village was too empty once, and then it was full, and full was a mess: four 
 - **Corners only round what counts.** Yellow ones, the moment somebody in the picture makes one of the lights go on. If it is a crowd that counts, one frame goes round all of them. If nothing counts, there is one white frame, round the thing in the middle that would come along.
 - **A question mark** stands over people who want something and haven’t been asked, the two nearest.
 - **A pin** stands over the place the sentence is about, higher than anybody’s head, so that it points at a place and not at the person in front of it. At thirteen metres it goes and says *somewhere round here*. What happened there, when, and from which side to look is still the riddle; walking the wrong way for two minutes never was one.
-- When the place is across the canal and the bridge isn’t there, the pin goes to the bridge first. It has to be photographed for every crossing, and a pin that points straight over the water doesn’t say so.
+- When the place is across the canal and the bridge isn’t there, the pin goes to the bridge first. It has to be photographed for every crossing, and a pin that points straight over the water doesn’t say so. Three times is enough to know it: after the third, the inspector passes it and it stays, until the water comes back for good.
 - In a crowd of people out of a photograph, whoever stands between you and the others turns transparent earlier.
 - A wish counts as heard after its first line. Nobody has to stand there until the end of it.
 - After a sentence, the next one is whichever of the following four isn’t at the other end of the town.
