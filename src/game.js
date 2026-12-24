@@ -190,7 +190,7 @@ export class Game {
     if (this.titleLake) {
       // Measure using the current arrangement even on the first frame after rotation.
       if (this.titleLake.tall !== TitleLake.upright(this.aspect)) this.titleLake.build(this.aspect, base);
-      const T = this.titleLake, foot = this.titleFoot(r, base), tallest = Math.max(1.2, (foot - (T.tall ? 84 : Math.min(46, r.height * 0.06))) / (r.width / 2 / Math.tan(base / 2)) * T.foot);
+      const T = this.titleLake, foot = this.titleFoot(r, base), tallest = Math.max(1.2, (foot - (T.tall ? 132 : Math.min(46, r.height * 0.06))) / (r.width / 2 / Math.tan(base / 2)) * T.foot);
       if (Math.abs((T.aspect || 0) - this.aspect) > 0.02 || Math.abs(T.tallest / tallest - 1) > 0.03) { T.build(this.aspect, base, tallest); this.stage.views.clear(); }
       this.titlePitch = this.aimTitle(r, base);
     }
