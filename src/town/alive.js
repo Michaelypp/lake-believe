@@ -19,6 +19,8 @@ export const STATE = new Set(['eater', 'sneak', 'expecting', 'dadup']);
 const SPARE = new Set(['oldlady', 'oldman', 'sitter']), SEATED = new Set(['oldlady', 'sitter', 'hooker', 'painter']);
 const BOW = [[1, 0.16, 0.12], [1, 0.45, 0.10], [1, 0.86, 0.16], [0.24, 0.90, 0.30], [0.14, 0.66, 1], [0.24, 0.30, 1], [0.62, 0.22, 0.95]];
 const BALL = ['#e5402f', '#ffcb2b', '#3f8fd6', '#f6f1e4'].map(lin), AGAIN = new Set(['elephant', 'clown', 'acrobat', 'singer', 'fiddler', 'brother', 'dog', 'goose']);
+/** where many come along at once, two of them do what they do, and the others look on. These first */
+const STARS = ['elephant', 'goose', 'bather', 'thief', 'clown', 'photoman', 'dog', 'donkey', 'acrobat', 'lamplighter', 'singer', 'teacher', 'fiddler', 'brother', 'mother', 'girl'];
 
 export class Alive {
   constructor(v) { this.v = v; this.list = []; this.drops = []; this.lampAt = {}; }
@@ -26,11 +28,11 @@ export class Alive {
 
   /** a photograph has just been taken, and these have come along with it. mute: Grandma is about to speak */
   wake(list, mute = false, two = null) {
-    const v = this.v, S = v.S, W = says(), said = (save.village.said ||= {}), post = S.asks.find((a) => a.id === 'post'); let n = 0; if (v.fin.on) return 0; this.letter = !mute && !!S.know.you && !S.know.mail && !post.shut && list.some((h) => h.id === 'postman');      // then everybody else is quiet
+    const v = this.v, S = v.S, W = says(), said = (save.village.said ||= {}), post = S.asks.find((a) => a.id === 'post'); let n = 0; if (v.fin.on) return 0; const star = (h) => (this.owes(h) ? -99 : 0) + (STARS.indexOf(h.id) + 1 || 99), acts = new Set(list.filter((h) => ACTS[h.id]).sort((a, b) => star(a) - star(b)).slice(0, two ? 99 : 2)); this.letter = !mute && !!S.know.you && !S.know.mail && !post.shut && list.some((h) => h.id === 'postman');      // then everybody else is quiet
     for (const h of [...list].sort((a, b) => far(a.p.x, a.p.z, S.x, S.z) - far(b.p.x, b.p.z, S.x, S.z))) {
       if (!h.m.person && !ACTS[h.id] || this.letter && h.id === 'goose') continue; const mute_ = mute || this.letter && h.id !== 'postman';
-      const own = S.know.you && W.you[h.id], base = STATE.has(h.p.mesh) && W.then[h.p.mesh] ? h.p.mesh : h.id, k = own && (said[`you_${h.id}`] || 0) < own.length ? `you_${h.id}` : base, l = k === base ? W.then[base] : own, text = !mute_ && n < 3 && l && ((said[k] || 0) < l.length || Math.random() < 0.35) ? l[(said[k] || 0) % l.length] : null; if (text) said[k] = (said[k] || 0) + 1;
-      h.life = { at: v.t, k: 1, till: 7.5, x: h.p.x, y: h.p.y, z: h.p.z, yaw: h.p.yaw || 0, text, key: k, say: 0.8, mute: mute_ }; if (mute_ && this.owes(h)) { h.life.due = v.t + 6.5; h.life.till = 40; } if (text) n++; if (!this.list.includes(h)) this.list.push(h);
+      const own = S.know.you && W.you[h.id], base = STATE.has(h.p.mesh) && W.then[h.p.mesh] ? h.p.mesh : h.id, k = own && (said[`you_${h.id}`] || 0) < own.length ? `you_${h.id}` : base, l = k === base ? W.then[base] : own, text = !mute_ && n < 2 && l && ((said[k] || 0) < l.length || Math.random() < 0.35) ? l[(said[k] || 0) % l.length] : null; if (text) said[k] = (said[k] || 0) + 1;
+      h.life = { at: v.t, k: 1, till: 7.5, x: h.p.x, y: h.p.y, z: h.p.z, yaw: h.p.yaw || 0, text, key: k, say: 0.8, mute: mute_, idle: !acts.has(h) }; if (mute_ && this.owes(h)) { h.life.due = v.t + 6.5; h.life.till = 40; } if (text) n++; if (!this.list.includes(h)) this.list.push(h);
     }
     if (two) this.scene(two, [...list, ...S.kept.filter((h) => two === 'late' && h.id === 'ming' && !list.includes(h))]);
     return n;
@@ -99,7 +101,7 @@ export class Alive {
     const v = this.v, t = v.t;
     for (const f of v.folk.list) { const A = f.act; if (!A) continue; const a = t - A.at; if (a < 0) continue; if (a > A.secs || f.gone || f.walk) { f.act = f.put = null; continue; } f.put = {}; A.fn(f.put, a, f, A); }
   }
-  shout(f, W, wait = 0) { const l = W[f.id] || (f.dance !== undefined ? W.dancer : null) || W.any, go = () => { if (!f.gone && !this.v.S.up) this.v.folk.say(f, l[Math.floor(Math.random() * l.length)]); }; if (wait) this.v.later(wait, go); else go(); }
+  shout(f, W, wait = 0) { const l = W[f.id] || (f.dance !== undefined ? W.dancer : null) || W.any, go = () => this.v.folk.blurt(f, l[Math.floor(Math.random() * l.length)]); if (wait) this.v.later(wait, go); else go(); }
 
   // water in the air
   spray(x, y, z, vx, vy, vz, size) { if (this.drops.length < 240) this.drops.push({ x, y, z, vx, vy, vz, size, t: 0 }); }
@@ -157,7 +159,7 @@ const ACTS = {
     if (a > 1.6 && a < 5.6) {
       L.due = (L.due || 0) + dt * 84; const x = L.x + s * 1.66, y = L.y + 2.80, z = L.z + c * 1.66; while (L.due > 1) { L.due--; const q = Math.random() * TAU, r = Math.random() * 1.1; this.spray(x, y, z, s * 1.2 + Math.sin(q) * r, 4.6 + Math.random() * 1.8, c * 1.2 + Math.cos(q) * r, 0.012 + Math.random() * 0.020); }
       if ((L.hiss = (L.hiss || 0) - dt) < 0) { L.hiss = 0.42; v.noise('plop', x, z, 0.16, 1.5 + Math.random() * 0.8, 0.3); v.noise('swish', x, z, 0.10, 1.5, 0.3); }
-      if (!L.wet && a > 2.1) { L.wet = 1; let n = 0; for (const f of this.near(x, z, 5.2)) { this.crowd(f, 3.4, (p, u) => { p.hop = 0.09 * Math.abs(Math.sin(u * 9)); p.nod = 0.22 * smooth(0, 0.3, u) * smooth(3.4, 3, u); }, Math.random() * 0.3); if (n++ < 2 && !L.mute) { const w = says().shower[n - 1]; v.later(0.4 + n * 0.8, () => { if (!f.gone && !f.line && !S.up) v.folk.say(f, w); }); } } if (far(x, z, S.x, S.z) < 6.8 && !L.again) v.hud.wet(Math.max(3, Math.round(11 - far(x, z, S.x, S.z)))); }
+      if (!L.wet && a > 2.1) { L.wet = 1; let n = 0; for (const f of this.near(x, z, 5.2)) { this.crowd(f, 3.4, (p, u) => { p.hop = 0.09 * Math.abs(Math.sin(u * 9)); p.nod = 0.22 * smooth(0, 0.3, u) * smooth(3.4, 3, u); }, Math.random() * 0.3); if (n++ < 2 && !L.mute) { const w = says().shower[n - 1]; v.later(0.4 + n * 0.8, () => v.folk.blurt(f, w)); } } if (far(x, z, S.x, S.z) < 6.8 && !L.again) v.hud.wet(Math.max(3, Math.round(11 - far(x, z, S.x, S.z)))); }
     }
     if (a > 2.2) { L.bow = smooth(2.2, 4.2, a) * smooth(9.4, 7.2, a); if (!L.bowAt) { const q = Math.atan2(L.x - S.x, L.z - S.z); L.bowAt = [L.x + Math.sin(q) * 3.2, S.water - 0.35, L.z + Math.cos(q) * 3.2, q]; } }
   },
@@ -192,7 +194,7 @@ const ACTS = {
   /** everybody stood up before they knew why */
   teacher(h, L, a) {
     if (L.go || a < 1.2 || L.mute || L.again) return; L.go = 1; const l = this.near(L.x, L.z, 13); for (const f of l) this.crowd(f, 5, (p, u) => { p.yaw = f.yaw + wrap(Math.atan2(L.x - f.x, L.z - f.z) - f.yaw) * smooth(0, 0.4, u) * smooth(5, 4.5, u); p.hop = 0.10 * Math.sin(Math.PI * clamp(u / 0.3)); p.nod = 0.28 * smooth(1.6, 1.9, u) * smooth(3, 2.6, u); });
-    if (l[0]) this.v.later(1.5, () => { if (!this.v.S.up) this.v.folk.say(l[0], says().class_); });
+    if (l[0]) this.v.later(1.5, () => this.v.folk.blurt(l[0], says().class_));
   },
   fishman(h, L, a) { L.mesh = null; this.shop(h, L, a, says().shop); },   /** not sweet, don't pay */
   auntA(h, L, a, dt, d) {
@@ -270,7 +272,7 @@ Object.assign(Alive.prototype, {
   shop(h, L, a, W) {
     const v = this.v, S = v.S; if (L.go || a < 1.6 || L.mute || L.again) return; L.go = 1; const q = h.p.yaw || 0, go = []; L.till = Math.max(L.till, 10);
     for (const f of this.near(L.x, L.z, 13, (o) => !SEATED.has(o.id) && !o.path && !o.behind && o.dance === undefined && Math.abs(o.y - L.y) < 1)) { if (go.length > 2) break; for (const side of [0, 0.35, -0.35, 0.8, -0.8]) { const r = 1.25 + go.length * 0.85, x = L.x + Math.sin(q + side) * r, z = L.z + Math.cos(q + side) * r; if (far(x, z, S.x, S.z) > 1.0 && aside(x, z, L, S) > 0.95 && v.dog.clear(f.x, f.z, x, z, f.y)) { go.push([f, x, z]); break; } } }
-    go.forEach(([f, x, z], i) => { const l = far(f.x, f.z, x, z), T = clamp(l / 2.6, 0.5, 4.2), all = T * 2 + 5.5; this.crowd(f, all, (p, u) => { const k = u < T ? smooth(0, T, u) : u > all - T ? smooth(all, all - T, u) : 1, w = k > 0.02 && k < 0.98; p.x = lerp(f.x, x, k); p.z = lerp(f.z, z, k); const fl = S.now.floor(p.x, p.z, f.y + 0.5); p.y = fl > -5 ? fl : f.y; p.yaw = u > all - T ? Math.atan2(f.x - x, f.z - z) : w ? Math.atan2(x - f.x, z - f.z) : k >= 0.98 ? Math.atan2(L.x - x, L.z - z) : f.yaw; if (w) { p.hop = 0.05 * Math.abs(Math.sin(u * 9)); p.tilt = 0.05 * Math.sin(u * 9); } }, i * 0.35); v.later(T + 0.5 + i * 1.5, () => { if (f.act && !S.up) v.folk.say(f, W[i]); }); if (i === 2 && h.id === 'fishman') v.later(T + 5.4, () => { if (h.life && !S.up) this.say(h, says().scan); }); });
+    go.forEach(([f, x, z], i) => { const l = far(f.x, f.z, x, z), T = clamp(l / 2.6, 0.5, 4.2), all = T * 2 + 5.5; this.crowd(f, all, (p, u) => { const k = u < T ? smooth(0, T, u) : u > all - T ? smooth(all, all - T, u) : 1, w = k > 0.02 && k < 0.98; p.x = lerp(f.x, x, k); p.z = lerp(f.z, z, k); const fl = S.now.floor(p.x, p.z, f.y + 0.5); p.y = fl > -5 ? fl : f.y; p.yaw = u > all - T ? Math.atan2(f.x - x, f.z - z) : w ? Math.atan2(x - f.x, z - f.z) : k >= 0.98 ? Math.atan2(L.x - x, L.z - z) : f.yaw; if (w) { p.hop = 0.05 * Math.abs(Math.sin(u * 9)); p.tilt = 0.05 * Math.sin(u * 9); } }, i * 0.35); v.later(T + 0.5 + i * 1.5, () => { if (f.act && !S.up) v.folk.blurt(f, W[i]); }); if (i === 2 && h.id === 'fishman') v.later(T + 5.4, () => { if (h.life && !S.up) this.say(h, says().scan); }); });
   },
   /** black and white, and the yellow put on by hand. It hangs in his window afterwards */
   portrait(h, L) {

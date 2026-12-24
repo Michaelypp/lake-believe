@@ -19,6 +19,7 @@ test('one of them talks at a time, and none of them while somebody else has the 
   const v = village(); let all = 0; for (const [x, z, tx, tz] of [[0.5, 60, 0, 40], [0, 9, 6, 5], [-2.4, -9.6, -7, -14], [1, -4, 0, -12], [6, -14, 9, -18]]) { stand(x, z, tx, tz); run(v, 40, (i) => { S.yaw += 0.004; const n = v.folk.list.filter((f) => f.line).length; assert.ok(n < 2 && v.bub.length < 2); if (n) all++; }); }
   assert.ok(all > 600, `they do talk: ${all}`);
   stand(-2.4, -9.6, -7, -14); v.voiceEnd = 1e9; run(v, 1); run(v, 20, () => assert.equal(v.folk.list.filter((f) => f.line).length, 0, 'she is talking')); v.voiceEnd = 0;
+  const q = village(), [g, h] = [q.folk.get('dancer'), q.folk.get('snapper')]; q.t = 1; q.folk.blurt(g, 'a'); q.folk.blurt(h, 'b'); assert.ok(g.line === 'a' && !h.line, 'nor does anything slip out of the others'); q.voiceEnd = 9; g.line = ''; q.folk.blurt(h, 'b'); assert.ok(!h.line);
   // a message in the corner is not a reason to stay silent for somebody who has a question and is being looked at
   const u = village(), f = u.folk.get('dancer'); stand(f.x + 2, f.z + 3, f.x, f.z); u.chat.now = {}; run(u, 3); assert.ok(f.line && !u.chat.now, 'she says it at once');
   v.then = [{ id: 'then_girl', line: 'x', x: 0, y: 0, z: 0, h: 1 }]; run(v, 1); run(v, 20, () => assert.equal(v.folk.list.filter((f) => f.line).length, 0, 'somebody out of a photograph is talking')); v.then = null;

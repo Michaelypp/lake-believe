@@ -55,6 +55,8 @@ export class Folk {
     const v = this.v, S = v.S, d = Math.hypot(f.x - S.x, f.z - S.z), p = v.g.sound.murmur?.(text, { who: TALK[f.id] || 'woman', id: f.id, pan: clamp(Math.sin(Math.atan2(f.x - S.x, S.z - f.z) - S.yaw), -0.8, 0.8), gain: 0.85 / (1 + d * 0.10) });
     f.line = text; f.at = save.set.calm ? null : p?.at; f.until = v.t + Math.max((p?.end || 0) + 1.1, 1.7 + text.length * (lang.id === 'zh' ? 0.15 : 0.058));
   }
+  /** something slips out of them, unless somebody is talking already */
+  blurt(f, text) { const v = this.v; if (f.gone || v.S.up || v.voiceEnd || v.alive.talking().length || this.list.some((q) => q.line)) return; v.chat.hush(); this.say(f, text); }
   /** their wish came true */
   happy(id, ask) { const f = this.get(id), again = ask && ask === f.next, W = words().folk[id], w = again ? W.again : W, v = this.v; f.done = true; f.happyAt = v.t; f.line = ''; f.queue = [w.done, w.done2].filter(Boolean); f.must = true; f.rest = v.t + (again ? 7.2 : 0.9); f.i = 0; if (f.then && !again) v.later(f.slow || 2.4, () => { f.walk = { t: 0, from: [f.x, f.z], secs: 6.5 }; }); if (id === 'snapper') for (const t of [2.2, 3.4, 4.3]) v.later(t, () => { v.g.lens.flash = Math.max(v.g.lens.flash, 0.35); v.g.sound.play('shutter', { gain: 0.25, rate: 1.2 }); }); if (w.she) v.later(again ? 14.5 : 9.5, () => { if (!v.voiceEnd) v.speak(w.she, 4.6); }); }
 
