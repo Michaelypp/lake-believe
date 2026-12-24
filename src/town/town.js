@@ -143,7 +143,7 @@ export class Village {
     this.hud.show(this); this.hud.badge(d.fresh || 0); this.hud.carry(S.know.have, S.know.have && words().carry[S.know.have]);
     g.look.onStick = (q) => this.hud.stick(q);
     this.layout();
-    g.sound.setMood('thu'); g.sound.bed('rain', 0); g.sound.bed('gale', 0.02); g.sound.bed('water', 0.07);
+    g.sound.setMood('thu'); g.sound.bed('rain', 0); g.sound.bed('gale', 0); g.sound.bed('water', 0.045);
     g.open(900);
     if (!Object.keys(d.done).length) this.later(1.2, () => { this.speak(words().hello, 5); this.tip('raise'); }); else this.later(0.8, () => this.flip(0));
     this.later(14, () => { if (this.S.walked < 1) this.tip('walk'); });
@@ -451,15 +451,18 @@ export class Village {
     if ((this.hear_ = (this.hear_ || 0) - dt) < 0) {
       this.hear_ = 0.2;
       let near = 0; for (const m of this.cast.list) if (m.person) { const q = m.at(S.tau); if (!q.hide && Math.hypot(q.x - S.x, q.z - S.z) < 14) near++; }
-      g.sound.bed('crowd', (0.02 + 0.98 * u) * clamp(near / 9) * 0.34 * (0.35 + 0.65 * day)); g.sound.bed('birds', (0.05 + 0.95 * u) * day * 0.10); g.sound.bed('crickets', (0.04 + 0.96 * u) * (1 - day) * 0.12); g.sound.bed('gale', 0.028 * (1 - u)); g.sound.bed('water', 0.07 - 0.035 * u + this.dusk * 0.05);
-      g.sound.bed('beat', this.fin.on ? 0 : clamp(1.15 - Math.hypot(S.x + 6.5, S.z + 10.4) / 24) ** 2 * 0.20 * (1 - 0.92 * u));
+      // what is over is only heard through the camera. Today there are birds, water and music, and nothing that could be a ghost
+      const box = this.fin.on ? 0 : clamp(1.15 - Math.hypot(S.x + 6.5, S.z + 10.4) / 24) ** 2 * (1 - 0.92 * u); this.boxed = box; g.sound.bed('beat', box * 0.20);
+      g.sound.bed('crowd', u * clamp(near / 9) * 0.15 * (0.35 + 0.65 * day)); g.sound.bed('birds', lerp(0.050 * (1 - this.dusk), 0.10 * day, u)); g.sound.bed('crickets', lerp(0.05 * this.dusk, 0.10 * (1 - day), u)); g.sound.bed('gale', 0); g.sound.bed('water', 0.045 - 0.02 * u + this.dusk * 0.03);
     }
     // the day has its own sounds: the bell, the elephant, the drum on the stage
     const a = this.lastTau, b = S.tau; this.lastTau = b;
-    if (b > a && b - a < 1.5) for (const [t0, t1, every, name, x, z, gain, rate] of CUES) { const p = at(t0), n0 = Math.floor((a - p) / every), n1 = Math.floor((b - p) / every); if (n1 > n0 && b >= p && b < at(t1)) this.noise(name, x, z, gain * (0.10 + 0.90 * u), rate * (1 + (Math.random() - 0.5) * 0.03), 0.5 + 0.4 * (1 - u)); }
+    if (b > a && b - a < 1.5) for (const [t0, t1, every, name, x, z, gain, rate] of CUES) { const p = at(t0), n0 = Math.floor((a - p) / every), n1 = Math.floor((b - p) / every); if (n1 > n0 && b >= p && b < at(t1) && u > 0.1) this.noise(name, x, z, gain * u, rate * (1 + (Math.random() - 0.5) * 0.03)); }
   }
-  /** a sound with a place */
-  noise(name, x, z, gain, rate = 1, wet = 0.4) { const S = this.S, d = Math.hypot(x - S.x, z - S.z); this.g.sound.play(name, { gain: gain / (1 + d * 0.045), rate, pan: clamp(Math.sin(Math.atan2(x - S.x, S.z - z) - S.yaw), -0.8, 0.8), wet }); }
+  /** how much music there is: less next to the loudspeaker on the square, and none for the last chapter, which has its own */
+  tune() { return this.fin.on || this.g.reel || this.g.filming ? {} : { tune: 1 - clamp(this.boxed || 0), full: this.e }; }
+  /** a sound with a place. Dry: a bark with an echo is a bark in an empty house */
+  noise(name, x, z, gain, rate = 1, wet = 0.4) { wet = Math.min(wet, 0.10); const S = this.S, d = Math.hypot(x - S.x, z - S.z); this.g.sound.play(name, { gain: gain / (1 + d * 0.045), rate, pan: clamp(Math.sin(Math.atan2(x - S.x, S.z - z) - S.yaw), -0.8, 0.8), wet }); }
   event(e) {
     const g = this.g, S = this.S, P = g.sound, w = words();
     if (e.type === 'step') { const wood = /rope|ladder|cart|ferry/.test(S.stands?.held || '') || /tea|stage|tower|dress/.test(S.stands?.id || '') && S.y > 2; if (e.wet) { this.ripples.push({ x: e.x, z: e.z, age: 0, k: 0.42 }); P.play('plop', { gain: 0.08 + Math.random() * 0.03, rate: 1.3 + Math.random() * 0.5, pan: S.foot ? 0.15 : -0.15 }); } else P.play(wood ? 'wood' : 'tock', { gain: wood ? 0.09 : 0.055, rate: (wood ? 0.8 : 0.62) + Math.random() * 0.12, pan: S.foot ? 0.12 : -0.12 }); }

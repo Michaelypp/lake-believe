@@ -6,6 +6,7 @@ import { Stage, LIN } from './stage.js';
 import { TitleLake, PhotoLake } from './title.js';
 import { Look } from './input.js';
 import { Sound } from './audio/audio.js';
+import { STYLES } from './audio/babble.js';
 import { Hud } from './ui/hud.js';
 import { Screens } from './ui/screens.js';
 import { T, lang, pick, num, multText, kindName, kindRule, thingName, letter } from './ui/i18n.js';
@@ -125,7 +126,7 @@ export class Game {
     this.hud.root.classList.toggle('guides', !!save.set.grid);
     document.documentElement.lang = lang.id === 'zh' ? 'zh-CN' : 'en';
     document.title = T().title;
-    this.sound.musicOn = save.set.music; this.sound.sfxOn = save.set.sfx; this.sound.talkOn = save.set.chatter !== false; this.sound.applyMix();
+    this.sound.musicOn = save.set.music; this.sound.sfxOn = save.set.sfx; this.sound.talkOn = save.set.chatter !== false; this.sound.style = save.set.chatter in STYLES ? save.set.chatter : 'zi'; this.sound.applyMix();
     this.hud.shutter.setAttribute('aria-label', T().ui.shutter);
   }
   /** turn yourself, and the lake turns with you */
@@ -694,7 +695,7 @@ export class Game {
     this.pitch0 = damp(this.pitch0 || 0, this.titleLake ? this.titlePitch || 0 : 0.012, 3, dt);
     if (this.sayUntil && this.clock > this.sayUntil) { this.sayUntil = 0; this.hud.say(''); }
 
-    if (this.town) { this.town.tick(dt, inputDt); this.hud.tick(dt); this.sound.update({ light: 0.7 }); return; }
+    if (this.town) { this.town.tick(dt, inputDt); this.hud.tick(dt); this.sound.update({ light: 0.7, ...this.town.tune() }); return; }
     const L = this.lake;
     if (this.state === 'title' && this.titleLake) this.tickTitle(dt, inputDt);
     else if (this.walker?.sim) { if (this.state === 'walk' || this.state === 'stroll') this.walker.tick(dt, inputDt); else this.stage.update(dt * (this.state === 'paused' ? 0.1 : 1), null); }
@@ -707,7 +708,7 @@ export class Game {
     }
     if (!this.sunset) this.sunFrom = undefined;
     this.hud.tick(dt);
-    this.sound.update({ light: clamp(1 - this.skyT), indoors: (this.state === 'dark' || this.state === 'end') && !this.filming });
+    this.sound.update({ light: clamp(1 - this.skyT), indoors: (this.state === 'dark' || this.state === 'end') && !this.filming, tune: this.state === 'title' && !this.filming ? 0.8 : 0, full: 0.6 });
   }
   nearRow(i) { const p = smooth(1.5, 0.62, this.aspect); return i ? { d: lerp(10.6, 11.2, p), s: lerp(1.32, 1.12, p) } : { d: lerp(7, 5.5, p), s: lerp(1, 0.70, p) }; }
   skyAtStart() { return this.fx?.night ? 1.0 : this.fx?.winter ? 0.42 : 0; }

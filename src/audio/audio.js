@@ -13,6 +13,11 @@ const hz = (m) => 440 * 2 ** ((m - 69) / 12);
 // The song she still knows: a rowing song in eight short lines, [step of the scale, eighths]. Every photograph brings back a line
 const SONG = [[[2, 3], [3, 3], [2, 6]], [[2, 2], [3, 1], [4, 2], [3, 1], [2, 3], [1, 3]], [[0, 2], [1, 1], [2, 2], [3, 1], [2, 6]], [[1, 3], [2, 2], [1, 1], [0, 6]], [[3, 3], [4, 3], [5, 6]], [[4, 2], [3, 1], [4, 2], [5, 1], [4, 3], [3, 3]], [[2, 2], [3, 1], [4, 2], [3, 1], [2, 3], [1, 3]], [[0, 2], [1, 1], [2, 2], [1, 1], [0, 6]]];
 const BASS = [0, 3, 0, 1, 0, 4, 3, 0];
+// The same song with a small band under it, for walking about: [bass, three strings] in semitones above the root, and four of them to a line
+const CHORD = { I: [0, 7, 12, 16], IV: [5, 9, 12, 17], V: [7, 7, 11, 14], vi: [9, 9, 12, 16], ii: [2, 9, 14, 17] };
+const ROWS = ['I I vi vi', 'I IV I V', 'IV I vi vi', 'V V I I', 'I IV I I', 'IV IV ii V', 'I IV I V', 'IV V I I'].map((q) => q.split(' '));
+/** who has the tune, one verse after the other. Today they also stop to breathe */
+const VERSES = ['mallet', '', 'bell', 'rest'], EIGHTH = 0.2;
 
 export class Sound {
   constructor() {
@@ -29,6 +34,8 @@ export class Sound {
     this.nextChord = 0;
     this.chord = 0;
     this.beds = {};
+    this.style = 'zi';               // which of the three languages everybody speaks: zi, bi, ji
+    this.bar = 0;
   }
 
   /** render the samples ahead of time, a few at a time so nothing stutters */
@@ -190,7 +197,7 @@ export class Sound {
   phrase(n, { at = 0, tempo = 0.27, gain = 0.26, box = true } = {}) {
     if (!this.ctx || !this.buf) return 0;
     let t = (at || this.ctx.currentTime + 0.12), k = ((n % SONG.length) + SONG.length) % SONG.length;
-    const t0 = t;
+    const t0 = t; if (this.nextBar) { let n8 = 0; for (const [, len] of SONG[k]) n8 += len; this.nextBar = Math.max(this.nextBar, t0 + n8 * tempo + 0.3); this.bar = Math.ceil(this.bar / 2) * 2; }      // the band waits until she has finished
     this.note('felt', this.degree(BASS[k], -24), { gain: gain * 0.9, at: t0, wet: 0.6 }); this.note('felt', this.degree(BASS[k] + 2, -12), { gain: gain * 0.45, at: t0 + tempo * 3, wet: 0.6 });
     for (const [d, len] of SONG[k]) { this.note(box ? 'bell' : 'felt', this.degree(d, box ? 12 : 0), { gain: gain * (len > 2 ? 1 : 0.8), at: t, wet: 0.8, pan: box ? 0.12 : -0.08 }); t += len * tempo; }
     return t;
@@ -204,10 +211,11 @@ export class Sound {
   }
   /** somebody says something. Gives back when each letter is said, so that it can appear just then */
   murmur(text, { who = 'granny', id = who, pan = 0, gain = 1 } = {}) {
-    if (this.talkOn === false || !text) return null; const w = WHO[who] || WHO.granny, p = plan(text, w), c = this.ctx; if (!c || !this.buf) return p;
+    if (this.talkOn === false || !text) return null; const w = WHO[who] || WHO.granny, p = plan(text, w, this.style), c = this.ctx; if (!c || !this.buf) return p;
     if (!this.bleeps) { this.bleeps = {}; for (const hz_ of TONES) for (const k of BLEEPS) { const d = bleep(k, hz_), b = c.createBuffer(1, d.length, 44100); b.copyToChannel(d, 0); this.bleeps[k + hz_] = b; } }
-    this.mum(id); const out = c.createGain(), t0 = c.currentTime + 0.03, live = []; out.gain.value = 0.42 * gain; let to = this.sfx; if (pan && c.createStereoPanner) { to = c.createStereoPanner(); to.pan.value = pan; to.connect(this.sfx); } out.connect(to); const wet = c.createGain(); wet.gain.value = 0.10; out.connect(wet); wet.connect(this.sfxWet);
-    for (const q of p.notes) { const f = hz(this.degree(q.step, 0)), base = TONES.reduce((a, b) => (Math.abs(Math.log2(f / b)) < Math.abs(Math.log2(f / a)) ? b : a)), n = c.createBufferSource(), g = c.createGain(); n.buffer = this.bleeps[q.kind + base]; n.playbackRate.value = f / base; g.gain.value = q.g; n.connect(g); g.connect(out); n.start(t0 + q.at); live.push(n); }
+    this.mum(id); const out = c.createGain(), t0 = c.currentTime + 0.03, live = []; out.gain.value = 0.40 * gain; let to = this.sfx; if (pan && c.createStereoPanner) { to = c.createStereoPanner(); to.pan.value = pan; to.connect(this.sfx); } out.connect(to);
+    if (!this.talking || this.talk === undefined || this.talk === 1) { this.talk = 0.6; this.applyMix(); } this.talkEnd = Math.max(this.talkEnd || 0, t0 + p.end + 0.2);
+    for (const q of p.notes) { const f = hz(this.degree(q.step, 12)), base = TONES.reduce((a, b) => (Math.abs(Math.log2(f / b)) < Math.abs(Math.log2(f / a)) ? b : a)), n = c.createBufferSource(), g = c.createGain(); n.buffer = this.bleeps[q.kind + base]; n.playbackRate.value = f / base; g.gain.value = q.g; n.connect(g); g.connect(out); n.start(t0 + q.at); live.push(n); }
     (this.talking ||= {})[id] = { out, live }; return p;
   }
   /** stops talking: one of them, or everybody */
@@ -215,10 +223,24 @@ export class Sound {
   enough() { const t = this.ctx ? this.ctx.currentTime : 0; [0, 2, 4, 5, 7, 9].forEach((d, i) => this.note('bell', this.degree(d, 12), { gain: 0.30, at: t + i * 0.085, wet: 1 })); }
   dusk() { const t = this.ctx ? this.ctx.currentTime : 0; [5, 4, 2, 0].forEach((d, i) => this.note('felt', this.degree(d, -12), { gain: 0.30, at: t + i * 0.28, wet: 0.7 })); }
 
-  /** call every frame; schedules the slow music a little ahead */
-  update({ light = 1, indoors = false } = {}) {
+  /** half a line of her song at a time. tune: how loud the band is; full: 0 today, a bass and a few strings; 1 on that day, everybody */
+  band(tune, full) {
+    const now = this.ctx.currentTime, E = EIGHTH, root = this.mood[0]; if (!this.nextBar || this.nextBar < now - 0.6) { this.nextBar = now + 0.3; this.bar = Math.ceil(this.bar / 2) * 2; } if (now < this.nextBar - 0.3) return;
+    const n = this.bar++, t = this.nextBar, half = n % 2, line = (n >> 1) % 8, verse = Math.floor(n / 16) % VERSES.length, lots = full > 0.5, who = lots ? (verse % 2 ? 'bell' : 'mallet') : VERSES[verse], bus = this.music, near = (q) => t + q * E + (Math.random() - 0.5) * 0.010;
+    this.nextBar = t + 6 * E; if (who === 'rest' && line < 6) return; const play = (type, midi, gain, q, o = {}) => this.note(type, midi, { gain: gain * tune * (0.9 + Math.random() * 0.2), at: near(q), bus, wet: 0.10, ...o });
+    for (let k = 0; k < 2; k++) {
+      const row = ROWS[line], j = half * 2 + k, ch = CHORD[row[j]], same = k && row[j] === row[j - 1], low = ch[0] + (same ? (ch[0] > 4 ? -5 : 7) : 0);
+      play('mallet', root - 12 + low, lots ? 0.16 : 0.12, k * 3); for (let i = 1; i < 4; i++) play('pluck', root + ch[i], lots ? 0.105 : 0.080, k * 3 + 2 + i * 0.07, { pan: -0.25 });
+      if (lots) { this.play('tick', { gain: 0.030 * tune, rate: 1.2, at: near(k * 3), bus, pan: 0.3 }); this.play('tock', { gain: 0.040 * tune, rate: 1.5, at: near(k * 3 + 2), bus, pan: 0.3 }); }
+    }
+    if (!who || who === 'rest') return; let q = 0; for (const [step, len] of SONG[line]) { if (Math.floor(q / 6) === half) play(who, this.degree(step, who === 'bell' ? 24 : 12), (who === 'bell' ? 0.085 : lots ? 0.24 : 0.17) * (q % 3 ? 0.85 : 1), q - half * 6, { pan: 0.18, wet: 0.16 }); q += len; }
+  }
+
+  /** call every frame; schedules the music a little ahead */
+  update({ light = 1, indoors = false, tune = 0, full = 0 } = {}) {
     if (!this.buf || this.ctx.state !== 'running') return;
-    const c = this.ctx, now = c.currentTime, [root, m] = this.mood;
+    const c = this.ctx, now = c.currentTime, [root, m] = this.mood; if (this.talkEnd && now > this.talkEnd) { this.talkEnd = 0; this.talk = 1; this.applyMix(); }
+    if (tune > 0.03) { if (this.musicOn) this.band(tune, full); this.nextChord = Math.max(this.nextChord, now + 0.5); this.nextNote = now + 1; return; }
     const f = indoors ? 520 : 640 + 1300 * light;
     if (Math.abs(f - (this.lastF || 0)) > 20) { this.padF.frequency.setTargetAtTime(f, now, 0.8); this.lastF = f; }
     if (now > this.nextChord - 0.1) {

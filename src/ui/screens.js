@@ -257,7 +257,7 @@ export class Screens {
     const hints = told ? (open ? [[w.lines[open.i] || tale().hint, pageText(w.level).asks[open.i][2]]] : []) : says ? [[phrase(says), w.secs > 12 ? wordsNow()[says][2] : wordsNow().other]] : copy ? u.sameHelp.map((h) => [null, h]) : foot ? w.sim.asks.filter((a) => !a.done && w.sim.live(a)).map((a) => [P[2][a.i], P[3][a.i]]) : [];
     let close = () => {}, sure = false, leaving = false;                 // however the sheet is closed, the game goes on
     const pair = (label, key, opts, on) => { const box = el('div.opts'); const paint = () => fill(box, opts.map(([v, name]) => el('button', { 'aria-pressed': String((key === 'lang' ? lang.id : S[key]) === v), onclick: () => { S[key] = v; keep(); on?.(v); paint(); g.sound.play('wood', { gain: 0.35 }); } }, name))); paint(); return el('div.set', label, box); };
-    const onoff = [[true, u.on], [false, u.off]];
+    const onoff = [[true, u.on], [false, u.off]]; if (S.chatter === true || S.chatter === undefined) S.chatter = 'zi';
     const fullscreen = () => { const box = el('div.opts'), paint = () => fill(box, onoff.map(([v, name]) => el('button', { 'aria-pressed': String(!!document.fullscreenElement === v), onclick: async () => { try { await (v ? document.documentElement.requestFullscreen({ navigationUI: 'hide' }) : document.exitFullscreen()); } catch { /* not here */ } paint(); } }, name))); paint(); return el('div.set', u.full, box); };
     close = this.sheet(el('div.panel.small', el('header', el('h2', { text: inGame ? u.pause : u.settings }), el('button.x', { html: UI_ICON.close, 'aria-label': u.close, onclick: () => close() })), el('div.scroll',
       news && el('p.news', { text: news }),
@@ -268,7 +268,7 @@ export class Screens {
         foot && !copy && !told && !says && w.secs > 90 && LEVELS[w.i + 1] && el('button.btn.light', { style: { background: '#e8e5ec' }, onclick: () => { save.walk.at = Math.max(save.walk.at || 0, w.i + 1); keep(); leaving = true; close(); g.walk.enter(w.i + 1); } }, u.skipPlace)),
       foot && el('dl.howto', [...hints, [null, g.look.touch ? u.walkTouch : u.walkKeys]].map(([name, how]) => [name && el('dt.hand', { text: name }), el('dd', { text: how })])),
       told && el('p.sub', { text: g.look.touch ? tale().tapHint : tale().quickHint }),
-      pair(u.music, 'music', onoff, () => g.applySettings()), pair(u.sound, 'sfx', onoff, () => g.applySettings()), pair(u.chatter, 'chatter', onoff, () => { g.applySettings(); g.sound.mum(); if (S.chatter) g.sound.murmur(lang.id === 'zh' ? '喂，听得见吗？' : 'Hello, can you hear me?'); }),
+      pair(u.music, 'music', onoff, () => g.applySettings()), pair(u.sound, 'sfx', onoff, () => g.applySettings()), pair(u.chatter, 'chatter', [['zi', u.talk[0]], ['bi', u.talk[1]], ['ji', u.talk[2]], [false, u.off]], () => { g.applySettings(); g.sound.mum(); if (S.chatter) g.sound.murmur(lang.id === 'zh' ? '喂，听得见吗？' : 'Hello, can you hear me?'); }),
       el('div.set', u.sens, el('input', { type: 'range', min: 0.4, max: 2.2, step: 0.1, value: S.sens, 'aria-label': u.sens, oninput: (e) => { S.sens = +e.target.value; keep(); } })),
       el('div.set', tale().inertia, el('input', { type: 'range', min: 0, max: 1, step: 0.05, value: S.inertia, 'aria-label': tale().inertia, oninput: (e) => { S.inertia = +e.target.value; keep(); } })),
       pair(tale().grid, 'grid', onoff, () => g.applySettings()),
