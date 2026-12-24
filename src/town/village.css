@@ -96,7 +96,7 @@
 .voice.phone { z-index: 4; } .vdown { display: none; }
 @media (min-width: 761px) and (not (pointer: coarse)) {      /* with the camera up, words and hints go to the sides */
   .village #over:has(.vfinder.up) .voice.phone { left: calc(22px + var(--sal)); bottom: 26px; transform: none; max-width: 27vw; } .village #over:has(.vfinder.up) .voice.phone p { font-size: 20px; }
-  .village #over:has(.vfinder.up) .vtip { left: auto; right: 24px; bottom: 26px; transform: none; max-width: 25vw; border-radius: 22px; } .village #over:has(.vfinder.up) .vlast { opacity: 0; }
+  .village #over:has(.vfinder.up) .vtip { left: auto; right: 20px; bottom: 26px; transform: none; max-width: min(25vw, max(170px, calc(50vw - 33vh - 44px))); border-radius: 22px; } .village #over:has(.vfinder.up) .vlast { opacity: 0; }
 }
 .vbefore .lines { max-width: 24em; justify-items: center; text-align: center; }
 
