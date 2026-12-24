@@ -52,6 +52,10 @@ export function indoors({ put, thing, T, box }) {
   // three of them, and an empty chair
   for (const [id, mesh, color, x, z, turn] of [['mahja', 'mahj', '#c9455a', 0.5, -0.72, 0], ['mahjb', 'mahjb', '#3f8f7a', -0.52, 0.3, 90], ['mahjc', 'mahj', '#7a62b0', 1.52, 0.3, -90]]) put(id, mesh, color, stay('n4', x, z, turn, [[12.6, 22.1]]), seat);
 
+  // out at the back, where things dry
+  const out = (x, z, look, hours, o = {}) => { const q = { x, z, y: LANE - 0.09, yaw: look * DEG, still: true, ...o }; return (t) => (on(t, hours) ? q : gone); }, day = [[6.3, 14.6], [17.7, 19]];
+  put('dyer', 'dyer', '#3f8fd6', out(41.7, 44.2, -150, day)); put('brolly', 'brolly', '#ea6f90', out(26.4, 35.3, 12, day), { w: 0.42, h: 1.62 }); put('stirrer', 'stirrer', '#7f9a6a', out(-22.9, -15.5, -90, day, { do: 'busy' })); put('carpenter', 'carpenter', '#d9b64a', out(47.6, 12.5, 6, day, { do: 'busy' })); put('noodler', 'noodler', '#6f8fb0', out(-36.5, 29.6, -80, day), { w: 0.6 });
+
   // everybody is looking up. He isn't
   const [hx, hz] = room('n3', 0, 2.2), [ex, ez] = room('n3', 0.95, 0.75), SN = T([[14.95, [-13.9, -42.6], { look: -90 }], [15.12, [-13.9, -42.6], { look: -90, do: 'peer' }], [15.72, [-13.2, -27.2], { via: [[-12.4, -39.6], [-11.9, -33]] }], [15.8, [hx, hz], { via: [] }]]);
   put('thief', 'sneak', '#6f7a4a', (t) => { if (t >= at(14.95) && t < at(15.8)) { const p = SN(t); return { ...p, mesh: 'sneak' }; } return t >= at(17.9) && t < at(20.3) ? { x: ex, z: ez, y: IN, yaw: house('n3').turn * DEG, mesh: 'eater', still: true } : gone; }, { w: 0.46, h: 1.68 });

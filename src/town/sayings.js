@@ -49,6 +49,8 @@ const zh = {
     newmum: ['小点声，刚睡着。', '……你看他的手，这么小。'], expecting: ['他还在外头转呢？', '还早。你去叫他坐会儿。'],
     midwife: ['热水！', '男的出去！'],
     dad: ['生了没有？', '怎么没声音呢？'], dadup: ['生了！生了！', '六斤二两！'],
+    dyer: ['别碰，还没干。', '你的手，蓝了。'], brolly: ['这瓣画歪了。……算风吹的。', '下不下雨，看我画没画完。'], stirrer: ['三年才好。你急什么。', '别往缸里看，熏眼睛。'],
+    carpenter: ['漏不漏，下了水才知道。', '你踩着我的尺了。'], noodler: ['一根！从头到尾，就一根！', '别说话，会断。'],
   },
   // once it has been said that somebody in yellow was there
   you: { girl: ['你来啦。', '我没跟他们说。'], brother: ['你就是她画的那个？', '……还真有这个人。'], teacher: ['……五个。是我数错了。'], fiddler: ['是你啊。我听出来了。'], postman: ['穿黄衣服的？……那这封是你的。'] },
@@ -107,6 +109,8 @@ const en = {
     newmum: ['Quietly. He’s just gone to sleep.', '… Look at his hands. So small.'], expecting: ['Is he still walking up and down out there?', 'Not yet. Go and tell him to sit down.'],
     midwife: ['Hot water!', 'Men outside!'],
     dad: ['Is it here yet?', 'Why is it so quiet?'], dadup: ['It’s here! It’s here!', 'Seven pounds!'],
+    dyer: ['Don’t touch, it’s wet.', 'Your hand’s blue now.'], brolly: ['That petal’s crooked. … Call it wind.', 'It won’t rain before I’m done.'], stirrer: ['Three years. What’s your hurry?', 'Don’t look into the jar. It bites.'],
+    carpenter: ['We’ll know if it leaks when it floats.', 'You’re standing on my ruler.'], noodler: ['One! From end to end, it’s one!', 'Don’t talk. It’ll snap.'],
   },
   you: { girl: ['You came.', 'I didn’t tell them.'], brother: ['You’re the one she drew?', '…So there is somebody.'], teacher: ['…Five. I was the one who miscounted.'], fiddler: ['It’s you. I know that step.'], postman: ['All in yellow? …Then this one is yours.'] },
   flee: { any: ['Help!', 'Make it stop!'], groom: ['This wasn’t in the vows!'], bride: ['My dress!'], streamer: ['Chat! Chat, help!'], vendor: ['Take the sausages! All of them!'], tourist: ['I have enough pictures!'], friend: ['Stop filming and help me!'], scarfa: ['Did you get it?!'], snapper: ['The camera! Save the camera!'], kid: ['Grandmaaa!'], dancer: ['Five, six, seven, RUN!'], gauger: ['This is not going in the report!'] },

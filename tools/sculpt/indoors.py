@@ -209,4 +209,40 @@ def mahjb():
     return _mahj('mahjb', 1, right=[(.18, 0, 0), (.34, -.20, .22), (.13, -.03, .33)], face='glasses', hair=GREY)
 
 
-ALL = [bather, donkey, spinner, pillow, strong, elope, miss, lanternman, newmum, expecting, midwife, dad, dadup, chess, eater, sneak, calli, mahj, mahjb]
+def dyer():
+    """her hands are blue all year round"""
+    cloth = lambda y: [Part(union(box(.17, .30, .012, .006).rx(-10).t(.02, y - .36, .47), box(.17, .05, .05, .03, (.02, y - .08, .42)), k=.03), NAVY, tris=260, res=80), Part(union(*[sphere(.026, (x, y - .30 - .12 * k, .47 + .018 * k)) for x in (-.09, .02, .13) for k in range(3)]), LINEN, tris=220, res=90)]
+    return person('dyer', style='bun', left=[(.18, 0, 0), (.34, -.10, .16), (.13, -.08, .40)], right=[(.18, 0, 0), (.34, -.10, .16), (.13, -.08, .40)], sleeve=.45, apron=LINEN, legs='trousers', leg=NAVY,
+                  extra=lambda y, h, r: cloth(y) + [Part(torus(r * 1.0, .038, (0, h + .10, -.02)).rx(-8), LINEN, tris=260, res=80)])
+
+
+def brolly():
+    """one more petal"""
+    top = lambda y: [Part(cone(.40, .035, .115, .012).cut(cone(.38, .015, .115, .01, (0, -.035, 0)), .008).rx(46).t(-.04, y - .30, .50), YELLOW, tris=520, res=100), Part(union(*[ell(.044, .016, .044, (.20 * np.sin(a), .022, .20 * np.cos(a))) for a in (.3, 1.557, 2.813, 4.07, 5.327)]).rx(46).t(-.04, y - .30, .50), RED, tris=280, res=90), Part(cap((-.04, y - .44, .36), (-.04, y - .18, .62), .015), WOOD, tris=80, res=80)]
+    return seated('brolly', style='braid', left=[(.18, 0, 0), (.36, -.18, .10), (.26, -.38, .32)], right=[(.18, 0, 0), (.36, -.06, .20), (.16, -.06, .46)], sleeve=.6, apron=LINEN,
+                  extra=lambda y, h, r: top(y) + [Part(cap((.16, y - .06, .54), (.06, y - .17, .60), .011), WOOD, tris=60, res=50), Part(sphere(.022, (.055, y - .18, .605)), RED, tris=50, res=26)])
+
+
+def stirrer():
+    """three summers, and somebody has to stir it"""
+    paddle = lambda y: [Part(cap((.10, .22, .64), (-.06, y + .52, .22), .026), WOOD, tris=120, res=120), Part(box(.085, .17, .020, .015).rx(-20).t(.115, .20, .665), WOOD, tris=110, res=60)]
+    return person('stirrer', fat=.24, belly=.07, sleeve=.35, apron=LINEN, beard='stubble', left=[(.18, 0, 0), (.32, -.18, .20), (.02, -.14, .42)], right=[(.18, 0, 0), (.32, .02, .18), (.0, .16, .34)], legs='trousers', leg=EARTH,
+                  extra=lambda y, h, r: paddle(y) + [Part(straw_hat(h + .15, .46), CREAM, tris=420, res=92)])
+
+
+def carpenter():
+    """he has built forty of them and cannot swim"""
+    ham = lambda y: [Part(cap((.30, y + .30, .16), (.30, y + .62, .24), .018), WOOD, tris=70, res=60), Part(box(.045, .045, .11, .015).rx(-14).t(.30, y + .62, .26), INK, tris=100, res=50)]
+    return person('carpenter', left='front', right=[(.18, 0, 0), (.38, .08, .04), (.30, .34, .16)], sleeve=.35, apron=EARTH, beard='tache', style='short', legs='trousers', leg=NAVY,
+                  extra=lambda y, h, r: ham(y) + [Part(cap((.235, h + .06, .10), (.265, h + .10, -.10), .013), YELLOW, tris=60, res=40), Part(box(.16, .022, .045, .008).rz(6).t(-.10, y - .26, .36), WOOD, tris=80, res=50), Part(union(ell(.27, .08, .27, (0, h + .20, -.02)), torus(.255, .030, (0, h + .15, -.02)), k=.02), LINEN, tris=300, res=76)])
+
+
+def noodler():
+    """one noodle. From one end to the other, one"""
+    line = lambda y: [Part(union(*[tube(bez([(-.60, y + .08 - .006 * k, .20), (-.30, y - .34 - .055 * k, .30), (0, y - .50 - .065 * k, .33), (.30, y - .34 - .055 * k, .30), (.60, y + .08 - .006 * k, .20)], 12), .013) for k in range(6)]), CREAM, tris=900, res=140)]
+    up = [(.18, 0, 0), (.40, .02, .08), (.58, .20, .18)]
+    return person('noodler', fat=.20, belly=.05, apron=LINEN, sleeve=.40, left=up, right=up, face='shut', legs='trousers', leg=NAVY, wide=.7,
+                  extra=lambda y, h, r: line(y) + [Part(union(cyl(.225, .07, .03, (0, h + .22, -.02)), ell(.25, .11, .25, (0, h + .31, -.02)), k=.04), LINEN, tris=320, res=80)])
+
+
+ALL = [bather, donkey, spinner, pillow, strong, elope, miss, lanternman, newmum, expecting, midwife, dad, dadup, chess, eater, sneak, calli, mahj, mahjb, dyer, brolly, stirrer, carpenter, noodler]

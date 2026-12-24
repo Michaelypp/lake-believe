@@ -12,7 +12,7 @@ import { clamp, damp, lerp, smooth, wrap, lin } from '../gfx/math.js';
 
 const TAU = Math.PI * 2, DEG = Math.PI / 180, far = (a, b, c, d) => Math.hypot(a - c, b - d);
 /** how they sound, see audio/babble.js */
-const VOICE = { girl: 'child', brother: 'child', flyer: 'child', boy1: 'child', boy2: 'child', tot: 'child', sonny: 'child', herd: 'child', mother: 'woman', acrobat: 'woman', singer: 'woman', landlady: 'woman', zhen: 'woman', sunma: 'woman', auntA: 'woman', auntB: 'woman', auntC: 'woman', lamplighter: 'grandpa', fiddler: 'grandpa', uncleB: 'grandpa', ming: 'lad', miss: 'woman', elope: 'woman', newmum: 'woman', mahja: 'woman', mahjc: 'woman', mahjb: 'old', spinner: 'old', midwife: 'old', pila: 'child', pilb: 'child', lanternman: 'grandpa', calli: 'grandpa', chess: 'grandpa' };
+const VOICE = { girl: 'child', brother: 'child', flyer: 'child', boy1: 'child', boy2: 'child', tot: 'child', sonny: 'child', herd: 'child', mother: 'woman', acrobat: 'woman', singer: 'woman', landlady: 'woman', zhen: 'woman', sunma: 'woman', auntA: 'woman', auntB: 'woman', auntC: 'woman', lamplighter: 'grandpa', fiddler: 'grandpa', uncleB: 'grandpa', ming: 'lad', dyer: 'woman', brolly: 'woman', miss: 'woman', elope: 'woman', newmum: 'woman', mahja: 'woman', mahjc: 'woman', mahjb: 'old', spinner: 'old', midwife: 'old', pila: 'child', pilb: 'child', lanternman: 'grandpa', calli: 'grandpa', chess: 'grandpa' };
 /** some of them are somebody else at another hour */
 export const STATE = new Set(['eater', 'sneak', 'expecting', 'dadup']);
 /** nobody chases these, and they do not queue */
@@ -222,6 +222,7 @@ const ACTS = {
   // whoever sits or lies stays where the chair is
   spinner(h, L) { L.look = h.p.yaw; }, lanternman(h, L) { L.look = h.p.yaw; }, chess(h, L) { L.look = h.p.yaw; }, newmum(h, L) { L.look = h.p.yaw; }, mahja(h, L) { L.look = h.p.yaw; }, mahjb(h, L) { L.look = h.p.yaw; }, mahjc(h, L) { L.look = h.p.yaw; }, miss(h, L) { L.look = h.p.yaw; }, elope(h, L) { L.look = h.p.yaw; },
   thief(h, L, a, dt, d) { if (h.p.mesh === 'eater') { L.look = h.p.yaw; return; } L.till = Math.max(L.till, 9); if (a > 1.6 && d < 14) { L.look = Math.atan2(L.x - this.v.S.x, L.z - this.v.S.z); L.up = 0.05 * Math.abs(Math.sin(a * 5)); } },
+  brolly(h, L) { L.look = h.p.yaw; }, stirrer(h, L) { L.look = h.p.yaw; L.do = 'busy'; }, carpenter(h, L) { L.do = 'busy'; },
   calli(h, L, a) { L.look = h.p.yaw; L.do = 'busy'; }, strong(h, L, a) { L.look = h.p.yaw; L.till = 1e9; L.up = 0.05 * Math.abs(Math.sin(a * 2.2)); },
   bather(h, L, a, dt, d) { L.till = Math.max(L.till, 16); L.do = 'sing'; if (a > 2.6 && d < 9) { L.look = Math.atan2(L.x - this.v.S.x, L.z - this.v.S.z); L.turn = 4; } },      // he turns his back on you
   pila(h, L, a) { this.jump(h, L, a, 0); }, pilb(h, L, a) { this.jump(h, L, a, 1.6); },

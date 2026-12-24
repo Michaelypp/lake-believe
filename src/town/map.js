@@ -1,5 +1,6 @@
 // The village of Huli, 湖里: where everything stands, then and now. x runs east, z runs south; the canal lies along z = 0.
 import { ROOMS, LEFT } from './rooms.js';
+import { YARDS } from './yards.js';
 import { Builder, Mesh, M, rnd, ragged } from './kit.js';
 import { house, arch, bridge, camphor, tree, hills, sign, lantern, SOIL, LANE, FLOOR } from './houses.js';
 import { P } from './props.js';
@@ -233,6 +234,7 @@ export function build(now, geo = true) {
     fence(B, -46, 23.0, -9.7, 23.0, 2.7, { now, holes: now ? [] : [{ at: 12, w: 1.6, lo: 0, hi: 2.3 }] }); fence(B, 9.9, 22.2, 54, 22.2, 2.7, { now, holes: now ? [] : [{ at: 20, w: 1.6, lo: 0, hi: 2.3 }] });
     fence(B, 9.6, 28.7, 9.6, 22.2, 2.7, { now }); fence(B, -45.6, 56, -45.6, 23, 2.7, { now, left: now ? ragged(3, 1.9, 2.7) : null }); fence(B, 53.6, 22, 53.6, 56, 2.7, { now, left: now ? ragged(4, 1.9, 2.7) : null });
   }));
+  for (const id in YARDS) part(id, (B) => B.in(0, 0, 0, SOIL, () => YARDS[id](B, now)));
   if (now) part('rubble', (B) => B.in(0, 0, 0, LANE, () => rubble(B)));
   part('dress', (B) => dress(B, now));
   part('trees', (B) => B.in(0, 0, 0, SOIL, () => { for (const [x, z, h, r, m] of [[-26, 20.4, 3.6, 1.4], [-13, 36, 3.2, 1.2], [13, 34.6, 3.4, 1.3, M.pink], [26, 21.2, 3.0, 1.2], [42, 12, 3.6, 1.5], [-41, 11, 3.4, 1.4, M.pink], [27.6, -16, 3.8, 1.5], [-26, -33, 3.6, 1.5, M.pink], [12.6, 47, 3.0, 1.1], [-13, 47, 3.3, 1.3], [48, -14, 3.2, 1.3], [-26, 48, 3.8, 1.5], [27, 46, 3.6, 1.4], [42, 32, 3.7, 1.5], [-42, 34, 3.5, 1.4], [-41, -30, 3.8, 1.5], [-32, -40, 3.4, 1.3], [36, -40, 3.7, 1.5], [-14, 66, 3.4, 1.3], [-9.6, 71.5, 3.0, 1.1, M.pink], [12.6, 68, 3.6, 1.5], [21, 74, 3.8, 1.6], [-24, 73, 3.7, 1.5], [44, -36, 3.3, 1.3, M.pink], [9, -47, 3.6, 1.4], [-6, -50, 3.9, 1.6], [-40, -48, 3.5, 1.4], [17, -54, 3.4, 1.4], [50, -48, 3.8, 1.5]]) tree(B, x, z, { h, r, seed: x + z, dead: now, mat: m || M.leaf, y: z > 56 ? hill(x, z) - SOIL : 0 }); }));
