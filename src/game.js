@@ -1,5 +1,6 @@
 // The conductor: moves between the title, the days, the counting, the darkroom and the endings.
 import { Renderer, EYE } from './gfx/renderer.js';
+import { Pace } from './gfx/pace.js';
 import { skyAt, THEME_NAMES } from './gfx/sky.js';
 import { clamp, damp, lerp, wrap, smooth } from './gfx/math.js';
 import { Stage, LIN } from './stage.js';
@@ -46,7 +47,7 @@ export class Game {
     this.sound = new Sound();
     this.look = new Look(this.hud.canvas, save.set);
     this.screens = new Screens(this);
-    this.R = new Renderer(this.hud.canvas);
+    this.R = new Renderer(this.hud.canvas); this.pace = new Pace();
     this.stage = new Stage(this.R);
     this.walk = new Walker(this);        // the feet; this.walker is set while they are in use
     this.story = new Story(this, this.walk.hud);
@@ -798,21 +799,9 @@ export class Game {
     this.drew = true;
   }
 
-  /** keep it smooth: lower the resolution when frames run long, at once if they are very long */
+  /** keep it smooth: fewer pixels when frames run long, and the picture back as soon as they don't */
   tune(dt) {
-    if (document.hidden || this.fixedQuality || !this.drew) { this.slow = 0; return; }
-    this.avg = this.avg === undefined ? dt : this.avg * 0.94 + dt * 0.06;
-    this.slow = dt > 0.05 ? (this.slow || 0) + 1 : 0;
-    this.avgN = (this.avgN || 0) + 1;
-    const R = this.R, set = (q) => { R.quality = Math.max(0.36, q); this.avgN = 0; this.slow = 0; this.avg = undefined; this.dirty = true; }, was = this.before;
-    if (was) {
-      // a step down is on trial: keep it if it helped. If even far fewer pixels don't help, something else sets the
-      // pace (a phone saving power, a 30 Hz screen), so give the picture back
-      if (this.avgN < 40 && this.slow < 8) return;
-      if (this.avg < was.avg * 0.88) this.before = null; else if (R.quality > Math.max(0.36, was.q * 0.45)) { set(R.quality * 0.72); return; } else { this.pace = was.avg * 1.3; this.before = null; set(was.q); return; }
-    }
-    if (R.quality <= 0.36) return;
-    const limit = Math.max(0.0225, this.pace || 0), bad = this.slow >= 5 && dt > limit;
-    if (bad || (this.avgN > 45 && this.avg > limit)) { this.before = { q: R.quality, avg: this.avg }; set(R.quality * (bad ? 0.62 : 0.84)); }
+    if (document.hidden || this.fixedQuality || !this.drew) { this.pace.idle(); return; }
+    const q = this.pace.step(dt); if (q) { this.R.quality = q; this.dirty = true; }
   }
 }
