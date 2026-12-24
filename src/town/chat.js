@@ -11,11 +11,11 @@ const far = (a, b, c, d) => Math.hypot(a - c, b - d);
 /** somebody close by hasn't finished */
 const t_ = (f, v) => far(f.x, f.z, v.S.x, v.S.z) < 10;
 /** when it is worth a picture, in seconds after it has come along */
-const WHEN = { twin: 3.6, late: 8.6, whole: 8.2, seek: 3.4, elephant: 4.0, goose: 4.4, clown: 3.0, acrobat: 2.35, photoman: 3.4, singer: 3.6, fiddler: 3.6, lamplighter: 3.4, teacher: 2.5, fishman: 5.4, mother: 3.6, brother: 4.4, sonny: 4.4, dog: 2.8 };
+const WHEN = { twin: 3.6, late: 8.6, whole: 8.2, seek: 3.4, elephant: 4.0, goose: 4.4, clown: 3.0, acrobat: 2.35, photoman: 3.4, singer: 3.6, fiddler: 3.6, lamplighter: 3.4, teacher: 2.5, fishman: 5.4, mother: 3.6, brother: 4.4, sonny: 4.4, dog: 2.8, bather: 3.6, thief: 3.0, donkey: 3.4, pila: 2.6 };
 /** the most remarkable first */
-const FIRST = ['whole', 'late', 'seek', 'twin', 'elephant', 'goose', 'dog', 'photoman', 'acrobat', 'clown', 'bridge', 'brother', 'girl', 'mother', 'father', 'lamplighter', 'teacher', 'singer', 'fiddler', 'fishman', 'postman', 'sunma', 'sonny', 'zhen', 'ming', 'tot', 'cat', 'portrait', 'drawing', 'dinner', 'ferry', 'boatman'];
+const FIRST = ['whole', 'late', 'seek', 'twin', 'elephant', 'bather', 'thief', 'elope', 'goose', 'dog', 'donkey', 'strong', 'newmum', 'chess', 'mahja', 'photoman', 'acrobat', 'clown', 'bridge', 'brother', 'girl', 'mother', 'father', 'lamplighter', 'teacher', 'singer', 'fiddler', 'fishman', 'postman', 'sunma', 'sonny', 'zhen', 'ming', 'tot', 'cat', 'portrait', 'drawing', 'dinner', 'ferry', 'boatman'];
 const WHO = {
-  vendor: ['A烤肠老张', 'Zhang’s Sausages'], streamer: ['小黄直播', 'Huang LIVE'], gauger: ['水位站小陈', 'Chen, Water Board'], hooker: ['岁月静好', 'Gone Fishing'], snapper: ['大山摄影', 'Dashan Photography'], bride: ['小雨', 'Xiaoyu'], groom: ['小雨老公', 'Xiaoyu’s Husband'],
+  vendor: ['A烤肠老张', 'Zhang’s Sausages'], streamer: ['小黄直播', 'Huang LIVE'], gauger: ['水位站老陈', 'Chen, Water Board'], hooker: ['岁月静好', 'Gone Fishing'], snapper: ['大山摄影', 'Dashan Photography'], bride: ['小雨', 'Xiaoyu'], groom: ['小雨老公', 'Xiaoyu’s Husband'],
   oldlady: ['平安是福', 'Peace Is a Blessing'], oldman: ['老孙', 'Old Sun'], dancer: ['舞动人生', 'Dance Is Life'], guide: ['导游小赵', 'Zhao the Guide'], tourist: ['在路上', 'On the Road'], scarfa: ['听花开的声音', 'Listening to Flowers'], painter: ['老莫', 'Mo'],
   kid: ['乐乐妈妈', 'Lele’s Mum'], admin: ['群主', 'Admin'], granny: ['外婆', 'Grandma'], cam: ['水库监控3号', 'Reservoir Cam 3'],
 };
@@ -26,6 +26,25 @@ const SAME = { friend: 'scarfa', netkid: 'kid', sitter: 'oldlady' };
 const ZH = {
   intro: [[0, '那个穿黄衣服的，是谁家的？'], ['granny', '我家的。']],
   twin: [[0, '刚才不是一个吗？'], ['tourist', '我眼镜没花吧'], ['snapper', '重曝。忘了过片就这样'], ['granny', '那台相机，一直这毛病。']],
+  strong: [[0, '健身房开到湖里来了？'], ['streamer', '哥，收徒吗'], ['granny', '别让他举车。真举过。']],
+  miss: [[0, '楼都没了，她还站在楼上'], ['scarfa', '求裙子同款'], ['granny', '她在等人。']],
+  elope: [[0, '这是搬家？'], ['bride', '好甜！！！'], ['groom', '我也能扛'], ['bride', '你上次扛了三步。']],
+  skiff: [[0, '这条船早上没有吧'], ['gauger', '没登记。又一条。']],
+  bather: [[0, '报告，湖里有人洗澡'], ['admin', '？？？？？'], ['vendor', '大爷，您家墙呢'], ['granny', '把他送回去。快。']],
+  donkey: [[0, '这头驴转了二十分钟了'], ['tourist', '我看它转，看了二十分钟了'], ['granny', '豆子还没放呢。']],
+  spinner: [[0, '老太太在纺什么？'], ['dancer', '我奶奶也会'], ['oldman', '那是我姑奶奶。']],
+  pila: [[0, '谁家孩子在天上跳？'], ['kid', '我家的也开始跳了'], ['kid', '床塌了']],
+  pilb: [[0, '还有一个'], ['kid', '求你们别发了']],
+  lanternman: [[0, '老手艺人！'], ['snapper', '这个光，绝了'], ['vendor', '大爷，来十个，挂我摊上']],
+  calli: [[0, '有人在水上写字'], ['painter', '这一笔，我写不出来。'], ['granny', '要不要给你家门上写一副？我喊他。']],
+  chess: [[0, '有人在湖里下棋'], ['hooker', '这步臭'], ['gauger', '黑的要输'], ['hooker', '你懂什么'], ['admin', '别在群里下。']],
+  mahja: [[0, '三缺一！！'], ['dancer', '我来！'], ['granny', '你打不过她们。']],
+  mahjb: [[0, '这位奶奶一直没出牌'], ['tourist', '动了动了'], ['tourist', '她挠了下头。']],
+  mahjc: [[0, '她在笑'], ['granny', '完了。']],
+  thief: [[0, '那个背口袋的，鬼鬼祟祟'], ['gauger', '口袋里有东西在叫'], ['oldman', '……我家的鸡！'], ['oldman', '六十年了！！']],
+  newmum: [[0, '这儿有个刚当妈的'], ['kid', '大家小点声'], ['admin', '本群今天静音。']],
+  midwife: [[0, '她叫我让开'], ['granny', '那你就让开。']],
+  dad: [[0, '有个人在原地转'], ['tourist', '跟那头驴是一起的吗'], ['granny', '轮到你你也转。']],
   late: [[0, '井边那两个孩子，谁认得？'], ['tourist', '好般配'], ['oldlady', '……认得。']],
   seek: [[0, '那个穿黄衣服的，举着相机，在原地转圈'], ['kid', '现在我家孩子也在转'], ['granny', '别管。玩呢。']],
   whole: [[0, '全镇的人，都在这儿了吧？'], ['oldman', '第二排那个，是我爸'], ['snapper', '中间那个是照相的。照相的从来不在照片里'], ['granny', '这回在了。']],
@@ -82,6 +101,25 @@ const ZH = {
 const EN = {
   intro: [[0, 'Who’s the one in yellow?'], ['granny', 'Mine.']],
   twin: [[0, 'Wasn’t there only one of those a minute ago?'], ['tourist', 'It’s not my glasses, is it'], ['snapper', 'Double exposure. Forget to wind on and that’s what you get'], ['granny', 'That camera has always done it.']],
+  strong: [[0, 'Did somebody open a gym in the lake?'], ['streamer', 'bro do you take students'], ['granny', 'Don’t let him lift the car. He’s done it before.']],
+  miss: [[0, 'The house is gone and she’s still upstairs'], ['scarfa', 'where is that dress from'], ['granny', 'She’s waiting for somebody.']],
+  elope: [[0, 'Somebody moving house?'], ['bride', 'SO SWEET!!!'], ['groom', 'I could do that'], ['bride', 'Last time you got three steps.']],
+  skiff: [[0, 'That boat wasn’t here this morning, was it?'], ['gauger', 'Not registered. Another one.']],
+  bather: [[0, 'Reporting a man having a bath in the lake'], ['admin', '?????'], ['vendor', 'Sir, where are your walls?'], ['granny', 'Send him back. Now.']],
+  donkey: [[0, 'That donkey has been going round for twenty minutes'], ['tourist', 'I’ve been watching it for twenty minutes'], ['granny', 'Nobody has put the beans in.']],
+  spinner: [[0, 'What is the old lady making?'], ['dancer', 'My nan could do that'], ['oldman', 'That’s my great-aunt.']],
+  pila: [[0, 'Whose kid is jumping in mid-air?'], ['kid', 'Now mine are jumping too'], ['kid', 'There goes the bed']],
+  pilb: [[0, 'There’s another one'], ['kid', 'please stop posting']],
+  lanternman: [[0, 'A real craftsman!'], ['snapper', 'that light. unbelievable'], ['vendor', 'Ten of those for my stall please']],
+  calli: [[0, 'Somebody is writing on the water'], ['painter', 'I could never do that stroke.'], ['granny', 'Want one for your door? I’ll call him.']],
+  chess: [[0, 'Two men playing chess in the lake'], ['hooker', 'bad move'], ['gauger', 'Black’s losing'], ['hooker', 'what do you know'], ['admin', 'Not in the group chat, please.']],
+  mahja: [[0, 'They’re one short!!'], ['dancer', 'Me! Me!'], ['granny', 'You won’t beat those three.']],
+  mahjb: [[0, 'She hasn’t played a tile yet'], ['tourist', 'she moved she moved'], ['tourist', 'She scratched her head.']],
+  mahjc: [[0, 'She’s smiling'], ['granny', 'That’s it, then.']],
+  thief: [[0, 'The one with the sack looks shifty'], ['gauger', 'Something in that sack is clucking'], ['oldman', '… That’s OUR HEN'], ['oldman', 'SIXTY YEARS']],
+  newmum: [[0, 'There’s somebody here who has just had a baby'], ['kid', 'Quiet, everybody'], ['admin', 'This group is on mute today.']],
+  midwife: [[0, 'She told me to get out of the way'], ['granny', 'Then get out of the way.']],
+  dad: [[0, 'A man is walking in circles'], ['tourist', 'is he with the donkey?'], ['granny', 'You’d do the same.']],
   late: [[0, 'Those two by the well. Does anybody know them?'], ['tourist', 'They look good together'], ['oldlady', '… I do.']],
   seek: [[0, 'The one in yellow is turning round and round on the spot, holding up a camera'], ['kid', 'Now mine is doing it too'], ['granny', 'Leave them be. They’re playing.']],
   whole: [[0, 'Is that everybody? The whole town?'], ['oldman', 'Second row, that’s my father'], ['snapper', 'The one in the middle is the photographer. They’re never in the picture'], ['granny', 'He is now.']],

@@ -1,4 +1,5 @@
 // The village of Huli, 湖里: where everything stands, then and now. x runs east, z runs south; the canal lies along z = 0.
+import { ROOMS, LEFT } from './rooms.js';
 import { Builder, Mesh, M, rnd, ragged } from './kit.js';
 import { house, arch, bridge, camphor, tree, hills, sign, lantern, SOIL, LANE, FLOOR } from './houses.js';
 import { P } from './props.js';
@@ -37,8 +38,8 @@ export const HOUSES = [
   // behind them
   { id: 'w1', x: -18.5, z: 41, turn: 180, w: 9, d: 7, floors: 1, front: 'door', seed: 26, now: { west: 'whole' } }, { id: 'w2', x: -18, z: 29.6, turn: 90, w: 8.6, d: 7, floors: 2, front: 'door', seed: 29, now: { east: 'whole', back: [2.0, 4.4] } }, { id: 'w6', x: -34, z: 44, turn: 90, w: 9, d: 7, floors: 1, front: 'door', seed: 31, now: { west: 'whole' } },
   { id: 'w3', x: -20, z: 13.6, turn: 180, w: 10, d: 7.0, floors: 2, front: 'door', seed: 32, back: [win(-2), win(2)], now: { west: 'whole', east: 'whole', back: [1.4, 4.4], roof: 'bones' } }, { id: 'w4', board: '豆腐', x: -33, z: 13.2, turn: 180, w: 9, d: 7, floors: 1, front: 'shop', bays: 'dod', seed: 35, now: { east: 'whole' } },
-  { id: 'e1', x: 18.6, z: 40, turn: 180, w: 9, d: 7, floors: 2, front: 'door', seed: 41, now: { east: 'whole', back: [1.0, 3.0] } }, { id: 'e2', x: 18, z: 30.0, turn: -90, w: 8.4, d: 7, floors: 1, front: 'door', seed: 44, now: { west: 'whole' } }, { id: 'e6', x: 34, z: 45, turn: 200, w: 9, d: 7, floors: 1, front: 'door', seed: 45, now: { east: 'whole' } },
-  { id: 'e3', board: '布庄', x: 19.4, z: 13.4, turn: 180, w: 9.6, d: 7, floors: 2, front: 'shop', bays: 'cdwc', seed: 47, fill: shelves('cloth', 9), now: { west: 'whole', roof: 'bones', back: [1.8, 4.8] } }, { id: 'e4', board: '杂货', x: 32.6, z: 13.4, turn: 180, w: 10, d: 7.0, floors: 1, front: 'open', seed: 50, fill: (B, r) => { for (let i = 0; i < 5; i++) B.in(r.x0 + 1.3 + i * 1.8, r.z0 + 1.0, i * 30, r.y, () => (i % 2 ? P.crate(B, 0.8) : P.jar(B, 0.4, 0.8, M.orange))); }, now: { east: 'whole' } }, { id: 'e5', x: 33.6, z: 30.6, turn: -90, w: 9, d: 7, floors: 1, front: 'door', seed: 53, now: {} },
+  { id: 'e1', x: 18.6, z: 40, turn: 180, w: 9, d: 7, floors: 2, front: 'door', seed: 41, now: { east: 'whole', back: [1.0, 3.0] } }, { id: 'e2', x: 18, z: 30.0, turn: -90, w: 8.4, d: 7, floors: 1, front: 'door', ajar: 72, seed: 44, now: { west: 'whole' } }, { id: 'e6', x: 34, z: 45, turn: 200, w: 9, d: 7, floors: 1, front: 'door', seed: 45, now: { east: 'whole' } },
+  { id: 'e3', board: '布庄', x: 19.4, z: 13.4, turn: 180, w: 9.6, d: 7, floors: 2, front: 'shop', bays: 'cdwc', openUp: 'cco', seed: 47, fill: shelves('cloth', 9), now: { west: 'whole', roof: 'bones', back: [1.8, 4.8] } }, { id: 'e4', board: '杂货', x: 32.6, z: 13.4, turn: 180, w: 10, d: 7.0, floors: 1, front: 'open', seed: 50, fill: (B, r) => { for (let i = 0; i < 5; i++) B.in(r.x0 + 1.3 + i * 1.8, r.z0 + 1.0, i * 30, r.y, () => (i % 2 ? P.crate(B, 0.8) : P.jar(B, 0.4, 0.8, M.orange))); }, now: { east: 'whole' } }, { id: 'e5', x: 33.6, z: 30.6, turn: -90, w: 9, d: 7, floors: 1, front: 'door', seed: 53, now: {} },
   // north of the canal
   { id: 'n1', board: '酱园', x: -17.6, z: -13.4, turn: 0, w: 8.4, d: 7, floors: 2, front: 'shop', bays: 'odc', seed: 56, fill: shelves('jars', 3), now: { east: 'whole', back: [1.6, 4.8], roof: 'bones' } }, { id: 'n2', board: '书局', x: 18.4, z: -13.4, turn: 0, w: 9, d: 7, floors: 1, front: 'shop', bays: 'cdoc', seed: 59, fill: shelves('drawers', 7), now: { west: 'whole' } },
   { id: 'n3', x: -19, z: -27, turn: 90, w: 9, d: 7, floors: 1, front: 'door', seed: 62, now: { west: 'whole' } }, { id: 'n4', x: 18.6, z: -26, turn: -90, w: 8, d: 7, floors: 2, front: 'door', seed: 65, now: { east: 'whole', back: [2.0, 4.0] } }, { id: 'n5', x: -18, z: -42, turn: 90, w: 9, d: 7, floors: 2, front: 'door', seed: 67, now: { east: 'whole', back: [1.6, 4.0], roof: 'bones' } },
@@ -222,7 +223,7 @@ export function build(now, geo = true) {
   part('land', (B) => land(B, now)); country(part, now);
   part('arch', (B) => B.in(0, 50, 0, LANE, () => arch(B, now)));
   part('bridge', (B) => { if (now) { bridge(B, { ...BRIDGE, to: BRIDGE.gap[0], bare: [1, 5] }); bridge(B, { ...BRIDGE, from: BRIDGE.gap[1] }); } else bridge(B, BRIDGE); });
-  for (const h of HOUSES) part(h.id, (B) => B.in(h.x, h.z, h.turn, SOIL, () => house(B, h, now)));
+  for (const h of HOUSES) part(h.id, (B) => B.in(h.x, h.z, h.turn, SOIL, () => house(B, { fill: ROOMS[h.id], wreck: LEFT[h.id], ...h }, now)));
   part('tree', (B) => B.in(TREE[0], TREE[1], 0, LANE, () => camphor(B, now)));
   part('stage', (B) => B.in(STAGE[0], STAGE[1], 0, LANE, () => stage(B, now)));
   part('tower', (B) => B.in(TOWER[0], TOWER[1], 0, LANE, () => tower(B, now)));

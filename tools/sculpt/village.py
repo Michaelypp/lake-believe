@@ -15,6 +15,7 @@ import time
 
 import bake
 import family
+import indoors
 import sdf
 import villagers
 import today
@@ -22,14 +23,14 @@ import visitors
 
 
 def key(fn):
-    more = (visitors.seated, visitors.bunch, visitors.egret) if fn in visitors.ALL else (visitors.seated, today.perm, today.fan, today.dancer, today.pup) + ((today.traveller, today._raincoat) if fn in (today.me, today.merun, today.mecam) else (family.girl,) if fn is today.girlwave else (today._ele,) if fn in (today.ele, today.eleup) else (today._wild,) if fn in (today.goosefly, today.goosefly2) else ()) if fn in today.ALL else ()
+    more = (visitors.seated, indoors.moved, indoors.tub, indoors.lady, indoors._mahj, indoors._lyingin) if fn in indoors.ALL else (visitors.seated, visitors.bunch, visitors.egret) if fn in visitors.ALL else (visitors.seated, today.perm, today.fan, today.dancer, today.pup) + ((today.traveller, today._raincoat) if fn in (today.me, today.merun, today.mecam) else (family.girl,) if fn is today.girlwave else (today._ele,) if fn in (today.ele, today.eleup) else (today._wild,) if fn in (today.goosefly, today.goosefly2) else ()) if fn in today.ALL else ()
     src = ''.join(inspect.getsource(x) for x in (fn, villagers.person, villagers.cap_hair, villagers.bun_hair, villagers.straw_hat, sdf) + more) + repr(villagers.ARMS)
     return hashlib.md5(src.encode()).hexdigest()
 
 
 def main():
     want, meshes = sys.argv[1:], {}
-    for fn in villagers.ALL + visitors.ALL + today.ALL:
+    for fn in villagers.ALL + visitors.ALL + today.ALL + indoors.ALL:
         path, k, m = os.path.join(bake.CACHE, 'v_' + fn.__name__ + '.pkl'), key(fn), None
         if os.path.exists(path) and fn.__name__ not in want:
             with open(path, 'rb') as fh:
@@ -45,7 +46,7 @@ def main():
     heads, blob = bake.pack(meshes)
     gz = gzip.compress(blob, 9, mtime=0)
     with open(os.path.join(bake.OUT, 'village.js'), 'w') as fh:
-        fh.write('// Baked by tools/sculpt/village.py from tools/sculpt/villagers.py, visitors.py and today.py.\nexport const HEAD = ' + json.dumps(heads, separators=(',', ':')) + ';\nexport const DATA = "' + base64.b64encode(gz).decode() + '";\n')
+        fh.write('// Baked by tools/sculpt/village.py from tools/sculpt/villagers.py, visitors.py, today.py and indoors.py.\nexport const HEAD = ' + json.dumps(heads, separators=(',', ':')) + ';\nexport const DATA = "' + base64.b64encode(gz).decode() + '";\n')
     print(f"{len(heads)} people and animals, {sum(h['ni'] for h in heads) // 3} tris, gz {len(gz) / 1e3:.0f} KB")
 
 

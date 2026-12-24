@@ -14,7 +14,8 @@ import { Lost } from './lost.js';
 import { Pose } from './pose.js';
 import { notebook } from './book.js';
 import { Finale } from './finale.js';
-import { Alive } from './alive.js';
+import { Alive, STATE } from './alive.js';
+import { DOORS, LAMPLIT, inside } from './indoors.js';
 import { Chat } from './chat.js';
 import { Seek } from './seek.js';
 import { says } from './sayings.js';
@@ -241,7 +242,13 @@ export class Village {
   }
   /** whoever stands in the middle has a name */
   naming(v) {
-    const N = this.names(), mid = v.filter((o) => (N[o.id] || o.id === 'flyer') && o.seen > 0.3 && o.size > 0.07 && Math.hypot(Math.max(0, Math.abs(o.X) - (o.x1 - o.x0) * 0.5), Math.max(0, Math.abs(o.Y) - (o.y1 - o.y0) * 0.5)) < 0.10).sort((a, b) => a.d - b.d)[0], id = mid && (mid.id === 'flyer' ? 'brother' : mid.id); this.stare = id === this.stared ? (this.stare || 0) + 0.09 : 0; this.stared = id; this.hud.who(this.quote && this.t < this.quote.till ? words().quote(this.quote.text) : id && this.stare > 0.25 ? N[id] : id && this.hud.named === N[id] ? N[id] : '');
+    const N = this.names(), mid = v.filter((o) => (N[o.id] || o.id === 'flyer') && o.seen > 0.3 && o.size > 0.07 && Math.hypot(Math.max(0, Math.abs(o.X) - (o.x1 - o.x0) * 0.5), Math.max(0, Math.abs(o.Y) - (o.y1 - o.y0) * 0.5)) < 0.10).sort((a, b) => a.d - b.d)[0], id = mid && (mid.id === 'flyer' ? 'brother' : STATE.has(mid.p.mesh) && words().alias[mid.p.mesh] ? mid.p.mesh : mid.id), M = id && STATE.has(id) ? words().alias : N, door = id ? null : this.knock(); const at_ = id || door; this.stare = at_ === this.stared ? (this.stare || 0) + 0.09 : 0; this.stared = at_; this.hud.who(this.quote && this.t < this.quote.till ? words().quote(this.quote.text) : id && this.stare > 0.25 ? M[id] : id && this.hud.named === M[id] ? M[id] : door && this.stare > 0.4 ? words().door[door] : door && this.hud.named === words().door[door] ? words().door[door] : '');
+  }
+  /** a closed door in the middle of the picture: is anybody at home? */
+  knock() {
+    const S = this.S, c = S.camera(); let best = null, b = 9.5;
+    for (const D of DOORS) { const dx = D.x - c.x, dz = D.z - c.z, d = Math.hypot(dx, dz); if (d > b || d < 1.2 || dx * D.nx + dz * D.nz > -0.5) continue; const f = dx * c.f[0] + (D.y - c.y) * c.f[1] + dz * c.f[2]; if (f < 0.5) continue; const X = (dx * c.r[0] + dz * c.r[2]) / f / (S.tx * S.fx), Y = (dx * c.u[0] + (D.y - c.y) * c.u[1] + dz * c.u[2]) / f / (S.tx * S.fx); if (Math.abs(X) > 0.75 / f / (S.tx * S.fx) || Math.abs(Y) > 1.3 / f / (S.tx * S.fx) || S.past.blocked([c.x, c.y, c.z], [D.x + D.nx * 0.5, D.y, D.z + D.nz * 0.5])) continue; b = d; best = D; }
+    return best && inside(best, S.tau, this.cast.list);
   }
   /** where the finder is on the screen */
   rect() { const S = this.S, e = this.e, k = 0.55 + 0.45 * easeOut(e), w = S.fx * k, h = S.fy * k, y = 0.5 - h / 2 + 0.012 - (1 - easeOut(e)) * 0.42; return [0.5 - w / 2, y, w, h]; }
@@ -327,7 +334,7 @@ export class Village {
   }
   /** she has something to say about who you have brought along, once */
   remarkOn(keeps, lines = 0) {
-    const w = words(), heard = save.village.heard, o = this.alive.letter ? null : [...keeps].sort((a, b) => b.size - a.size).find((q) => w.held[q.id] && !heard[q.id]);
+    const w = words(), heard = save.village.heard, o = this.alive.letter ? null : [...keeps].sort((a, b) => b.size - a.size).map((q) => ({ id: STATE.has(q.p.mesh) && w.held[q.p.mesh] ? q.p.mesh : q.id, size: q.size })).find((q) => w.held[q.id] && !heard[q.id]);
     const two = this.dog?.mine && !heard.two && keeps.some((q) => q.id === 'dog'); if (two) { heard.two = 1; this.later(o ? this.takes(w.held[o.id], 4.4) + 1.6 : 1.4, () => { this.speak(w.dog.two, 2.6); this.dog.bark(1, 0.4); }); }
     if (!o) return; heard[o.id] = 1;
     this.later(lines ? 3.3 : 1.1, () => { this.speak(w.held[o.id], 4.4); if (o.id === 'brother') this.later(this.takes(w.held.brother, 4.4) + 0.4, () => this.speak(w.held.brother2, 3.6)); });
@@ -518,6 +525,7 @@ export class Village {
     }
     if (h > 19.6) { const a = MOON.turn * DEG, d = MOON.far; things.push({ mesh: g.R.meshes.moon, x: S.x + Math.sin(a) * d, y: MOON.up - lift, z: S.z - Math.cos(a) * d, yaw: Math.atan2(-Math.sin(a), Math.cos(a)), scale: 9, color: LIN.yellow, squash: 1, base: 0, hot: 0.2, phase: 1 }); }
     const supper = smooth(18.5, 18.9, h) * smooth(20.7, 20.4, h); if (supper > 0.02) dots.push({ x: TABLE[0], y: 2.75 - lift, z: TABLE[1], size: 5.2, color: [1, 0.70, 0.36], alpha: 0.42 * supper }, { x: TABLE[0], y: 2.95 - lift, z: TABLE[1], size: 0.55, color: [1, 0.86, 0.55], alpha: 0.9 * supper });
+    for (const [x, z, a, b] of LAMPLIT) { const k = smooth(a, a + 0.3, h) * smooth(b, b - 0.2, h); if (k < 0.02 || Math.hypot(x - S.x, z - S.z) > 11) continue; dots.push({ x, y: 3.0 - lift, z, size: 4.4, color: [1, 0.72, 0.38], alpha: 0.36 * k }, { x, y: 3.05 - lift, z, size: 0.5, color: [1, 0.88, 0.58], alpha: 0.9 * k }); }
     const cook = Math.max(smooth(16.6, 17.6, h) * smooth(20.2, 19.2, h), smooth(6.0, 6.2, h) * smooth(8.0, 7.2, h) * 0.7, smooth(10.8, 11.3, h) * smooth(12.8, 12.2, h) * 0.6); if (cook > 0.03) { const night = clamp(lamps), c = [lerp(0.80, 0.16, night), lerp(0.74, 0.15, night), lerp(0.74, 0.26, night)]; for (const [x, y, z, o] of FIRES) for (let i = 0; i < 7; i++) { const k = (time * 0.055 + i / 7 + o) % 1; dots.push({ x: x + k * 2.2 + 0.25 * Math.sin(k * 9 + o * 7), y: y + k * 5.6 - lift, z: z - k * 1.1, size: 0.7 + k * 3.2, color: c, alpha: 0.42 * cook * Math.min(1, k * 7) * (1 - k) ** 1.1, smoke: true }); } }
     if (lamps > 0.05) { for (const [x, z, turn] of LAMPS) dots.push({ x: x + Math.sin(turn * DEG) * 0.55, y: LANE + 2.6 - lift, z: z + Math.cos(turn * DEG) * 0.55, size: 1.1, color: [1, 0.72, 0.34], alpha: 0.30 * lamps }); for (let i = 0; i < 26; i++) dots.push({ x: Math.sin(i * 2.4) * (6 + i) + Math.sin(time * 0.4 + i), y: 1.2 + Math.sin(time * 0.7 + i * 1.3) * 0.6 + (i % 5) * 0.4, z: -12 + Math.cos(i * 2.4) * (6 + i), size: 0.05, color: [1, 0.9, 0.45], alpha: (0.5 + 0.5 * Math.sin(time * 2 + i)) * lamps }); }
     return { time, sky, things, kit, dots, ripples, cloudSet: 1, cloudDrift: (S.tau / DAY) * 0.12, lift, age: 0, lamps: clamp(lamps), flow: 0.5, lens: {} };

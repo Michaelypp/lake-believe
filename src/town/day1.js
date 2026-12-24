@@ -4,6 +4,7 @@ import { DAY, HOUR, at, timetable, MARKS } from './paths.js';
 import { LANE, SOIL } from './houses.js';
 import { ROPE, TREE, TOWER, WELL, HOME, LAMPS, BRIDGE, WATER, SEATS, JAR as JAR_AT } from './map.js';
 import { FIELD, SCARECROW, nearest } from './country.js';
+import { indoors, room } from './indoors.js';
 import { clamp, lerp, smooth } from '../gfx/math.js';
 
 const JAR = JAR_AT, JARY = LANE + 1.0 - 1.36;               // in the big water jar, with her hair just under the rim
@@ -112,6 +113,8 @@ export function castFor(ground) {
   const FB = (t) => { const T0 = at(6.5), L = 88, v = 2.0, s = ((t - T0) * v) % (L * 2), u = s < 0 ? s + L * 2 : s, x = u < L ? 44 - u : 44 - (2 * L - u); return { x, z: 0.2, y: WATER.then, yaw: -Math.PI / 2, roll: 0.02 * Math.sin(t * 1.3), walk: 0.1 }; };
   thing('ferry', 'ferry', FB, { w: 0.75, d: 2.4, h: 1.5, need: 0.45, useful: true, floats: true, solids: (p) => box(p, 0.62, 2.1, -0.3, 0.38) });
   put('boatman', 'fishman', '#6f8fa8', (t) => { const p = FB(t); return { ...p, x: p.x - Math.sin(p.yaw) * 1.65, z: p.z - Math.cos(p.yaw) * 1.65, y: p.y + 0.38, roll: 0.06 * Math.sin(t * 2.2) }; }, { extra: true, h: 1.85 });
+  // behind the doors
+  indoors({ put, thing, T, box });
   // three nobody knew about
   for (const [i, color, x, z, yaw] of [[1, '#f5b52a', -24.20, 2.74, 0.5], [2, '#f7f3ea', -23.98, 2.60, 0.1], [3, '#6a625c', -24.36, 2.94, 1.1]]) put(`kit${i}`, 'cat', color, (t) => ({ x, z, y: NESTY + 0.02 * Math.abs(Math.sin(t * 3 + i * 2)), yaw: yaw + 0.3 * Math.sin(t * 0.8 + i * 2), still: true }), { h: 0.98, k: 0.27, w: 0.42, d: 0.42, person: false, extra: true });
   thing('scarecrow', 'scarecrow', () => ({ x: SCARECROW[0], z: SCARECROW[1], y: FIELD, yaw: 62 * DEG }), { w: 0.82, d: 0.3, h: 2.1, need: 0.45, least: 0.06 });
@@ -146,6 +149,12 @@ const inRow = (o) => o.m.person && o.p.z < -27.4 && o.p.z > -31 && o.seen > 0.3,
 function among(v) { const he = v.find(isHe); if (!he) return 0; const l = v.filter((o) => inRow(o) && !o.first !== !he.first && Math.abs(o.Y - he.Y) < 0.5 && o.size > he.size * 0.45 && o.size < he.size * 1.9); return l.filter((o) => o.X < he.X - 0.02).length >= 2 && l.filter((o) => o.X > he.X + 0.02).length >= 2 ? 1 : 0.4; }
 /** nothing but sky behind it, seen from here: how much of it, 0 to 1 */
 function sky(v, id, S) { const o = v.find((q) => q.id === id); if (!o) return 0; const c = v.cam, e = [c.x, c.y, c.z], p = o.p, l = [[0, 0.2], [0, 0.9], [0, 1.6], [-0.4, 0.8], [0.4, 0.8]]; let n = 0; for (const [dx, dy] of l) { const q = [p.x + dx, p.y + dy, p.z], k = 90 / Math.max(1, Math.hypot(q[0] - e[0], q[1] - e[1], q[2] - e[2])); if (!S.past.blocked(e, [e[0] + (q[0] - e[0]) * k, e[1] + (q[1] - e[1]) * k, e[2] + (q[2] - e[2]) * k])) n++; } return n / l.length; }
+/** how much of somebody is covered by the people in front of them. They are thinner than their boxes */
+function behind(v, id) {
+  const o = v.find((q) => q.id === id); if (!o) return 1; const front = v.filter((q) => q !== o && q.d < o.d - 0.4 && (q.m.person || q.m.big) && q.x0 < o.x1 && q.x1 > o.x0); let n = 0, k = 0;
+  for (let i = 0; i < 5; i++) for (let j = 0; j < 7; j++) { const x = o.x0 + (o.x1 - o.x0) * (0.25 + 0.5 * i / 4), y = o.y0 + (o.y1 - o.y0) * (0.08 + 0.84 * j / 6); k++; if (front.some((q) => Math.abs(x - q.X) < (q.x1 - q.x0) * 0.36 && y < q.y1 - (q.y1 - q.y0) * 0.04 && y > q.y0)) n++; }
+  return n / k;
+}
 const up6 = (v) => v.filter((o) => o.p.do === 'up' && o.seen > 0.3).length, square = (q) => q.p.do === 'up' && q.p.z < -12 && q.p.z > -26;
 
 /** something above the canal, upside down: how much of it is in the water of this picture, 0 to 1 */
@@ -163,7 +172,7 @@ export const MOON = { turn: 158, up: 33, far: 90 };
 function ninth(v, S) {
   const o = v.find((q) => q.id === 'lamplighter'); if (!o || o.p.do !== 'lamp' || S.tau < at(21.6)) return 0; const c = v.cam, p = o.p, s = Math.sin(p.yaw), q = Math.cos(p.yaw), k = 0.98, a = MOON.turn * DEG;
   const A = S.project(c, p.x + (0.42 * q + 0.12 * s) * k, p.y + 2.44 * k, p.z + (0.12 * q - 0.42 * s) * k), m = [c.x + Math.sin(a) * MOON.far, MOON.up, c.z - Math.cos(a) * MOON.far], B = S.project(c, ...m);
-  if (A[2] < 0.3 || B[2] < 0.3 || Math.abs(B[0]) > 1 || Math.abs(B[1]) > 1 || S.past.blocked([c.x, c.y, c.z], m)) return 0.12; const d = Math.hypot(A[0] - B[0], A[1] - B[1]); return d < 0.40 ? 1 : Math.max(0.15, 1.05 - d * 0.62);
+  if (A[2] < 0.3 || B[2] < 0.3 || Math.abs(B[0]) > 1 || Math.abs(B[1]) > 1 || S.past.blocked([c.x, c.y, c.z], m)) return 0.12; const d = Math.hypot(A[0] - B[0], A[1] - B[1]); return d < 0.47 ? 1 : Math.max(0.15, 1.08 - d * 0.62);
 }
 /** the mast, and at least two more pieces of the ship */
 function ship(v, S) { const c = v.cam, on = (x, y, z) => { const f = S.project(c, x, y, z); return f[2] > 1 && Math.abs(f[0]) < 0.99 && Math.abs(f[1]) < 0.99; }; if (!on(TOWER[0], 12, TOWER[1])) return 0.3; let n = 0; for (const p of [[0, 5, -35], [TREE[0], 8, TREE[1]], [0, 3, 0], [0, 6, 50], [38, 3, -25], [HOME[0], 6, HOME[1]]]) if (on(...p)) n++; return Math.min(1, 0.3 + n * 0.35); }
@@ -185,6 +194,7 @@ export const ASKS = [
   { id: 'fish', parts: [{ of: 'cat', seen: 0.4 }, { of: 'girl', seen: 0.4 }, { of: 'fish', seen: 0.5, size: 0.02, when: inHour(11.95, 12.7) }], hours: [11.95, 12.7], stand: [-2.3, 14.6], spot: [-5, 13, 8] },
   { id: 'nose', parts: [{ few: true, test: (v) => Math.min(1, up6(v) / 4) }, { test: (v) => up6(v) > 0 && v.cam.y > 5.2, why: (n, v, S, tried) => (tried && up6(v) > 2 ? 'high' : null) }], hours: [15.05, 15.8], stand: [-6.8, -21.5], spot: [-6, -21, 10] },
   { id: 'deaf', parts: [{ of: 'fiddler', seen: 0.45, when: inHour(15.05, 15.8) }], hours: [15.05, 15.8], stand: [-4.6, -9.4], spot: [-8.6, -12, 6] },
+  { id: 'hen', after: 'deaf', parts: [{ of: 'thief', seen: 0.45, size: 0.05, when: (o) => o.p.mesh === 'sneak' }, { few: true, test: (v) => (v.some((o) => o.id === 'thief' && o.seen > 0.3) ? (behind(v, 'thief') > 0.45 ? 0.3 : Math.min(1, up6(v) / 3)) : 0), why: (n, v, S, tried) => (!tried || n >= 1 || !v.some((o) => o.id === 'thief' && o.seen > 0.3) ? null : behind(v, 'thief') > 0.45 ? 'hid' : 'crowd') }], hours: [15.1, 15.6], stand: [-13.4, -47], spot: [-13, -34, 7] },
   { id: 'brave', parts: [{ of: 'goose', seen: 0.45, size: 0.05, when: inHour(13.74, 14.36) }, { of: 'elephant', seen: 0.35, when: inHour(13.6, 14.4) }], hours: [13.75, 14.35], stand: [-25.6, -5.8], spot: [-29, -7, 6] },
   { id: 'group', parts: [{ few: true, test: (v, S) => (S.tau > at(16.42) && S.tau < at(17.26) ? Math.min(1, v.filter((o) => o.m.person && o.p.z < -27.4 && o.p.z > -31 && o.seen > 0.3).length / 14) : 0) }, { of: 'dog', seen: 0.3, size: 0.05, when: inHour(16.3, 17.3) }], hours: [16.45, 17.25], stand: [0.3, -5.6], spot: [0, -28, 8] },
   { id: 'two', parts: [{ of: 'girl', seen: 0.4, when: inHour(17.2, 17.71) }, { of: 'brother', seen: 0.4, when: inHour(17.2, 17.71) }], hours: [17.25, 17.7], stand: [3.4, 25.4], spot: [7, 24, 8] },
@@ -204,6 +214,7 @@ export const ASKS = [
   { id: 'seek', after: 'five', wait: 7.5, parts: [0, 1, 2, 3, 4].map(seek), hours: [17.85, 18.7], stand: [-1.2, -13.2], spot: [-4, -18, 8] },
   { id: 'letter', parts: [{ of: 'mother', seen: 0.4, when: inHour(11.44, 11.96) }, { of: 'letter', seen: 0.4, size: 0.02 }], hours: [11.45, 11.95], stand: [-34, -7.6], spot: [-34, -8, 6] },
   { id: 'under', parts: [{ of: 'girl', seen: 0.3, when: inHour(20.94, 21.26) }, { of: 'brother', seen: 0.3, when: inHour(20.94, 21.26) }], hours: [20.95, 21.25], stand: [-7.8, -34.6], spot: [0, -35, 9] },
+  { id: 'gone', after: 'under', parts: [{ of: 'elope', seen: 0.45, size: 0.08 }, { of: 'skiff', seen: 0.3, size: 0.06, when: (o, S) => S.tau > at(21.42) }], hours: [21.45, 21.9], stand: [31, 6.6], spot: [33, 2, 8] },
   { id: 'moons', parts: [{ of: 'wellmoon', seen: 0.5, size: 0.2 }, { of: 'girl', seen: 0.16, when: inHour(21.6, 22.2) }, { of: 'brother', seen: 0.16, when: inHour(21.6, 22.2) }], hours: [21.66, 22], stand: [8.6, -20.6], spot: [7.4, -19.5, 7] },
   { id: 'jar', parts: [{ of: 'girl', seen: 0.12, when: inHour(6, 7.12) }], hours: [6, 7.1], stand: [-30, -8.4], spot: [-34, -13.5, 7] },
   { id: 'far', parts: [{ of: 'father', seen: 0.4, when: (o) => o.p.y > 10 }, { of: 'house', seen: 0.5, size: 0.02, when: (o, S) => S.y > 9, else: 'high' }], hours: [11.6, 12.6], stand: [25, -44], spot: [25, -44, 9] },
@@ -220,6 +231,7 @@ export const ASKS = [
   { id: 'wed', by: 'snapper', gives: (h) => h.filter(square).map((q) => q.id), parts: [{ few: true, test: (v, S) => Math.min(1, S.keeps(v).filter(square).length / 7) }], hours: [15.05, 15.8], stand: [0.2, -5.8], spot: [0, -15, 9] },
   { id: 'wait', by: 'oldlady', gives: ['ming'], parts: [{ of: 'ming', seen: 0.45, kept: true, when: near(8.9, -17.9, 3) }], hours: [20.85, 21.5], stand: [5.5, -13.5], spot: [8.5, -18, 6] },
   { id: 'late', by: 'oldlady', after: 'wait', twice: true, gives: (h) => h.filter((q) => q.id === 'zhen' || q.id === 'ming').map((q) => q.id), parts: [{ of: 'zhen', seen: 0.4, kept: true, when: (o, S) => S.tau >= at(18.2) && S.tau < at(20.36) && near(8.9, -17.9, 1.5)(o) }, { of: 'ming', seen: 0.4, kept: true, when: near(8.9, -17.9, 3) }], hours: [18.3, 20.3], then: [20.85, 21.5], stand: [4.2, -17.2], spot: [10, -16, 7] },
+  { id: 'born', by: 'gauger', gives: ['newmum'], parts: [{ of: 'newmum', seen: 0.45, kept: true, when: (o) => o.p.mesh === 'newmum' }], hours: [20.65, 22], stand: room('e2', 1.4, 1.8), spot: [18, 30, 7] },
   { id: 'show', by: 'kid', gives: ['singer'], parts: [{ of: 'singer', seen: 0.45, kept: true, when: (o) => Math.abs(o.p.x) < 5 && o.p.z < -31 && o.p.y > LANE + 1 }], hours: [12.4, 22], stand: [0.6, -25], spot: [0, -34, 8] },
   { id: 'dance', by: 'dancer', gives: ['clown'], parts: [{ of: 'clown', seen: 0.45, kept: true, when: (o) => o.p.do === 'jump' && o.p.z < -8 && o.p.z > -26 }], hours: [10.4, 15.8], stand: [-2.4, -9.6], spot: [-7, -14, 8] },
   { id: 'door', by: 'oldman', gives: ['sunma', 'sonny'], parts: [{ of: 'sunma', seen: 0.45, kept: true, when: near(-13.2, -42, 2.5) }], hours: [17.85, 18.75], stand: [-9.5, -40], spot: [-15, -42, 8] },

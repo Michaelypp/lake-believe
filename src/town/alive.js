@@ -12,7 +12,9 @@ import { clamp, damp, lerp, smooth, wrap, lin } from '../gfx/math.js';
 
 const TAU = Math.PI * 2, DEG = Math.PI / 180, far = (a, b, c, d) => Math.hypot(a - c, b - d);
 /** how they sound, see audio/babble.js */
-const VOICE = { girl: 'child', brother: 'child', flyer: 'child', boy1: 'child', boy2: 'child', tot: 'child', sonny: 'child', herd: 'child', mother: 'woman', acrobat: 'woman', singer: 'woman', landlady: 'woman', zhen: 'woman', sunma: 'woman', auntA: 'woman', auntB: 'woman', auntC: 'woman', lamplighter: 'grandpa', fiddler: 'grandpa', uncleB: 'grandpa', ming: 'lad' };
+const VOICE = { girl: 'child', brother: 'child', flyer: 'child', boy1: 'child', boy2: 'child', tot: 'child', sonny: 'child', herd: 'child', mother: 'woman', acrobat: 'woman', singer: 'woman', landlady: 'woman', zhen: 'woman', sunma: 'woman', auntA: 'woman', auntB: 'woman', auntC: 'woman', lamplighter: 'grandpa', fiddler: 'grandpa', uncleB: 'grandpa', ming: 'lad', miss: 'woman', elope: 'woman', newmum: 'woman', mahja: 'woman', mahjc: 'woman', mahjb: 'old', spinner: 'old', midwife: 'old', pila: 'child', pilb: 'child', lanternman: 'grandpa', calli: 'grandpa', chess: 'grandpa' };
+/** some of them are somebody else at another hour */
+export const STATE = new Set(['eater', 'sneak', 'expecting', 'dadup']);
 /** nobody chases these, and they do not queue */
 const SPARE = new Set(['oldlady', 'oldman', 'sitter']), SEATED = new Set(['oldlady', 'sitter', 'hooker', 'painter']);
 const BOW = [[1, 0.16, 0.12], [1, 0.45, 0.10], [1, 0.86, 0.16], [0.24, 0.90, 0.30], [0.14, 0.66, 1], [0.24, 0.30, 1], [0.62, 0.22, 0.95]];
@@ -27,7 +29,7 @@ export class Alive {
     const v = this.v, S = v.S, W = says(), said = (save.village.said ||= {}), post = S.asks.find((a) => a.id === 'post'); let n = 0; if (v.fin.on) return 0; this.letter = !mute && !!S.know.you && !S.know.mail && !post.shut && list.some((h) => h.id === 'postman');      // then everybody else is quiet
     for (const h of [...list].sort((a, b) => far(a.p.x, a.p.z, S.x, S.z) - far(b.p.x, b.p.z, S.x, S.z))) {
       if (!h.m.person && !ACTS[h.id] || this.letter && h.id === 'goose') continue; const mute_ = mute || this.letter && h.id !== 'postman';
-      const own = S.know.you && W.you[h.id], k = own && (said[`you_${h.id}`] || 0) < own.length ? `you_${h.id}` : h.id, l = k === h.id ? W.then[h.id] : own, text = !mute_ && n < 3 && l && ((said[k] || 0) < l.length || Math.random() < 0.35) ? l[(said[k] || 0) % l.length] : null; if (text) said[k] = (said[k] || 0) + 1;
+      const own = S.know.you && W.you[h.id], base = STATE.has(h.p.mesh) && W.then[h.p.mesh] ? h.p.mesh : h.id, k = own && (said[`you_${h.id}`] || 0) < own.length ? `you_${h.id}` : base, l = k === base ? W.then[base] : own, text = !mute_ && n < 3 && l && ((said[k] || 0) < l.length || Math.random() < 0.35) ? l[(said[k] || 0) % l.length] : null; if (text) said[k] = (said[k] || 0) + 1;
       h.life = { at: v.t, k: 1, till: 7.5, x: h.p.x, y: h.p.y, z: h.p.z, yaw: h.p.yaw || 0, text, key: k, say: 0.8, mute: mute_ }; if (mute_ && this.owes(h)) { h.life.due = v.t + 6.5; h.life.till = 40; } if (text) n++; if (!this.list.includes(h)) this.list.push(h);
     }
     if (two) this.scene(two, [...list, ...S.kept.filter((h) => two === 'late' && h.id === 'ming' && !list.includes(h))]);
@@ -217,6 +219,13 @@ const ACTS = {
     const v = this.v, D = v.dog; if (!D.mine || L.mute && !L.again || Math.abs(D.y - L.y) > 1) return; if (!L.R && a > 0.6) { L.R = this.ring(L.x, L.z, L.y, [1.7, 1.3, 1.0]) || 0; if (L.R) { L.a0 = L.R.a; L.go = a; v.dog.bark(2, 0.5); } }
     if (!L.R) return; const u = a - L.go; if (u < 5.4) { const q = L.a0 + 4.3 / L.R.r * u, o = q + Math.PI * smooth(0, 1.2, u) * 0.9; this.stand(L, L.R.x + Math.sin(q) * L.R.r, L.R.z + Math.cos(q) * L.R.r, dt); L.look = q + Math.PI / 2; L.turn = 14; L.till = Math.max(L.till, a + 0.1); D.play = { x: L.R.x + Math.sin(o + 0.35) * L.R.r, z: L.R.z + Math.cos(o + 0.35) * L.R.r, run: true }; D.goal = D.play; } else if (D.play) { D.play = null; L.till = a - 0.01; }
   },
+  // whoever sits or lies stays where the chair is
+  spinner(h, L) { L.look = h.p.yaw; }, lanternman(h, L) { L.look = h.p.yaw; }, chess(h, L) { L.look = h.p.yaw; }, newmum(h, L) { L.look = h.p.yaw; }, mahja(h, L) { L.look = h.p.yaw; }, mahjb(h, L) { L.look = h.p.yaw; }, mahjc(h, L) { L.look = h.p.yaw; }, miss(h, L) { L.look = h.p.yaw; }, elope(h, L) { L.look = h.p.yaw; },
+  thief(h, L, a, dt, d) { if (h.p.mesh === 'eater') { L.look = h.p.yaw; return; } L.till = Math.max(L.till, 9); if (a > 1.6 && d < 14) { L.look = Math.atan2(L.x - this.v.S.x, L.z - this.v.S.z); L.up = 0.05 * Math.abs(Math.sin(a * 5)); } },
+  calli(h, L, a) { L.look = h.p.yaw; L.do = 'busy'; }, strong(h, L, a) { L.look = h.p.yaw; L.till = 1e9; L.up = 0.05 * Math.abs(Math.sin(a * 2.2)); },
+  bather(h, L, a, dt, d) { L.till = Math.max(L.till, 16); L.do = 'sing'; if (a > 2.6 && d < 9) { L.look = Math.atan2(L.x - this.v.S.x, L.z - this.v.S.z); L.turn = 4; } },      // he turns his back on you
+  pila(h, L, a) { this.jump(h, L, a, 0); }, pilb(h, L, a) { this.jump(h, L, a, 1.6); },
+  donkey(h, L) { const p = h.p, w = (p.yaw || 0) - Math.PI / 2; L.till = 1e9; if (!p.walk) { L.look = p.yaw; return; } const cx = p.x - Math.sin(w) * 1.55, cz = p.z - Math.cos(w) * 1.55, q = w + (this.v.t - L.at) * 0.62; L.x = cx + Math.sin(q) * 1.55; L.z = cz + Math.cos(q) * 1.55; L.yaw = L.look = q + Math.PI / 2; L.step = 0.9; },
   scarecrow(h, L, a) { if (L.go || a < 0.8) return; L.go = 1; this.v.birds.call?.(L.x, L.y, L.z, h.p.yaw || 0); },
   fish(h, L, a) { if (a > 0.4 && a < 6) { const u = (a * 1.9) % 1; L.up = 0.42 * 4 * u * (1 - u); L.roll = 0.9 * Math.sin(a * 12); L.look = (h.p.yaw || 0) + a * 1.4; if (Math.floor(a * 1.9) !== L.n) { L.n = Math.floor(a * 1.9); this.v.noise('plop', L.x, L.z, 0.2, 1.1 + Math.random() * 0.3, 0.2); this.v.ripples.push({ x: L.x, z: L.z, age: 0, k: 0.4 }); } } },
 };
@@ -245,6 +254,8 @@ Object.assign(Alive.prototype, {
     const v = this.v; if (L.go === undefined && a > 1.2) { L.go = a; L.till = Math.max(L.till, a + 8.4); if (!L.mute || L.again) { v.noise('erhu', L.x, L.z, L.again ? 0.22 : 0.5, h.id === 'singer' ? 1.122 : 1, 0.5); v.later(4.05, () => { if (h.life) v.noise('erhu', L.x, L.z, L.again ? 0.2 : 0.45, h.id === 'singer' ? 1.335 : 0.891, 0.5); }); } for (const f of this.near(L.x, L.z, 14, (q) => q.dance === undefined)) this.crowd(f, 8 + Math.random() * 0.6, sway, Math.random() * 0.7); }
   },
   /** up to you, as close as people used to come */
+  /** the bed is gone, and that has never stopped anybody */
+  jump(h, L, a, off) { L.till = 1e9; L.look = h.p.yaw; L.y = 1.40; L.up = 0.42 * Math.abs(Math.sin(a * 4.4 + off)); L.roll = 0.07 * Math.sin(a * 4.4 + off); },
   come(L, a, dt, d) { const S = this.v.S; if (L.again || L.mute || a < 0.5 || a > L.till - 0.2 || d < 2.25 || d > 11 || L.stay) { if (d < 2.25) L.stay = 1; return; } const q = Math.atan2(L.x - S.x, L.z - S.z), x = S.x + Math.sin(q) * 2.15, z = S.z + Math.cos(q) * 2.15; if (L.ok === undefined) L.ok = this.v.dog.clear(L.x, L.z, x, z, L.y); if (L.ok) this.walk(L, x, z, 2.7, dt); },
   /** once round you, and then into the puddle */
   round(h, L, a, dt, d) {

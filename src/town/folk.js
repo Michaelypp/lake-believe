@@ -3,6 +3,7 @@
 import { LANE, SOIL } from './houses.js';
 import { hill } from './map.js';
 import { words } from './words.js';
+import { STATE } from './alive.js';
 import { lang } from '../ui/i18n.js';
 import { save, keep } from '../save.js';
 import { clamp, smooth, wrap, lin } from '../gfx/math.js';
@@ -13,7 +14,7 @@ const DEG = Math.PI / 180;
 const TALK = { streamer: 'lad', snapper: 'lad', tourist: 'lad', gauger: 'man', hooker: 'man', vendor: 'man', painter: 'man', oldman: 'grandpa', oldlady: 'old', kid: 'child', netkid: 'child' };
 export const FOLK = [
   { id: 'streamer', mesh: 'streamer', color: '#f2b632', x: 1.75, z: 45.2, look: -25, ask: 'stream', hops: true },
-  { id: 'gauger', mesh: 'gauger', color: '#f27a1f', x: 3.8, z: 7.0, look: -150, turns: true },
+  { id: 'gauger', mesh: 'gauger', color: '#f27a1f', x: 3.8, z: 7.0, look: -150, ask: 'born', turns: true },
   { id: 'hooker', mesh: 'hooker', color: '#7f9a6a', x: 9.7, z: 5.35, look: 180, ask: 'bite', h: 1.5 },
   { id: 'snapper', mesh: 'snapper', color: '#d9482f', x: 0.15, z: -7.9, look: 180, ask: 'wed', hops: true },
   { id: 'bride', mesh: 'bride', color: '#fdfaf4', x: 0.72, z: -11.2, look: -8, with: 'snapper' },
@@ -62,7 +63,7 @@ export class Folk {
     for (const o of [...keeps].sort((a, b) => b.size - a.size).slice(0, 4)) {
       const x = o.p.x, z = o.p.z, near = this.list.filter((f) => !f.gone && !f.walk && !gone.has(f.id) && !gone.has(f.with) && Math.hypot(f.x - x, f.z - z) < 9.5 && Math.hypot(f.x - S.x, f.z - S.z) < 15 && Math.abs((o.p.y || 0) - f.y) < 4).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z));
       for (const f of near) { if (f.look2 && t < f.look2.till - 5) continue; f.look2 = { x, z, till: t + 7.5 }; if (o.size > 0.2 || /elephant|goose|clown/.test(o.id)) f.startAt = t + 0.35 + Math.random() * 0.25; }
-      const own = near.filter((f) => W.folk[f.id] && !this.told[f.id + o.id]), any = W.meet.any[o.id]; let said = 0;
+      const own = near.filter((f) => W.folk[f.id] && !this.told[f.id + o.id]), any = STATE.has(o.p.mesh) && W.meet.any[o.p.mesh] || W.meet.any[o.id]; let said = 0;
       for (const f of own) {
         if (n > 2 || said > 1) break; const m = W.meet[f.id], line = m?.[o.id] || (said || !any ? m?.any : null) || (any && any[Math.min(said, any.length - 1)]) || m?.any; if (!line) continue;
         this.told[f.id + o.id] = 1; f.line = ''; f.queue = [line]; f.rest = t + 0.75 + n * 1.5 + (lines ? 1.1 + lines * 1.2 : 0); n++; said++;

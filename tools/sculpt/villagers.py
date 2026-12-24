@@ -88,7 +88,7 @@ def person(name, *, s=1., fat=0., legs='trousers', leg=NAVY, top=MAIN, robe=0., 
         b = union(cap_hair(hy, head_r), tube(bez([(.05, hy - .02, -.27), (.16, hy - .22, -.26), (.20, hy - .46, -.10)], 9), [.062, .052, .030]), k=.03)
         parts.append(Part(b, hair, tris=660, res=104))
     elif style == 'bald':
-        parts.append(Part(torus(head_r * .93, .045, (0, hy - .02, -.02)).cut(half('z', .06, 1), .02), hair, tris=260, res=70))
+        parts.append(Part(torus(head_r * .95, .062, (0, hy + .015, -.025)).cut(half('z', -.03, -1), .075), hair, tris=320, res=74))
     e = head_r / .28
     if face == 'open':
         parts += [dots(.10 * e, hy + .01, .262 * e, .029 * e), smile(hy - .11 * e, .262 * e, .058 * e, .028, .012)]
