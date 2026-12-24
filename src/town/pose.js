@@ -56,7 +56,7 @@ export class Pose {
   /** what will be written underneath */
   line(p) {
     const w = words(), v = this.v, near = [...v.S.held, ...v.S.kept].filter((q) => far(q.p.x, q.p.z, p.h.p.x, p.h.p.z) < 1.6).map((q) => q.id); if (near.includes('girl') && near.includes('brother')) return w.with.both;
-    const id = p.h.id; if (id === 'tot' && v.lost.has('rattle')) return w.withName(w.tot); return w.with[id] || w.withName(v.names()[id] || '');
+    const id = p.h.id; if (id === 'tot' && v.lost.has('rattle')) return w.withName(w.tot); return w.with[p.h.p.mesh] || w.with[id] || w.withName(v.names()[id] || '');
   }
   draw(things, lift) {
     const p = this.on; if (!p) return; const v = this.v, M = v.g.R.meshes, run = p.t < p.run, hop = !run && p.t > p.run + 0.1 ? 0.10 * Math.abs(Math.sin((p.t - p.run) * 5.07)) * (p.shot ? 0.3 : 1) : 0;

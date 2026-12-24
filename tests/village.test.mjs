@@ -1,6 +1,7 @@
 // The village under the lake: can every photograph in it be taken, by feet that start on the hill?
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { STATE } from '../src/town/alive.js';
 import { existsSync, readFileSync } from 'node:fs';
 import { world, reach, shots, solve, hold, START } from '../tools/sim/village.mjs';
 import { ASKS, MINE, shopAt } from '../src/town/day1.js';
@@ -106,7 +107,7 @@ test('both languages say everything', () => {
   for (const a of ASKS) { assert.ok(a.by ? zh.wish[a.id] && zh.hint[a.id].length === 2 : zh.asks[a.id].length >= 4, a.id); if (a.by) assert.ok(FOLK.some((f) => f.id === a.by && (f.ask === a.id || f.next === a.id))); }
   for (const f of FOLK) if (!f.with) { assert.ok(zh.folk[f.id]?.near.length, f.id); assert.ok(zh.meet[f.id]?.any, f.id); }
   for (const l of LOST) assert.equal(zh.lost[l.id]?.length, 2, l.id);
-  for (const id in zh.with) if (!['both', 'drawing'].includes(id)) assert.ok(zh.names[id], `${id} is somebody`);
+  for (const id in zh.with) if (!['both', 'drawing', ...STATE].includes(id)) assert.ok(zh.names[id], `${id} is somebody`);
 });
 test('Grandma has said nearly everything she says', () => {
   for (const id of Object.keys(SPOKEN)) {
