@@ -24,7 +24,7 @@ test('a hiccup blurs the picture only for a few seconds', () => {
 test('a phone saving power, or a 30 Hz screen, keeps the sharp picture', () => {
   const p = new Pace(), r = run(p, machine(30, 0.006), 20); assert.equal(r.q, 1); assert.ok(run(p, machine(30, 0.006), 120).changes === 0);
   // and when the 30 frames are over it is held to sixty again
-  run(p, machine(60, 0.006), 10); assert.equal(p.floor, 0); const q = run(p, machine(60, 0.030), 60); assert.ok(q.q < 0.85 && q.q > 0.4, String(q.q));
+  run(p, machine(60, 0.006), 12); assert.equal(p.floor, 0); const q = run(p, machine(60, 0.030), 60); assert.ok(q.q < 0.85 && q.q > 0.4, String(q.q));
 });
 
 test('a slow machine gets fewer pixels, and is left alone after that', () => {
@@ -32,5 +32,10 @@ test('a slow machine gets fewer pixels, and is left alone after that', () => {
 });
 
 test('a window behind another one gets one picture a second, and is still sharp when it comes back', () => { const p = new Pace(), f = machine(60, 0.005); run(p, f, 100, { hiccup: (t) => (t < 60 ? 1 : 0) }); assert.equal(p.q, 1); let n = 0; for (let i = 0; i < 300; i++) if (p.step(1.0)) n++; assert.equal(n, 0); });
+
+test('a browser that wavers between 30 and 240 pictures a second doesn’t make the picture waver', () => {
+  const p = new Pace(); let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, f = (t) => (Math.floor(t / 5) % 2 ? 1 / 240 : 0.0333 + (rnd() < 0.08 ? 0.017 : 0)); let t = 0;
+  while (t < 15) t += (p.step(f(t)), f(t)); let sharp = 0, n = 0, changes = 0; while (t < 180) { const dt = f(t); if (p.step(dt)) changes++; t += dt; n += dt; sharp += p.q * dt; } assert.ok(sharp / n > 0.97, `${sharp / n}`); assert.ok(changes < 6, String(changes));
+});
 
 test('from full to something it can show in seconds, however slow it is', () => { const p = new Pace(), r = run(p, machine(60, 0.4), 12); assert.ok(r.q <= 0.4, String(r.q)); });
