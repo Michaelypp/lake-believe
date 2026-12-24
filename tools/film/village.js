@@ -9,6 +9,7 @@ import { at } from '/src/town/paths.js';
 import { ROPE } from '/src/town/map.js';
 import { clamp } from '/src/gfx/math.js';
 import { talk } from '/src/town/chat.js';
+import { StayReel } from '/src/town/stayreel.js';
 import { el } from '/src/ui/dom.js';
 
 export const BEAT = 1.8;
@@ -195,6 +196,13 @@ export const SCENES = {
   rows: { beats: 9.5, async run(D) {
     const w = D.stay([[0, 2, -9, 2, 0.02], [1.2, 2, -9.4, 2, 0.02]], { here: LAST.map((id) => [id, ['bather', 'girl'].includes(id) ? 17.3 : id === 'strong' ? 11 : id === 'elope' ? 21.2 : 17.35]), took: [16, 13, 3, 1, 1, 3, 2, 2, 1, 1] }); D.keys = null; const off = D.text(D.words.stayC, { y: D.top + 0.02 }); w.finish(); w.queue = []; w.gather(); await D.wait(3.4); off(); await D.wait(13.6);
   } },
+  /* forty-eight with ten pictures, and the upright film the game itself makes of them: --stay --scenes reel --size 1080x1920. It starts after half a second */
+  reel: { beats: 9.25, async run(D) {
+    const w = D.stay([[0, 2, -9, 2, 0.02]]), g = D.g, S = w.S, B = w.back; D.black(); D.keys = null; w.film = 0; g.sound.phrase = D.phrase; g.sound.musicOn = false; g.sound.applyMix(); S.setView(1.78, 1.32);
+    for (const [x, y, z, tau, yaw, pitch] of TEN) { Object.assign(S, { x, y, z, yaw, pitch, tau, up: true, raise: 1, vx: 0, vy: 0, vz: 0, still: true }); w.e = 1; const src = w.print(), { live, n } = B.shoot(w.t); for (const h of live) Object.assign(h, { due: w.t - 1, show: 1, grow: 1 }); w.without(); w.took.push({ n, tau, small: src.small, who: live.map((h) => h.id) }); w.shown += n; }
+    w.finish(); w.gather(); w.queue = []; const q = innerWidth * devicePixelRatio / 720, reel = new StayReel(w, q), clock = () => performance.now() / 1000, t0 = clock() + 0.5; let i = 0; await reel.prepare(); reel.canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%'; D.layer.append(reel.canvas); g.reel = reel; g.lids = 0; if (window.__blind) w.V.render = () => {};      // nobody looks at the second pass
+    const step = () => { const t = clock() - t0; while (i < reel.cues.length && reel.cues[i].at <= t) reel.cues[i++].f(); if (t >= 0) reel.draw(t); if (t < reel.length) requestAnimationFrame(step); }; requestAnimationFrame(step);
+  } },
   /* the name, on the lake */
   title: { beats: 3, async run(D) {
     const g = D.g, v = D.v = D.g.village; if (g.town) g.town.leave(); document.body.classList.remove('film-where', 'film-stay'); g.hud.clearScreen(); D.layer.replaceChildren(); D.keys = null; document.body.classList.remove('film-bare'); g.lids = 1; g.aimTitle = () => (D.tall ? -0.03 : -0.028); await g.toTitle(); v.lit(); g.lids = 1; g.lidsTo = 0; g.lidSpeed = 2.4; g.titleIdle = true; const zh = lang.id === 'zh'; await D.wait(1.1); D.text(D.words.play, { y: D.tall ? 0.80 : 0.80, size: zh ? 0.92 : 0.84 }); await D.wait(0.4); D.text('michaelypp.github.io/lake-believe', { y: D.tall ? 0.86 : 0.895, size: 0.56, url: true }); await D.wait(3.3); D.black(true);
@@ -206,6 +214,8 @@ const FIND = 'iKCx28VE7kP';
 const FIRST = ['girl', 'brother', 'father', 'elephant', 'mahout', 'clown', 'acrobat', 'fishman', 'landlady', 'fiddler', 'dog', 'auntA', 'auntB', 'uncleA', 'uncleB', 'mother'], SECOND = ['lamplighter', 'singer', 'teacher', 'photoman', 'postman', 'goose', 'boy1', 'boy2', 'tot', 'zhen', 'ming', 'sonny', 'auntC'];
 const LAST = [...FIRST, ...SECOND, 'mahja', 'mahjb', 'mahjc', 'bather', 'strong', 'newmum', 'midwife', 'dad', 'cat', 'miss', 'spinner', 'donkey', 'noodler', 'elope'];
 const ROOMS = { mahja: [[20.05, 0.95, -28.54], 207, -0.12], bather: [[-22.03, 0.95, 15.9], 38.8, -0.215], strong: [[4.17, 0.95, 42.34], 91.5, -0.213] };
+/** where to stand, at what hour and which way to look for the forty-eight: the best that a search through 330,000 pictures found */
+const TEN = [[4.45, 0.71, -10.43, 137, 6.126, 0], [3.66, 0.7, -5.92, 117, 5.655, 0], [19.49, 0.95, -10.88, 87, 3.299, 0], [20.05, 0.95, -28.54, 149, 3.613, -0.12], [-24.11, 0.66, 8.33, 93, 0, -0.12], [16.8, 0.95, 29.07, 189, 2.042, -0.12], [-4.48, 1.45, 50.61, 9, 0.942, 0], [16.57, 0.85, 7.62, 183, 1.414, 0], [-14.84, 0.94, 29.43, 1, 5.027, 0], [48.11, 0.58, 43.53, 5, 4.869, 0]];
 /* the same two for the trailer, where the title comes right after the click */
 SCENES.stays = { beats: 4.5, run: SCENES.many.run }; SCENES.allin = { beats: 7.5, run: SCENES.rows.run };
 export const STAY = ['many', 'square', 'rooms', 'rows', 'title'];

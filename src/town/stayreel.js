@@ -11,10 +11,11 @@ const UP = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24], ease = (x) => { x = clamp(x)
 const PILE = [[-150, 20, -0.09], [140, -15, 0.07], [-20, 45, 0.03], [205, 50, -0.06], [-215, 62, 0.10], [60, 10, -0.12], [-95, -25, 0.05], [165, 64, 0.11], [-165, 30, -0.04], [15, 56, 0.02]];
 
 export class StayReel {
-  constructor(v) {
-    const took = v.took.filter((q) => q.who?.length), n = took.length, step = clamp(4.4 / Math.max(1, n), 0.10, 0.60), last = 1.45 + n * step, s = v.g.sound; this.v = v; this.took = took; this.step = step; this.at = took.map((_, i) => 1.45 + i * step);
+  /** q: how many times larger than 720 × 1280 */
+  constructor(v, q = 1) {
+    const took = v.took.filter((q) => q.who?.length), n = took.length, step = clamp(4.4 / Math.max(1, n), 0.10, 0.60), last = 1.45 + n * step, s = v.g.sound; this.v = v; this.q = q; this.took = took; this.step = step; this.at = took.map((_, i) => 1.45 + i * step);
     const T = this.T = { me: last + 0.30, shot: last + 1.15, dusk: last + 1.65, tell: last + 7.3, stop: last + 10.2 }; this.length = T.stop;
-    this.canvas = document.createElement('canvas'); this.canvas.width = W; this.canvas.height = H; this.x = this.canvas.getContext('2d', { alpha: false });
+    this.canvas = document.createElement('canvas'); this.canvas.width = W * q; this.canvas.height = H * q; this.x = this.canvas.getContext('2d', { alpha: false });
     // when each of them turns up, and how many there are by then
     this.when = new Map(); took.forEach((q, i) => q.who.forEach((id, k) => { if (!this.when.has(id)) this.when.set(id, this.at[i] + 0.16 + Math.min(k * 0.028, step * 0.8)); }));
     this.list = v.S.kept.filter((h) => h.clock !== undefined && heads(h.m)); this.total = this.list.reduce((k, h) => k + heads(h.m), 0);
@@ -22,7 +23,9 @@ export class StayReel {
     cue(0.15, () => s.play('swish', { gain: 0.2, rate: 0.9 })); cue(0.3, () => s.note('felt', 48, { gain: 0.2, wet: 0.7 }));
     this.at.forEach((t, i) => { if (step > 0.2 || i % 2 === 0) cue(t, () => s.play('shutter', { gain: 0.42, rate: 0.96 + 0.02 * i, wet: 0.15 })); const k = Math.min(5, took[i].who.length); for (let j = 0; j < k; j++) cue(t + 0.12 + j * 0.05, () => s.note('pluck', 57 + UP[Math.min(10, (i >> 1) + j)], { gain: 0.15, wet: 0.45 })); });
     cue(T.me, () => s.play('swish', { gain: 0.26, rate: 1.2 })); cue(T.shot, () => { s.play('shutter', { gain: 0.9, wet: 0.2 }); [0, 4, 7, 12, 16].forEach((d, i) => s.note('felt', 60 + d, { gain: 0.2, at: (s.ctx?.currentTime || 0) + 0.25 + i * 0.12, wet: 0.7 })); });
-    [0, 1, 2].forEach((i) => cue(T.dusk + 0.9 + i * 2.35, () => s.phrase(i, { gain: 0.24 }))); cue(T.tell + 0.9, () => s.enough()); this.cues.sort((a, b) => a.at - b.at);
+    // her song: as many lines as fit before the shutter, and two more in the evening. A line takes 3.24 seconds
+    const lines = Math.max(1, Math.floor((T.shot - 0.3) / 3.24)); for (let i = 0; i < lines; i++) cue(Math.max(0.3, T.shot - 0.15 - (lines - i) * 3.24), () => s.phrase(i, { gain: 0.17 })); for (const i of [0, 1]) cue(T.dusk + 0.9 + i * 3.24, () => s.phrase(lines + i, { gain: 0.24 }));
+    cue(T.tell + 1.7, () => s.enough()); this.cues.sort((a, b) => a.at - b.at);
   }
   async prepare() {
     const w = words(), W_ = w.stay; try { await Promise.all([document.fonts.load(`400 60px ${HAND}`, W_.name + W_.dare + W_.shots(10)), document.fonts.load(`900 60px ${FACE}`, '0123456789+' + W_.count)]); } catch { /* other letters will do */ }
@@ -38,19 +41,19 @@ export class StayReel {
     const v = this.v, w = this.was; if (!w) return; this.was = null; Object.assign(v, w.v); v.dog.hide = w.hide; v.alive.lamps.splice(0, 99, ...w.lamps); v.alive.lampAt = w.lampAt; for (const [h, show, grow, lamp, lit] of w.list) Object.assign(h, { show, grow, lamp, lit });
   }
   /** what is left on the page when it is over: all of them, in the evening */
-  still() { if (this.kept) this.x.drawImage(this.kept, 0, 0); this.end(); }
+  still() { if (this.kept) this.x.drawImage(this.kept, 0, 0, W, H); this.end(); }
 
   scene(t) {
-    if (!this.was) this.begin(); const v = this.v, T = this.T, R = v.g.R, gone = clamp(t - this.last, 0, 2), t0 = v.t; if (R.w !== W || R.h !== H) R.resize(W, H); v.t = this.base + t; let n = 0;
+    if (!this.was) this.begin(); const v = this.v, T = this.T, R = v.g.R, gone = clamp(t - this.last, 0, 2), t0 = v.t; const w = W * this.q, h = H * this.q; if (R.w !== w || R.h !== h) R.resize(w, h); v.t = this.base + t; let n = 0;
     for (const h of this.list) { const a = t - (this.when.get(h.id) ?? this.at[0]); h.show = a > 0 ? 1 : 0; h.grow = a > 0 ? 0.35 + 0.65 * backOut(clamp(a / 0.30)) : 1; if (a > 0) n += heads(h.m); }
     const k = clamp(n / 48); v.warm += (k - v.warm) * (1 - Math.exp(-gone * 4)); v.patches[0].k = ease((t - this.at[0]) / 1.4); v.patches[0].r = 5 + 7 * k; v.pic = t > T.me ? this.was.v.pic || {} : null; v.dog.hide = t < T.me;
     // the evening in small steps, however few pictures a second there are. There is a lot of sky in an upright one, so the lanterns climb faster
-    for (let left = gone; left > 0.001; left -= 0.1) { const dt = Math.min(left, 0.1), s = t - left + dt; if (s < T.dusk) continue; v.t = this.base + s; v.eve ||= 0.001; if (!v.lamped && v.eve > 0.08) v.lamped = v.t; v.evening(dt); for (const h of this.list) if (h.lamp) { h.lamp.y += 0.72 * dt; h.lamp.z += 0.22 * dt; } }
+    for (let left = gone; left > 0.001; left -= 0.1) { const dt = Math.min(left, 0.1), s = t - left + dt; if (s < T.dusk) continue; v.t = this.base + s; v.eve ||= 0.001; if (!v.lamped && v.eve > 0.08) v.lamped = v.t; v.evening(dt); for (const h of this.list) if (h.lamp) { h.lamp.y += 0.40 * dt; h.lamp.z += 0.16 * dt; } }
     this.last = t; v.t = this.base + t;
     const S = v.shotFrom, near = 1 - 0.10 * ease((t - 1.2) / (T.shot - 1.2)) - 0.06 * ease((t - T.dusk) / 6), up = 0.075 * ease((t - T.dusk) / 5), e = S.eye, cam = { eye: [e[0] + 0.25 * Math.sin(t * 0.3), e[1] + 0.02 * Math.sin(t * 0.8), e[2]], yaw: -0.018 * Math.sin(t * 0.3), pitch: S.pitch + 0.045 + up, roll: 0, hfov: 2 * Math.atan(Math.tan(S.hfov / 2) * near * 1.03), bob: 0 };
     const flash = (at, a, f) => (t > at ? a * Math.exp(-(t - at) * f) : 0), light = Math.max(flash(T.shot, 0.95, 5), ...this.at.map((q) => flash(q, 0.16, 12)));
     v.V.render(cam, v.now({ from: { x: e[0], y: S.eye[1] - 1.6, z: e[2] } }), null, null, { gray: 0, fish: 0, edge: 0, blur: 0, flash: light, dim: 1, blink: 1 - ease((t - 0.02) / 0.5), warm: 0, vignette: 0.24 });
-    this.x.globalAlpha = 1; this.x.drawImage(R.canvas, 0, 0, W, H); v.t = t0; return n;
+    this.x.setTransform(this.q, 0, 0, this.q, 0, 0); this.x.globalAlpha = 1; this.x.drawImage(R.canvas, 0, 0, W, H); v.t = t0; return n;
   }
 
   /** the ten of them, thrown down on the water */
@@ -78,7 +81,7 @@ export class StayReel {
   }
   draw(t) {
     t = Math.min(t, this.length - 0.001); const n = this.scene(t), x = this.x, T = this.T; this.pile(t); this.count(t, n);
-    if (t > T.tell - 0.3 && !this.kept) { const c = this.kept = document.createElement('canvas'); c.width = W; c.height = H; c.getContext('2d').drawImage(this.canvas, 0, 0); }
+    if (t > T.tell - 0.3 && !this.kept) { const c = this.kept = document.createElement('canvas'); c.width = W * this.q; c.height = H * this.q; c.getContext('2d').drawImage(this.canvas, 0, 0); }
     this.tell(t); const out = ease((t - T.stop + 0.35) / 0.35); if (out > 0) { x.globalAlpha = out; x.fillStyle = '#17131f'; x.fillRect(0, 0, W, H); x.globalAlpha = 1; }
   }
 }

@@ -38,7 +38,7 @@ const names = arg('scenes', '') ? arg('scenes').split(',') : null;
 async function picture(name, i) {
   const { b, p } = await open(), file = path.join(tmp, `${String(i).padStart(2, '0')}-${name}.mp4`), part = file.replace('.mp4', '.part.mp4');
   const frames = await p.evaluate((n, fps) => Math.round(film.SCENES[n].beats * film.BEAT * fps), name, fps);
-  await p.evaluate((n) => { __clock.start(); __clock.seed(100 + n.length * 7); film.SCENES[n].run(D); }, name);
+  await p.evaluate((n) => { __clock.start(); __clock.seed(100 + n.length * 7); film.SCENES[n].run(D).catch((e) => queueMicrotask(() => { throw e; })); }, name);
   const at = arg('stills', '') ? String(arg('stills')).split(',').map((s) => Math.round(+s * fps)) : null;
   const ff = at ? null : spawn('ffmpeg', ['-v', 'error', '-y', '-f', 'image2pipe', '-framerate', String(fps), '-c:v', 'mjpeg', '-i', '-', '-c:v', 'libx264', '-preset', 'medium', '-crf', String(crf), '-pix_fmt', 'yuv420p', '-color_range', 'tv', '-vf', 'scale=in_range=full:out_range=tv', part], { stdio: ['pipe', 'inherit', 'inherit'] });
   const t0 = Date.now();
@@ -68,7 +68,7 @@ async function sound(list) {
     off.resume = async () => {}; Object.defineProperty(off, 'state', { get: () => 'running' });
     window.AudioContext = function () { return off; };
     game.sound.unlock();
-    game.draw = () => {};
+    game.draw = () => {}; window.__blind = true;
     const blank = document.createElement('canvas'); blank.width = 64; blank.height = 36; game.capture = () => blank;
     C.start();
     let at = 0, scene = -1, first = 0;
