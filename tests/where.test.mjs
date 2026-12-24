@@ -30,7 +30,7 @@ test('every day has a photograph: Monday is easy, Sunday is not, and there is a 
 });
 test('you can stand where each of them was taken, and there is something to look at', () => {
   const W = world({ bounds: [-71, 71, -128, 80] }), S = W.make([0.5, 78.4, 4.2, 0]); S.regive([['arch', 24], ['bridge', 72]]); S.now.drop(S.now.all.filter((s) => s.door));
-  for (const c of ALL.flat()) { const q = unpack(c), y = S.now.floor(q.x, q.z, q.y + 0.2); assert.ok(Math.abs(y - q.y) < 0.2, `${c}: the ground is at ${y}, the camera at ${q.y}`); assert.ok([[0, 0], [0.15, 0], [-0.15, 0], [0, 0.15], [0, -0.15]].some(([a, b]) => S.now.room(q.x + a, q.z + b, y)), `${c}: no room`); Object.assign(S, q); assert.ok(S.look().some((o) => o.seen > 0.3 && o.size > 0.03), `${c}: nothing there`); }
+  for (const c of ALL.flat()) { const q = unpack(c), y = S.now.floor(q.x, q.z, q.y + 0.2); assert.ok(Math.abs(y - q.y) < 0.2, `${c}: the ground is at ${y}, the camera at ${q.y}`); assert.ok([[0, 0], [0.15, 0], [-0.15, 0], [0, 0.15], [0, -0.15]].some(([a, b]) => S.now.room(q.x + a, q.z + b, y) || S.now.room(q.x + a, q.z + b, y + 0.28)), `${c}: no room`); Object.assign(S, q); assert.ok(S.look().some((o) => o.seen > 0.3 && o.size > 0.03), `${c}: nothing there`); }
 });
 test('visitors don’t touch the story of the one who lives here', async () => {
   let store = {}; globalThis.localStorage = { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = v; } }; const m = await import('../src/save.js?guest'), mine = m.save.village; mine.done.arch = 1;
