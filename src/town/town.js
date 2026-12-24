@@ -402,7 +402,7 @@ export class Village {
   speak(text, secs = 4, now = false, waited = 0) {
     if (!text) return; const left = this.voiceEnd ? this.voiceEnd - this.t : 0;
     if (!now && this.saying && left > 0.15 && left < 14) { this.later(left + 0.3, () => this.speak(text, secs)); return; }
-    const busy = now || this.fin.on || waited > 2 ? 0 : this.floor(); if (busy > 0) { this.later(Math.min(3.2, busy) + 0.25, () => this.speak(text, secs, false, waited + 1)); return; }
+    const busy = now || this.fin.on || waited > 2 ? 0 : this.floor(); if (busy > 0) { this.turn = this.t + Math.min(3.2, busy) + 0.6; this.later(Math.min(3.2, busy) + 0.25, () => this.speak(text, secs, false, waited + 1)); return; }
     this.saying = this.voice.secs(text) > 0; this.toRead = null; this.voiceEnd = this.t + this.takes(text, secs); const p = this.voice.say(text, this.ear()) ? null : this.g.sound.murmur?.(text); if (p) this.voiceEnd = Math.max(this.voiceEnd, this.t + p.end + 1.2); this.hud.say(text, save.set.calm ? null : p?.at);
   }
   /** somebody out of a photograph is talking, or somebody is saying thank you: for so many seconds more. Small talk stops by itself */

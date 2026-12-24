@@ -102,17 +102,19 @@ export class Folk {
   next(t) {
     const v = this.v, S = v.S, W = words().folk, d = save.village; let best = null, b = 1e9;
     for (const f of this.list) {
-      if (f.gone || t < f.rest) continue; let s; if (f.queue.length) { if (f.d > 15 || !f.must && (f.front < 0.3 || v.chat.now)) continue; s = (f.must ? -200 : -100) + f.d; } else { if (!W[f.id] || f.d > NEAR || f.front < 0.4 || v.chat.now || TELLS.has(v.tipped) || t < (this.calm || 0) && !(f.front > 0.94 && f.d < 4.4)) continue; s = f.d + 5 * (1 - f.front) - (f.i ? 20 : 0) - (f.ask && !f.done && !d.met[f.id] ? 3 : 0); }
+      if (f.gone || t < f.rest) continue; let s; if (f.queue.length) { if (f.d > 15 || !f.must && (f.front < 0.3 || v.chat.now)) continue; s = (f.must ? -200 : -100) + f.d; } else { const asks = f.ask && !f.done && !d.met[f.id] && f.front > 0.8 && f.d < 5.6; if (!W[f.id] || f.d > NEAR || f.front < 0.4 || !asks && (v.chat.now || TELLS.has(v.tipped)) || !asks && t < (this.calm || 0) && !(f.front > 0.94 && f.d < 4.4)) continue; s = f.d + 5 * (1 - f.front) - (f.i ? 20 : 0) - (f.ask && !f.done && !d.met[f.id] ? 3 : 0); }
       if (s < b) { b = s; best = f; }
     }
-    const f = best, w = f && W[f.id]; if (!f) return null; if (f.queue.length) { this.say(f, f.queue.shift()); f.said = 0; f.i = 0; if (!f.queue.length) f.until += 0.8; return f; }
-    const m = !f.i && v.chat.mention(f.id); if (m) { this.say(f, m); f.said = 0; f.rest = t; return f; }
+    const f = best, w = f && W[f.id]; if (!f) return null; if (f.queue.length) { if (f.must) v.chat.hush(); this.say(f, f.queue.shift()); f.said = 0; f.i = 0; if (!f.queue.length) f.until += 0.8; return f; }
+    v.chat.hush(); if (TELLS.has(v.tipped)) v.tip(null); const m = !f.i && v.chat.mention(f.id); if (m) { this.say(f, m); f.said = 0; f.rest = t; return f; }
     const l = v.lines?.(f) || (f.done ? (f.next && d.done[f.next] ? w.again.after : f.next && S.asks.some((a) => a.id === f.next && !a.shut) ? w.more : w.after) : f.ask || !d.met[f.id] ? w.near : w.after); f.said = l.length; this.say(f, l[Math.min(f.i, l.length - 1)]); if (!f.done && f.ask && f.i === l.length - 1 && !d.met[f.id]) v.later(1.4, () => this.met(f)); return f;
   }
+  /** somebody else stands in front of them, and would seem to be the one with the question mark */
+  hidden(f) { const S = this.v.S, x = f.x - S.x, z = f.z - S.z, l = f.d || 1; return [...S.held.map((h) => h.life || h.p), ...S.kept.map((h) => h.p), ...this.list.filter((q) => q !== f && !q.gone)].some((q) => { const a = q.x - S.x, b = q.z - S.z, k = (a * x + b * z) / l; return k > 0.4 && k < l - 0.6 && Math.abs(a * z - b * x) / l < 0.42 * Math.max(1, k / 6); }); }
   /** a question mark over those who want something and haven't been asked yet: the two nearest, if you can see them */
   wishes(on, dt) {
     const v = this.v, S = v.S, d = save.village; if (v.fin.on || v.quest || v.reading || !d.done.arch) { v.hud.flags([]); return; }
-    if ((this.look = (this.look || 0) - dt) < 0) { this.look = 0.3; this.want = this.list.filter((f) => f.ask && !f.done && !f.gone && !d.met[f.id] && f.d < 26 && f.front > 0.4 && !S.now.blocked([S.x, S.y + 1.5, S.z], [f.x, f.y + f.h * f.k, f.z])).sort((a, b) => a.d - b.d).slice(0, 2); }
+    if ((this.look = (this.look || 0) - dt) < 0) { this.look = 0.3; this.want = this.list.filter((f) => f.ask && !f.done && !f.gone && !d.met[f.id] && f.d < 26 && f.front > 0.4 && !S.now.blocked([S.x, S.y + 1.5, S.z], [f.x, f.y + f.h * f.k, f.z]) && !this.hidden(f)).sort((a, b) => a.d - b.d).slice(0, 2); }
     v.hud.flags((this.want || []).filter((f) => f !== on && !d.met[f.id]).map((f) => { const p = v.spotOn(f.x, f.y + f.h * f.k + 0.10, f.z); return p && p.x > 4 && p.x < 96 ? { x: p.x, y: p.y, k: clamp(1.25 - p.d * 0.03, 0.6, 1.1) } : null; }).filter(Boolean));
   }
   /** now you know what they want */

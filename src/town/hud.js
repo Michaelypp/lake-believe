@@ -83,7 +83,9 @@ export class TownHud {
   here(text) { if (text === this.hered) return; this.hered = text; this.way.classList.toggle('on', !!text); if (text) this.way.lastChild.textContent = text; }
   /** the way there, out in the world: four corners like the ones in the finder, and how many steps. side: it is off the picture, that way */
   goal(o) {
-    const n = this.goal_; n.classList.toggle('on', !!o); if (!o) return; n.style.left = o.side < 0 ? 'calc(16px + var(--sal))' : o.side > 0 ? 'calc(100% - 16px - var(--sar))' : `${o.x}%`; n.style.top = `${o.y}%`; if (o.side !== this.sided) { this.sided = o.side; n.classList.toggle('left', o.side < 0); n.classList.toggle('right', o.side > 0); }
+    const n = this.goal_; n.classList.toggle('on', !!o); if (!o) return; const z = this.room_(), px = z.w * o.x / 100, py = z.h * o.y / 100;       // not behind her note, and not behind a message
+    if (!o.side && px - 58 < z.r && py - 44 < z.b) o.y = (z.b + 50) / z.h * 100; else if (!o.side && this.pinged && px + 58 > z.w - 344 && py - 44 < 176) o.y = 226 / z.h * 100;
+    n.style.left = o.side < 0 ? 'calc(16px + var(--sal))' : o.side > 0 ? 'calc(100% - 16px - var(--sar))' : `${o.x}%`; n.style.top = `${o.y}%`; if (o.side !== this.sided) { this.sided = o.side; n.classList.toggle('left', o.side < 0); n.classList.toggle('right', o.side > 0); }
     const t = words().steps(o.n); if (t !== this.stepped) { this.stepped = t; n.firstChild.lastChild.textContent = t; }
   }
   /** they would like something from you */
@@ -103,10 +105,14 @@ export class TownHud {
     const w = n.w * o.k + 8, h = n.t * o.k + 14; for (let i = 0; i < 4; i++) { const q = used.find((r) => Math.abs(r[0] - x) < (r[2] + w) / 2 && y - h < r[1] && r[1] - r[3] < y); if (!q) break; const up = q[1] - q[3]; if (up - h > 6) y = up; else y = q[1] + h; }
     used.push([x, y, w, h]); return [x, y];
   }
+  /** how large the picture is, and how much of it her note covers */
+  room_() {
+    if (!this.size || this.size.of !== this.now) { const b = this.slip, on = !this.box.classList.contains('none'); this.size = { of: this.now, w: this.h.over.clientWidth, h: this.h.over.clientHeight, r: on ? this.box.offsetLeft + b.offsetWidth + 26 : 0, b: on ? this.box.offsetTop + b.offsetHeight + 24 : 0 }; }
+    return this.size;
+  }
   /** where a bubble can stand without covering her sentence or the button in the corner */
   room(n, o) {
-    if (!this.size || this.size.of !== this.now) { const b = this.slip, on = !this.box.classList.contains('none'); this.size = { of: this.now, w: this.h.over.clientWidth, h: this.h.over.clientHeight, r: on ? this.box.offsetLeft + b.offsetWidth + 26 : 0, b: on ? this.box.offsetTop + b.offsetHeight + 24 : 0 }; }
-    const under = this.way.classList.contains('on') ? 46 : 0;
+    this.room_(); const under = this.way.classList.contains('on') ? 46 : 0;
     if (!n.w) { n.w = n.firstChild.offsetWidth; n.t = n.firstChild.offsetHeight; }
     const { w: W, h: H, r, b: b0 } = this.size, b = b0 + under, w = n.w * o.k, h = n.t * o.k + 10; let x = Math.max(w / 2 + 12, Math.min(W - w / 2 - 12, W * o.x / 100)), y = Math.max(h + 14, Math.min(H * 0.86, H * o.y / 100));
     if (x - w / 2 < r && y - h < b) { if (r + w / 2 - x < 150 && r + w < W - 90) x = r + w / 2; else y = b + h; }
@@ -129,7 +135,7 @@ export class TownHud {
   posed(src, line) { fill(this.posed_, el('figure', el('img', { src, alt: '' }), el('figcaption.hand', phrases(line)))); restart(this.posed_, 'come'); }
   /** somebody has written something in the group: one line, and the picture it is about, as small as a stamp */
   ping(m) {
-    const n = this.ping_; n.classList.toggle('on', !!m); if (!m) return; if (m.first) fill(n, el('img', { src: m.q.pic || m.ava, alt: '' }), el('span', el('b', { text: m.group }), el('p')), this.g.look.touch ? null : el('kbd', { text: 'G' }));
+    const n = this.ping_; n.classList.toggle('on', !!m); this.pinged = !!m; if (!m) return; if (m.first) fill(n, el('img', { src: m.q.pic || m.ava, alt: '' }), el('span', el('b', { text: m.group }), el('p')), this.g.look.touch ? null : el('kbd', { text: 'G' }));
     const l = n.querySelector('p'); if (!l) return; fill(l, el('b', { text: m.who }), m.text); l.classList.toggle('her', !!m.her); restart(m.first ? n : l, 'come');
   }
   /** what you have in your other hand */

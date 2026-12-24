@@ -81,7 +81,7 @@ export class Alive {
     for (const h of this.list) {
       const L = h.life; if (!L) continue; if (L.due && t > L.due && !v.voiceEnd && !S.up) { L.due = 0; L.mute = false; L.at = t; L.till = 7.5; if (h.id === 'postman') L.key = 'you_postman'; } const a = t - L.at, b = h.p, d = far(S.x, S.z, L.x, L.z), live = a < L.till, act = L.idle ? null : ACTS[h.id];
       L.tip = L.up = L.roll = L.step = 0; L.mesh = L.do = null; L.turn = 6; L.look = h.m.person && live && d < 15 && a > 0.3 ? Math.atan2(S.x - L.x, S.z - L.z) : b.yaw || 0;
-      if (L.text && live) { L.till = Math.max(L.till, Math.min(14, a + 0.4)); if (a > L.say && d < 15 && !S.up && t > (this.hush || 0) && !v.voiceEnd && !v.folk.list.some((f) => f.line && f.must)) { this.say(h, L.text); L.text = null; } } if (L.line && t > L.until) L.line = '';
+      if (L.text && live) { L.till = Math.max(L.till, Math.min(14, a + 0.4)); if (a > L.say && d < 15 && !S.up && t > (this.hush || 0) && !v.voiceEnd && t > (v.turn || 0) && !v.folk.list.some((f) => f.line && f.must)) { this.say(h, L.text); L.text = null; } } if (L.line && t > L.until) L.line = '';
       if (L.stiff || L.row) { L.look = b.yaw || 0; L.till = Math.max(L.till, 9); if (L.row) L.up = 0.10 * Math.sin(Math.PI * clamp((a - 0.6) / 0.3)); } else if (act) act.call(this, h, L, a, dt, d); else if (live && h.m.person && a > 0.2) L.up = 0.05 * Math.abs(Math.sin(a * 6)) * smooth(1.1, 0.5, a);
       if (!live && !L.step && far(L.x, L.z, b.x, b.z) > 0.05) this.walk(L, b.x, b.z, h.id === 'goose' ? 4 : 2.6, dt);
       L.yaw += wrap(L.look - L.yaw) * (1 - Math.exp(-dt * L.turn)); L.k = damp(L.k, live ? 1 : 0, 4, dt);

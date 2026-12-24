@@ -230,13 +230,15 @@ export class Chat {
   /** a small flash, over there */
   draw(dots, lift) { const q = this.pop, u = q && (this.v.t - q.at) / 0.32; if (!q || u > 1) return; dots.push({ x: q.x, y: q.y - lift, z: q.z, size: 0.5 + 0.9 * u, color: [1, 1, 1], alpha: 0.9 * (1 - u) }, { x: q.x, y: q.y - lift, z: q.z, size: 0.14, color: [1, 1, 1], alpha: 1 - u }); }
   /** one message after the other in the corner of the screen, once nobody is talking to you */
+  /** somebody has something to say to you: that can wait in the notebook. What you haven't had time to read comes back later */
+  hush() { const q = this.now; if (!q) return; this.now = null; this.v.hud.ping(null); this.wait = 2.5; if (q.i < 1 && q.t < 2.2) this.queue.unshift(q.q); }
   tick(dt) {
-    const v = this.v; if (this.now) {
-      const q = this.now; if (!v.voiceEnd || q.i < 0) q.t += dt; if (v.S.up) q.t = Math.min(q.t, q.next - 0.4); if (q.t < q.next) return; q.i++; if (q.i >= q.lines.length) { this.now = null; v.hud.ping(null); this.wait = 2.5; return; }
+    const v = this.v; if (this.now && v.voiceEnd) this.hush(); if (this.now) {
+      const q = this.now; q.t += dt; if (v.S.up) q.t = Math.min(q.t, q.next - 0.4); if (q.t < q.next) return; q.i++; if (q.i >= q.lines.length) { this.now = null; v.hud.ping(null); this.wait = 2.5; return; }
       const [who, text] = q.lines[q.i]; q.next = q.t + 1.5 + text.length * (zh() ? 0.13 : 0.05); v.hud.ping({ q: q.q, group: groupName(), her: who === 'granny', who: named(who), ava: this.face(who), text, first: q.i === 0, n: q.i }); v.g.sound.note?.('mallet', 79 + (q.i % 2) * 5, { gain: 0.10, wet: 0.2 }); return;
     }
     if ((this.wait -= dt) > 0 || !this.queue.length || !v.quiet() || v.S.up || v.reading || v.pose.on || v.alive.list.some((h) => h.life?.line || h.life?.cam) || v.folk.list.some((f) => f.line || f.queue.length && t_(f, v))) return;
-    const q = this.queue.shift(); this.log.push(q); save.village.fresh = (save.village.fresh || 0) + 1; v.stash(); v.hud.badge(save.village.fresh); this.now = { q, lines: q.intro ? talk(q) : talk(q).slice(0, 2), i: -1, t: 0, next: 0 };      // the rest of it is in the notebook
+    const q = this.queue.shift(), l = talk(q); if (!this.log.includes(q)) { this.log.push(q); save.village.fresh = (save.village.fresh || 0) + 1; v.stash(); v.hud.badge(save.village.fresh); } this.now = { q, lines: q.intro ? [l[0], ...l.slice(-T().intro.length)] : l.slice(0, 2), i: -1, t: 0, next: 0 };      // the rest of it is in the notebook
   }
   /** after the end */
   close() { if (!this.has('end')) { this.log.push({ id: 'end', by: 'gauger', pic: '', at: 960 }); save.village.fresh = (save.village.fresh || 0) + 1; keep(); } }
