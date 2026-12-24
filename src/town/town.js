@@ -173,21 +173,10 @@ export class Village {
   /* time -------------------------------------------------------------------------------------------- */
   later(secs, fn) { this.queue.push({ at: this.t + secs, fn }); }
   tick(dt, inputDt) {
-    const g = this.g, S = this.S, look = g.look; this.t += dt;
+    const g = this.g; this.t += dt;
     if (g.state !== 'village') { this.ripple(dt); this.fin.tick(dt); return; }
-    const due = this.queue.filter((q) => q.at <= this.t); if (due.length) { this.queue = this.queue.filter((q) => q.at > this.t); for (const q of due) q.fn(); if (!this.S || g.state !== 'village') return; }
-    let dy = look.step(inputDt), go = this.fin.frozen || this.reading ? {} : look.go(); if (this.reading) { dy = 0; look.pitch = this.reading.pitch; }
-    if (this.gaze) { const q = this.gaze; if (this.t > q.until) this.gaze = null; else { const k = 1 - Math.exp(-dt * 6); dy = wrap(q.yaw - S.yaw) * k; look.pitch += (q.pitch - look.pitch) * k; go = {}; } }
-    if (this.winds && S.up) this.crank(this.winds * dt * 9);
-    const wheel = this.turned || 0; this.turned = 0;
-    S.step(dt, { yaw: S.yaw + dy, pitch: look.pitch, right: go.right, ahead: go.ahead, speed: go.speed > 3.5 ? 5.4 : 3.4, wheel });
-    if (S.y !== S.y) return;
-    if (wheel && this.wheelAt !== this.t) { this.wheelAt = this.t; const n = Math.floor(S.tau / 3); if (n !== this.notch) { this.notch = n; g.sound.play('tick', { gain: 0.10, rate: 0.8 + (S.tau / DAY) * 0.6 }); } }
-    for (const e of S.drain()) this.event(e);
-    this.ripple(dt);
-    this.e = damp(this.e, S.up ? 1 : 0, S.up ? 13 : 16, dt); if (Math.abs(this.e - (S.up ? 1 : 0)) < 0.004) this.e = S.up ? 1 : 0;
-    this.bob = damp(this.bob || 0, clamp(S.pace / 3.4) * (S.vy ? 0 : 1), 8, dt);
-    g.lens.blur = damp(g.lens.blur, save.set.calm ? 0 : clamp(-dy / Math.max(dt, 0.001) * 0.006, -0.04, 0.04), 18, dt);
+    if (!this.feet(dt, inputDt)) return;
+    const S = this.S;
     if (this.voiceEnd && this.t > this.voiceEnd) { this.voiceEnd = 0; this.saying = false; this.hud.say(''); }
     this.read();
     for (const a of S.asks) if (a.done && (this.glow[a.id] ?? 0) < 1) this.glow[a.id] = Math.min(1, (this.glow[a.id] || 0) + dt / 3.5);
@@ -199,6 +188,24 @@ export class Village {
     this.orchard(); this.nudge(dt); this.point(); this.mouse(dt);
     this.listen(dt);
     if ((this.saveAt = (this.saveAt || 0) + dt) > 12) { this.saveAt = 0; this.remember(); }
+  }
+  /** what is due, a step, and the camera on its way up or down. false if that has led somewhere else */
+  feet(dt, inputDt) {
+    const g = this.g, S = this.S, look = g.look;
+    const due = this.queue.filter((q) => q.at <= this.t); if (due.length) { this.queue = this.queue.filter((q) => q.at > this.t); for (const q of due) q.fn(); if (!this.S || g.state !== 'village') return false; }
+    let dy = look.step(inputDt), go = this.fin.frozen || this.reading ? {} : look.go(); if (this.reading) { dy = 0; look.pitch = this.reading.pitch; }
+    if (this.gaze) { const q = this.gaze; if (this.t > q.until) this.gaze = null; else { const k = 1 - Math.exp(-dt * 6); dy = wrap(q.yaw - S.yaw) * k; look.pitch += (q.pitch - look.pitch) * k; go = {}; } }
+    if (this.winds && S.up) this.crank(this.winds * dt * 9);
+    const wheel = this.turned || 0; this.turned = 0;
+    S.step(dt, { yaw: S.yaw + dy, pitch: look.pitch, right: go.right, ahead: go.ahead, speed: go.speed > 3.5 ? 5.4 : 3.4, wheel });
+    if (S.y !== S.y) return false;
+    if (wheel && this.wheelAt !== this.t) { this.wheelAt = this.t; const n = Math.floor(S.tau / 3); if (n !== this.notch) { this.notch = n; g.sound.play('tick', { gain: 0.10, rate: 0.8 + (S.tau / DAY) * 0.6 }); } }
+    for (const e of S.drain()) this.event(e);
+    this.ripple(dt);
+    this.e = damp(this.e, S.up ? 1 : 0, S.up ? 13 : 16, dt); if (Math.abs(this.e - (S.up ? 1 : 0)) < 0.004) this.e = S.up ? 1 : 0;
+    this.bob = damp(this.bob || 0, clamp(S.pace / 3.4) * (S.vy ? 0 : 1), 8, dt);
+    g.lens.blur = damp(g.lens.blur, save.set.calm ? 0 : clamp(-dy / Math.max(dt, 0.001) * 0.006, -0.04, 0.04), 18, dt);
+    return true;
   }
   ripple(dt) { for (const r of this.ripples) r.age += dt; this.ripples = this.ripples.filter((r) => r.age < 4); }
 
@@ -225,10 +232,13 @@ export class Village {
     const why = now && !now.done && !now.ready && !this.fin.on && !keeps.some((o) => o.m.useful && !wanted.has(o.id) && !now.parts.some((q) => [].concat(q.of || []).includes(o.id))) ? S.why(now, v) : null; this.whyFor = why && why === this.whyWas ? (this.whyFor || 0) + 0.09 : 0; this.whyWas = why;
     this.want = this.whyFor > 0.35 && why === 'layer'; if (S.know.twice && save.village.heard.twice && !save.village.tips.twice && !S.first && !this.tipped && now?.twice) this.tip('twice');
     H.remark(this.whyFor > 0.35 ? words().why[why] : half.length && !keeps.some((o) => o.m.useful) && !(now && !now.done && (now.part || []).some((q) => q >= 0.5)) ? words().partial : '');
-    // whoever stands in the middle has a name
-    const N = this.names(), mid = v.filter((o) => (N[o.id] || o.id === 'flyer') && o.seen > 0.3 && o.size > 0.07 && Math.hypot(Math.max(0, Math.abs(o.X) - (o.x1 - o.x0) * 0.5), Math.max(0, Math.abs(o.Y) - (o.y1 - o.y0) * 0.5)) < 0.10).sort((a, b) => a.d - b.d)[0], id = mid && (mid.id === 'flyer' ? 'brother' : mid.id); this.stare = id === this.stared ? (this.stare || 0) + 0.09 : 0; this.stared = id; H.who(this.quote && this.t < this.quote.till ? words().quote(this.quote.text) : id && this.stare > 0.25 ? N[id] : id && H.named === N[id] ? N[id] : '');
+    this.naming(v);
     if (!v.length) { this.empty = (this.empty || 0) + 0.09; if (this.empty > 4 && !save.village.tips.wheel2) this.tip('wheel'); }
     if (S.shots >= 1 && !save.village.tips.wheel2 && !this.told_) { this.told_ = true; this.later(2.4, () => { if (S.up && !save.village.tips.wheel2) this.tip('wheel'); }); }
+  }
+  /** whoever stands in the middle has a name */
+  naming(v) {
+    const N = this.names(), mid = v.filter((o) => (N[o.id] || o.id === 'flyer') && o.seen > 0.3 && o.size > 0.07 && Math.hypot(Math.max(0, Math.abs(o.X) - (o.x1 - o.x0) * 0.5), Math.max(0, Math.abs(o.Y) - (o.y1 - o.y0) * 0.5)) < 0.10).sort((a, b) => a.d - b.d)[0], id = mid && (mid.id === 'flyer' ? 'brother' : mid.id); this.stare = id === this.stared ? (this.stare || 0) + 0.09 : 0; this.stared = id; this.hud.who(this.quote && this.t < this.quote.till ? words().quote(this.quote.text) : id && this.stare > 0.25 ? N[id] : id && this.hud.named === N[id] ? N[id] : '');
   }
   /** where the finder is on the screen */
   rect() { const S = this.S, e = this.e, k = 0.55 + 0.45 * easeOut(e), w = S.fx * k, h = S.fy * k, y = 0.5 - h / 2 + 0.012 - (1 - easeOut(e)) * 0.42; return [0.5 - w / 2, y, w, h]; }

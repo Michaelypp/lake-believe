@@ -86,7 +86,7 @@ async function card(v, a, k) {
 }
 
 /** drawn from memory, sixty years later, with a ball-point pen */
-export function drawMap(c, v) {
+export function drawMap(c, v, o = {}) {
   const w = words(), S = v.S, W = Math.min(1100, c.clientWidth || 900), k = Math.min(2, devicePixelRatio || 1), fx = (a) => (a < -48 ? -48 + (a + 48) * 0.55 : a > 56 ? 56 + (a - 56) * 0.55 : a), fz = (b) => (b < -62 ? -62 + (b + 62) * 0.42 : b), x0 = fx(-72), x1 = fx(72), z0 = fz(-152), z1 = 64, H = Math.round(W * (z1 - z0) / (x1 - x0)); c.width = W * k; c.height = H * k; c.style.aspectRatio = `${W} / ${H}`;
   const x = c.getContext('2d'), s = W / (x1 - x0), X = (a) => (fx(a) - x0) * s, Z = (b) => (fz(b) - z0) * s, ink = '#33507e', red = '#d9482f'; x.scale(k, k);
   let seed = 7; const r = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647 - 0.5; };
@@ -119,6 +119,12 @@ export function drawMap(c, v) {
   line(Array.from({ length: 11 }, (_, i) => [WELL[0] + Math.sin(i / 10 * 6.283) * 1.2, WELL[1] + Math.cos(i / 10 * 6.283) * 1.2]), { w: 2.6 });
   const L = w.places; for (const [t, a, b] of [[L.arch, 0, 53.4], [L.rice, -14.6, 34.6], [L.tea, -16.2, 9.6 + 4], [L.photo, 16.6, 25.4], [L.bridge, 7.6, 0], [L.well, 11.4, -21.6], [L.tree, -7, -27.6], [L.stage, 0, -41.8], [L.tower, 25, -53.4], [L.school, 38, -31.4], [L.home, HOME[0], HOME[1] - 7], [L.canal, 40, 0.4], [L.pagoda, PEAK.x + 11, PEAK.z + 4], [L.fields, -60, -45]]) text(t, a, b, big);
   line([[-1.8, 59.4], [0, 61.6], [1.8, 59.4]], { c: red, w: 2.4 }); text(L.hill, lang.id === 'zh' ? -11 : -14, 60.4, big, red);
+  if (o.pins) {      // where the camera stood, and where it stood sixty years before
+    const want = o.pins.find((q) => q.here), blue = '#2b62ea'; x.lineWidth = 2; for (const q of o.pins) { if (q.here || !want) continue; x.setLineDash([5, 5]); x.strokeStyle = 'rgba(43,98,234,.8)'; x.beginPath(); x.moveTo(X(q.x), Z(q.z)); x.lineTo(X(want.x), Z(want.z)); x.stroke(); } x.setLineDash([]);
+    if (want) { const a = X(want.x), b = Z(want.z), R = big * 2.6; x.fillStyle = 'rgba(217,72,47,.20)'; x.beginPath(); x.moveTo(a, b); x.arc(a, b, R, want.yaw - Math.PI / 2 - 0.36, want.yaw - Math.PI / 2 + 0.36); x.closePath(); x.fill(); x.fillStyle = red; x.strokeStyle = '#fff'; x.lineWidth = 3; x.beginPath(); x.arc(a, b, big * 0.62, 0, 7); x.stroke(); x.fill(); }
+    for (const q of o.pins) { if (q.here) continue; const a = X(q.x), b = Z(q.z); x.fillStyle = blue; x.strokeStyle = '#fff'; x.lineWidth = 2.5; x.beginPath(); x.arc(a, b, big * 0.58, 0, 7); x.stroke(); x.fill(); x.fillStyle = '#fff'; x.font = `900 ${big * 0.8}px Round, sans-serif`; x.textAlign = 'center'; x.fillText(String(q.n), a, b + 1); }
+    return { X, Z, k, W, H };
+  }
   // who is still waiting for something, and you
   if (!v.fin.on) for (const f of FOLK) { if (!f.ask || !save.village.met[f.id] || save.village.done[f.ask]) continue; x.fillStyle = '#ffcb2b'; x.beginPath(); x.arc(X(f.x), Z(f.z), big * 0.62, 0, 7); x.fill(); x.fillStyle = '#17131f'; x.font = `900 ${big * 0.85}px Round, sans-serif`; x.textAlign = 'center'; x.fillText('?', X(f.x), Z(f.z) + 1); }
   x.save(); x.translate(X(S.x), Z(Math.min(61, S.z))); x.rotate(S.yaw); x.fillStyle = red; x.strokeStyle = '#fff'; x.lineWidth = 3; x.beginPath(); x.moveTo(0, -13); x.lineTo(9, 10); x.lineTo(0, 5); x.lineTo(-9, 10); x.closePath(); x.stroke(); x.fill(); x.restore(); text(w.here, Math.min(44, Math.max(-38, S.x)) + (S.z > 56 ? 10 : 0), S.z > 56 ? 57.6 : S.z + 4.4, big * 0.9, red);

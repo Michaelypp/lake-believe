@@ -27,6 +27,8 @@ import { unpackSaying, sayingsIn } from './core/sayings.js';
 import { STORY, ROLL } from './core/story.js';
 import { LEVELS } from './core/levels.js';
 import { Village } from './town/town.js';
+import { Where } from './town/where.js';
+import { unpack as unpackSpot } from './town/spot.js';
 import { fovFor } from './core/walk.js';
 import { decode as decodeSame, dailyPicture } from './core/same.js';
 import { MESH_INFO } from './gfx/meshes.js';
@@ -48,6 +50,7 @@ export class Game {
     this.story = new Story(this, this.walk.hud);
     this.saying = new Saying(this, this.walk.hud);
     this.village = new Village(this);
+    this.where = new Where(this);         // the same town, with a photograph in your hand
     this.town = null;                    // set while you are in it
     this.walker = null;
     this.state = 'boot';
@@ -106,6 +109,9 @@ export class Game {
     const riddle = unpackSaying(h), say = /^#say(?:-([a-z]+))?$/.exec(h);
     if (riddle) return go(() => this.saying.guess(riddle));
     if (say) return go(() => (sayingsIn(lang.id).includes(say[1]) ? this.saying.play(say[1]) : this.saying.open()));
+    const spot = /^#w-([0-9a-zA-Z_-]{11})$/.exec(h), day = /^#where(?:-(\d{1,5}))?$/.exec(h);
+    if (spot && unpackSpot(spot[1])) return go(() => this.where.sent(spot[1]));
+    if (day) return go(() => this.where.daily(day[1] ? Math.min(Number(day[1]), today()) : today()));
     if (h === '#today') return go(() => this.startToday());
     if (h === '#village') return go(() => this.village.open());
     if (h === '#album') return go(() => (save.story.through ? this.openBook() : this.story.open()));

@@ -5,7 +5,7 @@ import { T, lang, num, thingName, kindName, kindRule, gearName, gearRule } from 
 import { KINDS, GEAR, GEAR_SLOTS, CAMERAS, WEATHER } from '../core/kinds.js';
 import { DAYS } from '../core/week.js';
 import { save, keep, wipe, today, loadWeek } from '../save.js';
-import { holiday } from '../core/daily.js';
+import { holiday, DAY_ONE } from '../core/daily.js';
 import { albumName, drawAlbum, saveCanvas, save as saveFile, copy, squares, encode } from '../album.js';
 import { shoot, filmType } from '../film.js';
 import { noteArt } from './hud.js';
@@ -20,6 +20,7 @@ import { wordsNow, phrase } from './words.js';
 import { tale, pageText } from './tale.js';
 import { STORY, PHOTOS } from '../core/story.js';
 import { words as townWords } from '../town/words.js';
+import { spotOf } from '../town/spots.js';
 
 
 const icon = (html) => el('span', { html });
@@ -33,7 +34,8 @@ export class Screens {
     const begun = Object.keys(save.walk.done).length > 0;
     const v = save.village, vw = townWords(), town = Object.keys(v?.done || {}).length || v?.pos, main = el('button.btn.main', { onclick: () => g.village.open() }, town ? vw.again : vw.enter);
     const st = save.story, tl = tale(), album = el('button.btn.light', { onclick: () => (st.through ? g.openBook() : g.story.open()) }, vw.album, !st.through && st.told ? el('span.fest', { text: tl.pageN(st.at + 1) }) : null);      // always by its name
-    const picture = [u.picture, holiday(today()) ? el('span.fest', { text: t.holidays[holiday(today())][0] }) : save.same[today()] && el('span.fest', { text: `${save.same[today()].p}%` })];
+    // the photograph of the day, pinned to the sky
+    const W = vw.where, n = today(), mark = save.where.days[n], todays = el(`button.todays${mark ? '.done' : ''}`, { onclick: () => g.where.daily(), 'aria-label': `${W.dayly}. ${W.name}` }, el('i', { style: { backgroundImage: `url(assets/where/${spotOf(n)}.jpg)` } }), el('span.hand', { text: W.name }), el('b', { text: mark ? W.points(mark.p) : W.date(new Date(DAY_ONE + (n - 1) * 864e5)) }));
     const s = el(`div.screen.title${g.village?.shown ? '.evening' : ''}`, { 'aria-label': t.title },
       el('h1', { text: t.title }),
       el('div.corner-r',
@@ -42,11 +44,10 @@ export class Screens {
         el('button.round', { html: UI_ICON.book, 'aria-label': u.book, title: u.book, onclick: () => this.guide() }),
         el('button.round', { html: UI_ICON.gear, 'aria-label': u.settings, title: u.settings, onclick: () => this.settings() })),
       el('p.line', { text: t.tagline }),
-      el('div.row', main, album),
+      el('div.row', main, todays, album),
       el('div.row.small',
         el('button.btn', { onclick: () => g.saying.open() }, wordsNow().name),
         (begun || st.told) && el('button.btn', { onclick: () => this.roll() }, u.roll),
-        el('button.btn', { onclick: () => g.startToday() }, picture),
         el('button.btn', { onclick: () => g.startStroll() }, u.stroll),
         el('button.btn', { onclick: () => this.seven() }, u.seven)),
       g.look.touch && 'DeviceOrientationEvent' in window && window.isSecureContext && el('button.cam.stand', { 'aria-pressed': String(!!g.look.gyro), onclick: async (e) => { const b = e.currentTarget, on = !g.look.gyro; const ok = await g.setGyro(on); b.setAttribute('aria-pressed', String(!!g.look.gyro)); this.hud.toast(on ? (ok ? u.standOn : u.standNo) : u.lookTouch); } }, icon(UI_ICON.turn), u.stand),
