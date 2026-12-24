@@ -2,7 +2,6 @@
 import { words } from './words.js';
 import { HOUSES, STAGE, TOWER, TREE, WELL, HOME } from './map.js';
 import { fields, PEAK, pathX, SCARECROW } from './country.js';
-import { pack } from './spot.js';
 import { Solids } from './sim.js';
 import { FOLK } from './folk.js';
 import { LOST } from './lost.js';
@@ -52,7 +51,7 @@ function compare(v, a) {
   const move = (e) => { const r = box.getBoundingClientRect(); put((e.clientX - r.left) / r.width); }; let on = false;
   box.addEventListener('pointerdown', (e) => { e.preventDefault(); on = true; box.setPointerCapture(e.pointerId); move(e); }); box.addEventListener('pointermove', (e) => { if (on || e.pointerType === 'mouse') move(e); }); for (const q of ['pointerup', 'pointercancel']) box.addEventListener(q, () => { on = false; });
   const said = a.by ? [w.wish[a.id]] : [w.asks[a.id][0], w.asks[a.id][1]];
-  close = g.screens.sheet(el('div.vtwo', box, el('div', said.map((t, i) => el(`p.hand${i ? '.vafter' : ''}`, { text: t })), el('div.row', el('button.btn.main', { onclick: async () => { const r = await saveCanvas(await card(v, a, k), `huli-${a.id}.jpg`); g.hud.toast(r === 'no' ? w.cantSave : w.saved); } }, w.save), filmType() && d.cam ? el('button.btn.light', { onclick: () => { close(); film(v, a); } }, w.clip) : null, ask ? el('button.btn.light', { onclick: () => g.where.post(w.where.dareText, g.where.link(pack(ask))) }, w.where.dare) : null, el('button.btn.ghost', { onclick: () => close() }, w.close)))));
+  close = g.screens.sheet(el('div.vtwo', box, el('div', said.map((t, i) => el(`p.hand${i ? '.vafter' : ''}`, { text: t })), el('div.row', el('button.btn.main', { onclick: async () => { const r = await saveCanvas(await card(v, a, k), `huli-${a.id}.jpg`); g.hud.toast(r === 'no' ? w.cantSave : w.saved); } }, w.save), filmType() && d.cam ? el('button.btn.light', { onclick: () => { close(); film(v, a); } }, w.clip) : null, ask ? el('button.btn.light', { onclick: () => g.where.dare(v.again(d, 720)[0].toDataURL('image/jpeg', 0.86), ask) }, w.where.dare) : null, el('button.btn.ghost', { onclick: () => close() }, w.close)))));
   setTimeout(() => { try { const [t, n] = v.again(d, 900); then.src = t.toDataURL('image/jpeg', 0.9); now.src = n.toDataURL('image/jpeg', 0.9); } catch { /* the small ones will do */ } }, 60);
 }
 /** a picture somebody else has taken of you */
@@ -123,10 +122,12 @@ export function drawMap(c, v, o = {}) {
   line(Array.from({ length: 11 }, (_, i) => [WELL[0] + Math.sin(i / 10 * 6.283) * 1.2, WELL[1] + Math.cos(i / 10 * 6.283) * 1.2]), { w: 2.6 });
   const L = w.places; for (const [t, a, b] of [[L.arch, 0, 53.4], [L.rice, -14.6, 34.6], [L.tea, -16.2, 9.6 + 4], [L.photo, 16.6, 25.4], [L.bridge, 7.6, 0], [L.well, 11.4, -21.6], [L.tree, -7, -27.6], [L.stage, 0, -41.8], [L.tower, 25, -53.4], [L.school, 38, -31.4], [L.home, HOME[0], HOME[1] - 7], [L.canal, 40, 0.4], [L.pagoda, PEAK.x + 11, PEAK.z + 4], [L.fields, -60, -45]]) text(t, a, b, big);
   line([[-1.8, 59.4], [0, 61.6], [1.8, 59.4]], { c: red, w: 2.4 }); text(L.hill, lang.id === 'zh' ? -11 : -14, 60.4, big, red);
-  if (o.pins) {      // where the camera stood, and where it stood sixty years before
-    const want = o.pins.find((q) => q.here), blue = '#2b62ea'; x.lineWidth = 2; for (const q of o.pins) { if (q.here || !want) continue; x.setLineDash([5, 5]); x.strokeStyle = 'rgba(43,98,234,.8)'; x.beginPath(); x.moveTo(X(q.x), Z(q.z)); x.lineTo(X(want.x), Z(want.z)); x.stroke(); } x.setLineDash([]);
-    if (want) { const a = X(want.x), b = Z(want.z), R = big * 2.6; x.fillStyle = 'rgba(217,72,47,.20)'; x.beginPath(); x.moveTo(a, b); x.arc(a, b, R, want.yaw - Math.PI / 2 - 0.36, want.yaw - Math.PI / 2 + 0.36); x.closePath(); x.fill(); x.fillStyle = red; x.strokeStyle = '#fff'; x.lineWidth = 3; x.beginPath(); x.arc(a, b, big * 0.62, 0, 7); x.stroke(); x.fill(); }
-    for (const q of o.pins) { if (q.here) continue; const a = X(q.x), b = Z(q.z); x.fillStyle = blue; x.strokeStyle = '#fff'; x.lineWidth = 2.5; x.beginPath(); x.arc(a, b, big * 0.58, 0, 7); x.stroke(); x.fill(); x.fillStyle = '#fff'; x.font = `900 ${big * 0.8}px Round, sans-serif`; x.textAlign = 'center'; x.fillText(String(q.n), a, b + 1); }
+  if (o.pins) {      // where the camera stood sixty years ago, where you thought it did, and the way you walked
+    const blue = '#2b62ea', dot = (q, col, r, n) => { x.fillStyle = col; x.strokeStyle = '#fff'; x.lineWidth = 2.5; x.beginPath(); x.arc(X(q.x), Z(q.z), big * r, 0, 7); x.stroke(); x.fill(); if (!n) return; x.fillStyle = '#fff'; x.font = `900 ${big * 0.8}px Round, sans-serif`; x.textAlign = 'center'; x.fillText(String(n), X(q.x), Z(q.z) + 1); };
+    if (o.track?.length > 1) { x.strokeStyle = 'rgba(43,98,234,.62)'; x.lineWidth = 2.6; x.beginPath(); o.track.forEach(([a, b], i) => (i ? x.lineTo(X(a), Z(b)) : x.moveTo(X(a), Z(b)))); x.stroke(); }
+    x.lineWidth = 2; x.setLineDash([5, 5]); x.strokeStyle = red; for (const { want, got } of o.pins) for (const q of got) { x.beginPath(); x.moveTo(X(q.x), Z(q.z)); x.lineTo(X(want.x), Z(want.z)); x.stroke(); } x.setLineDash([]);
+    for (const { want } of o.pins) { const a = X(want.x), b = Z(want.z); x.fillStyle = 'rgba(217,72,47,.20)'; x.beginPath(); x.moveTo(a, b); x.arc(a, b, big * 2.6, want.yaw - Math.PI / 2 - 0.36, want.yaw - Math.PI / 2 + 0.36); x.closePath(); x.fill(); }
+    for (const { got } of o.pins) for (const q of got) dot(q, blue, q.n ? 0.58 : 0.34, q.n); for (const { want } of o.pins) dot(want, red, 0.62, want.n);
     return { X, Z, k, W, H };
   }
   // who is still waiting for something, and you

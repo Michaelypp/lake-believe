@@ -109,9 +109,10 @@ export class Game {
     const riddle = unpackSaying(h), say = /^#say(?:-([a-z]+))?$/.exec(h);
     if (riddle) return go(() => this.saying.guess(riddle));
     if (say) return go(() => (sayingsIn(lang.id).includes(say[1]) ? this.saying.play(say[1]) : this.saying.open()));
-    const spot = /^#w-([0-9a-zA-Z_-]{11})$/.exec(h), day = /^#where(?:-(\d{1,5}))?$/.exec(h);
-    if (spot && unpackSpot(spot[1])) return go(() => this.where.sent(spot[1]));
-    if (day) return go(() => this.where.daily(day[1] ? Math.min(Number(day[1]), today()) : today()));
+    const spot = /^#w-([0-9a-zA-Z_-]{11})(?:\.(\d{1,3}))?$/.exec(h), day = /^#where(?:-(\d{1,5})(?:\.(\d{1,3}))?)?$/.exec(h), fives = /^#five(?:-([a-z0-9]{4})(?:\.(\d{1,3}))?)?$/.exec(h);      // after the dot: what the friend made of it
+    if (spot && unpackSpot(spot[1])) return go(() => this.where.sent(spot[1], Number(spot[2]) || 0));
+    if (day) return go(() => this.where.daily(day[1] ? Math.min(Number(day[1]), today()) : today(), Number(day[2]) || 0));
+    if (fives) return go(() => this.where.roll(fives[1], Number(fives[2]) || 0));
     if (h === '#today') return go(() => this.startToday());
     if (h === '#village') return go(() => this.village.open());
     if (h === '#album') return go(() => (save.story.through ? this.openBook() : this.story.open()));

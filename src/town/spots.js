@@ -1,5 +1,8 @@
 // The photographs. Each of them was found by a machine that walked all over the village at every hour of the day, and then
 // chosen by eye. One: you see at once where that is. Two: you have to look. Three: a wall, a tree, and the light on it.
+import { HOUR } from './paths.js';
+import { unpack } from './spot.js';
+
 const LISTS = [
   `vyHd29Y8wkV waB5zK5TYuK DwNky01EdVK rOot21J8bau wkUU6v_ngaq LaBL29Z7Nxw wuK4ybXof51 AIqGy2eocp2 oGz02bVDJJ4
    JsqXy2-nD58 tGRn5sq7kb9 DQIo21T8duG vSvU285TLPX FIpE22N7SnQ wEPP33VEEb- huymxReDDvo N-G21TpEpLB wOElym9ncEb
@@ -47,4 +50,13 @@ export function spotOf(day) {
 }
 /** another one that you haven't seen, and the more of them you have found, the harder it may be */
 export function loose(seen, n, dice = Math.random) { const from = LISTS[Math.floor(dice() * (n < 3 ? 1 : n < 7 ? 2 : 3))], fresh = from.filter((c) => !seen.includes(c)), l = fresh.length ? fresh : from; return l[Math.floor(dice() * l.length)]; }
+/** five for one roll of film, each of them a walk away from the one before and at another hour. The same four letters, the same five */
+export function five(id) {
+  let h = 2166136261; for (const c of id) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; const dice = () => { h = h + 0x6d2b79f5 >>> 0; let t = Math.imul(h ^ h >>> 15, 1 | h); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const out = []; for (const k of [0, 0, 1, 1, 2]) {
+    const a = out.length && unpack(out[out.length - 1]), l = LISTS[k].filter((c) => !out.includes(c)), near = a ? l.filter((c) => { const q = unpack(c), d = Math.hypot(q.x - a.x, q.z - a.z); return d > 18 && d < 72 && Math.abs(q.tau - a.tau) > HOUR; }) : l, from = near.length ? near : l; out.push(from[Math.floor(dice() * from.length)]);
+  } return out;
+}
+/** a new one: letters nobody mixes up when reading them out */
+export const rollId = (dice = Math.random) => Array.from({ length: 4 }, () => 'bcdfghjkmnpqrstvwxyz23456789'[Math.floor(dice() * 28)]).join('');
 export const ALL = LISTS;

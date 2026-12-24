@@ -2,8 +2,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pack, unpack, apart, points, squares, FOUND } from '../src/town/spot.js';
-import { ALL, spotOf, loose } from '../src/town/spots.js';
-import { DAY } from '../src/town/paths.js';
+import { ALL, spotOf, loose, five, rollId } from '../src/town/spots.js';
+import { DAY, HOUR } from '../src/town/paths.js';
+import { qr } from '../src/qr.js';
+import { createHash } from 'node:crypto';
 import { world } from '../tools/sim/village.mjs';
 import fs from 'node:fs';
 
@@ -36,4 +38,17 @@ test('visitors don’t touch the story of the one who lives here', async () => {
   let store = {}; globalThis.localStorage = { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = v; } }; const m = await import('../src/save.js?guest'), mine = m.save.village; mine.done.arch = 1;
   m.visit({ told: true, done: { bridge: 1 } }); m.save.where.n = 4; m.keep(); let d = JSON.parse(store['lake-believe.v1']); assert.deepEqual(Object.keys(d.village.done), ['arch']); assert.equal(d.where.n, 4); m.visit({ done: {} }); m.home(); assert.equal(m.save.village, mine); m.home(); assert.equal(m.save.village, mine);
   m.keep(); d = JSON.parse(store['lake-believe.v1']); assert.deepEqual(Object.keys(d.village.done), ['arch']);
+});
+test('four letters are five photographs, the same five for everybody, each a walk away from the one before', () => {
+  const r = rnd(11); for (let i = 0; i < 400; i++) {
+    const id = rollId(r), l = five(id), q = l.map(unpack); assert.match(id, /^[a-z0-9]{4}$/); assert.deepEqual(five(id), l); assert.equal(new Set(l).size, 5); assert.deepEqual(l.map((c) => ALL.findIndex((a) => a.includes(c))), [0, 0, 1, 1, 2]);
+    for (let k = 1; k < 5; k++) { const d = Math.hypot(q[k].x - q[k - 1].x, q[k].z - q[k - 1].z); assert.ok(d > 18 && d < 72, `${id}: ${d} m`); assert.ok(Math.abs(q[k].tau - q[k - 1].tau) > HOUR, id); }
+  }
+  assert.deepEqual(five('bcdf'), ['ywrky22U5ir', 'JCubyu-U10k', 'LYM9y39UAts', 'MKCoyb9npNo', 'CKNt22Y7XHP'], 'links that have been sent must go on leading to the same five');
+});
+test('the square on a picture is one that phones can read', () => {
+  // compared with two other encoders and a reader when it was written; it may not change by a single dot
+  const of = (t) => createHash('sha1').update(qr(t).map((r) => r.join('')).join('\n')).digest('hex').slice(0, 12);
+  for (const [t, size, hash] of [['https://michaelypp.github.io/lake-believe/#w-IQFF20281_o', 33, 'd7e18fb78920'], ['https://michaelypp.github.io/lake-believe/#five-bcdf.412', 33, '90fcb8c79ff4'], ['湖里湖涂', 21, 'cb856a3a2690'], ['x'.repeat(106), 41, '799e670fc573']]) { assert.equal(qr(t).length, size); assert.equal(of(t), hash, t); }
+  assert.equal(qr('x'.repeat(107)), null);
 });
