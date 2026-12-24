@@ -30,7 +30,7 @@ export class Pose {
   }
   tick(dt) {
     const v = this.v, S = v.S, p = this.on;
-    if (!p) { if ((this.look -= dt) < 0) { this.look = 0.2; const q = v.g.state === 'village' && v.t > v.busy ? this.find() : null; this.who = q; v.hud.posing(!!q); if (q && !save.village.tips.pose && !v.tipped && !v.voiceEnd) { save.village.tips.pose = 1; v.tip('pose', 6); } } return; }
+    if (!p) { if ((this.look -= dt) < 0) { this.look = 0.2; const q = v.g.state === 'village' && v.t > v.busy ? this.find() : null; this.who = q; this.rest = S.pace > 0.5 ? 0 : (this.rest || 0) + 1; v.hud.posing(!!q && this.rest > 3 && (v.tipped === 'pose' || v.quiet())); if (q && !save.village.tips.pose && !v.tipped && v.quiet()) { save.village.tips.pose = 1; v.tip('pose', 6); } } return; }
     p.t += dt; const g = v.g, s = g.sound, run = clamp(p.t / p.run); p.x = p.from[0] + (p.at.x - p.from[0]) * run; p.z = p.from[1] + (p.at.z - p.from[1]) * run; const y = S.now.floor(p.x, p.z, p.y + 0.7); if (y > -20) p.y += (y - p.y) * Math.min(1, dt * 14);
     if (run < 1) { p.yaw = Math.atan2(p.at.x - p.from[0], p.at.z - p.from[1]); if ((p.step += dt) > 0.21) { p.step = 0; if (S.water > p.y) v.ripples.push({ x: p.x, z: p.z, age: 0, k: 0.4 }); v.noise('plop', p.x, p.z, 0.10, 1.4 + Math.random() * 0.4, 0.2); } } else p.yaw += wrap(Math.atan2(S.x - p.x, S.z - p.z) - p.yaw) * (1 - Math.exp(-dt * 14));
     const n = Math.floor((p.t - p.run - 0.25) / 0.62); if (n >= 0 && n < 3 && n !== p.n) { p.n = n; s.play('tick', { gain: 0.36, rate: 1.1 + n * 0.12 }); v.hud.count(3 - n); }

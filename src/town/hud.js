@@ -15,8 +15,8 @@ export class TownHud {
     this.first_ = el('i.vneedle.vfirst'); this.sun = el('i.vsun'); this.lit_ = el('i.vband'); this.strip = el('div.vstrip', { 'aria-hidden': 'true' }, el('div.vrule', this.lit_, this.ticks, this.first_, this.sun, this.needle));
     this.layer_ = el('button.vlayer', { onclick: () => this.onLayer?.() }, el('b', { text: 'X' }), el('i'), el('span'));
     this.who_ = el('div.vwho.hand'); this.finder = el('div.vfinder', el('i.vgrid'), this.marks, this.who_, this.note, el('div.vtop', this.time), this.strip);
-    this.slip = el('button.vslip.hand', { onclick: () => this.onTurn?.(1) }); this.query = el('button.vask', { onclick: () => this.onAsk?.() }, '?'); this.way = el('div.vway', el('i'), el('span')); this.box = el('div.vbox', el('div.vpad', this.slip, this.query), this.way);
-    this.talk = el('div.vtalk'); this.said = [];
+    this.slip = el('button.vslip.hand', { onclick: () => this.onTurn?.(1) }); this.query = el('button.vask', { onclick: () => this.onAsk?.() }, '?'); this.way = el('div.vway', el('i'), el('span')); this.goal_ = el('div.vgoal', { 'aria-hidden': 'true' }, el('b', el('i'), el('span'))); this.box = el('div.vbox', el('div.vpad', this.slip, this.query), this.way);
+    this.talk = el('div.vtalk'); this.said = []; this.flags_ = [];
     this.last = el('div.vlast');
     this.tip = el('div.vtip', { role: 'status' }); this.found_ = el('div.vfound', { role: 'status' }); this.poseb = el('button.vposeb', { onclick: () => this.onPose?.() }, el('b', { text: 'V' }), el('span')); this.three = el('div.vthree', { 'aria-hidden': 'true' }); this.posed_ = el('div.vposed'); this.wet_ = el('div.vwet', { 'aria-hidden': 'true' }); this.ping_ = el('button.vping', { onclick: () => this.onGroup?.() }); this.badge_ = el('b.vbadge', { 'aria-hidden': 'true' }); this.carry_ = el('div.vcarry');
     this.voice = el('div.voice.phone', el('i', el('img', { alt: '' })), el('p.hand', { role: 'status' }));
@@ -33,10 +33,10 @@ export class TownHud {
   show(town) {
     this.t = town; this.voice.querySelector('img').src = this.g.icon('granny', 'blue');
     this.pause.setAttribute('aria-label', words().book); this.down.setAttribute('aria-label', words().close); this.query.setAttribute('aria-label', words().askHer);
-    this.h.over.append(this.wet_, this.carry_, this.talk, this.finder, this.box, this.last, this.tip, this.found_, this.three, this.posed_, this.voice); this.h.root.append(this.poseb, this.layer_); this.layered = null; this.layer(0); this.ghost(null); this.poseb.lastChild.textContent = words().pose; this.posing(false); fill(this.posed_); this.bubbles([]); this.arrow(null); this.band(null); fill(this.last); this.none(); this.h.root.append(this.pause, this.down, this.ring, this.ping_); this.pause.append(this.badge_); this.ping(null);
+    this.h.over.append(this.wet_, this.carry_, this.goal_, this.talk, this.finder, this.box, this.last, this.tip, this.found_, this.three, this.posed_, this.voice); this.h.root.append(this.poseb, this.layer_); this.layered = null; this.layer(0); this.ghost(null); this.poseb.lastChild.textContent = words().pose; this.posing(false); fill(this.posed_); this.bubbles([]); this.flags([]); this.here(''); this.goal(null); this.band(null); fill(this.last); this.none(); this.h.root.append(this.pause, this.down, this.ring, this.ping_); this.pause.append(this.badge_); this.ping(null);
     this.stick(null); this.say(''); this.hint(''); this.lit = '';
   }
-  hide() { this.sum(null); fill(this.wet_); this.mail_?.remove(); this.mail_ = null; for (const n of [this.wet_, this.carry_, this.talk, this.finder, this.box, this.last, this.tip, this.found_, this.three, this.posed_, this.poseb, this.layer_, this.voice, this.pause, this.down, this.ring, this.ping_]) n.remove(); }
+  hide() { this.sum(null); fill(this.wet_); this.mail_?.remove(); this.mail_ = null; for (const n of [this.wet_, this.carry_, this.goal_, this.talk, this.finder, this.box, this.last, this.tip, this.found_, this.three, this.posed_, this.poseb, this.layer_, this.voice, this.pause, this.down, this.ring, this.ping_]) n.remove(); }
 
   /** e: how far up the camera is, 0 to 1. rect: where the picture stands, in the picture's own measure from the lower left */
   raise(e, rect) {
@@ -53,7 +53,7 @@ export class TownHud {
   /** corners around what will come along */
   frame(list) {
     while (this.pool.length < list.length) { const n = el('i.vmark'); this.pool.push(n); this.marks.append(n); }
-    this.pool.forEach((n, i) => { const o = list[i]; n.classList.toggle('on', !!o); if (!o) return; const x0 = Math.max(-0.97, o.x0), x1 = Math.min(0.97, o.x1), y0 = Math.max(-0.97, o.y0), y1 = Math.min(0.97, o.y1); Object.assign(n.style, { left: `${(x0 * 0.5 + 0.5) * 100}%`, width: `${(x1 - x0) * 50}%`, bottom: `${(y0 * 0.5 + 0.5) * 100}%`, height: `${(y1 - y0) * 50}%` }); n.classList.toggle('part', !!o.wanted); n.classList.toggle('half', !!o.half); });
+    this.pool.forEach((n, i) => { const o = list[i]; n.classList.toggle('on', !!o); if (!o) return; const x0 = Math.max(-0.97, o.x0), x1 = Math.min(0.97, o.x1), y0 = Math.max(-0.97, o.y0), y1 = Math.min(0.97, o.y1); Object.assign(n.style, { left: `${(x0 * 0.5 + 0.5) * 100}%`, width: `${(x1 - x0) * 50}%`, bottom: `${(y0 * 0.5 + 0.5) * 100}%`, height: `${(y1 - y0) * 50}%` }); n.classList.toggle('part', !!o.wanted); n.classList.toggle('half', !!o.half); n.classList.toggle('need', !!o.need); });
   }
   /** the picture that is on this piece of film already, and its hour */
   ghost(cv, tau) {
@@ -79,8 +79,18 @@ export class TownHud {
   none() { fill(this.slip); this.box.classList.add('none'); this.now = null; }
   /** a lighter piece of the film: it was some time in there */
   band(hours) { const k = hours ? hours.join() : ''; if (k === this.banded) return; this.banded = k; this.lit_.classList.toggle('on', !!hours); if (hours) Object.assign(this.lit_.style, { left: `${(hours[0] - 6.15) / 16 * 100}%`, width: `${(hours[1] - hours[0] + 0.3) / 16 * 100}%` }); }
-  /** which way, and how many steps. 'here' when you are there */
-  arrow(a, steps) { const w = this.way; w.classList.toggle('on', a !== null); if (a === null) return; const here = a === 'here'; w.classList.toggle('here', here); if (!here) w.firstChild.style.transform = `rotate(${a}rad)`; const t = here ? '' : words().steps(steps); if (t !== this.stepped) { this.stepped = t; w.lastChild.textContent = t; } }
+  /** it was somewhere round here */
+  here(text) { if (text === this.hered) return; this.hered = text; this.way.classList.toggle('on', !!text); if (text) this.way.lastChild.textContent = text; }
+  /** the way there, out in the world: four corners like the ones in the finder, and how many steps. side: it is off the picture, that way */
+  goal(o) {
+    const n = this.goal_; n.classList.toggle('on', !!o); if (!o) return; n.style.left = o.side < 0 ? 'calc(16px + var(--sal))' : o.side > 0 ? 'calc(100% - 16px - var(--sar))' : `${o.x}%`; n.style.top = `${o.y}%`; if (o.side !== this.sided) { this.sided = o.side; n.classList.toggle('left', o.side < 0); n.classList.toggle('right', o.side > 0); }
+    const t = words().steps(o.n); if (t !== this.stepped) { this.stepped = t; n.firstChild.lastChild.textContent = t; }
+  }
+  /** they would like something from you */
+  flags(list) {
+    while (this.flags_.length < list.length) { const n = el('div.vflag', el('b', { text: '?' })); this.flags_.push(n); this.talk.append(n); }
+    this.flags_.forEach((n, i) => { const o = list[i]; n.classList.toggle('on', !!o); if (!o) return; n.style.left = `${o.x}%`; n.style.top = `${o.y}%`; n.style.setProperty('--k', o.k.toFixed(2)); });
+  }
   /** what the people around you are saying, over their heads */
   bubbles(list) {
     const used = [], mine = new Map();       // each of them keeps their own bubble, whoever else starts talking
@@ -117,10 +127,10 @@ export class TownHud {
   count(n) { this.three.textContent = n || ''; if (n) restart(this.three, 'come'); }
   /** the two of you, on paper */
   posed(src, line) { fill(this.posed_, el('figure', el('img', { src, alt: '' }), el('figcaption.hand', phrases(line)))); restart(this.posed_, 'come'); }
-  /** somebody has written something in the group */
+  /** somebody has written something in the group: one line, and the picture it is about, as small as a stamp */
   ping(m) {
-    const n = this.ping_; n.classList.toggle('on', !!m); if (!m) return; if (m.first) fill(n, el('div.vphead', el('b', { text: m.group }), this.g.look.touch ? null : el('kbd', { text: 'G' })), m.q.pic ? el('img.vppic', { src: m.q.pic, alt: '' }) : null, el('div.vplines'));
-    const l = n.querySelector('.vplines'); if (!l) return; l.append(el(`p${m.her ? '.her' : ''}`, el('img', { src: m.ava, alt: '' }), el('span', el('b', { text: m.who }), m.text))); while (l.children.length > 2) l.firstChild.remove(); if (m.first) restart(n, 'come');
+    const n = this.ping_; n.classList.toggle('on', !!m); if (!m) return; if (m.first) fill(n, el('img', { src: m.q.pic || m.ava, alt: '' }), el('span', el('b', { text: m.group }), el('p')), this.g.look.touch ? null : el('kbd', { text: 'G' }));
+    const l = n.querySelector('p'); if (!l) return; fill(l, el('b', { text: m.who }), m.text); l.classList.toggle('her', !!m.her); restart(m.first ? n : l, 'come');
   }
   /** what you have in your other hand */
   carry(id, name) { const n = this.carry_; n.classList.toggle('on', !!id); if (id) { fill(n, el('i', { html: CARRY[id] }), el('span', { text: name })); restart(n, 'come'); } }
@@ -140,7 +150,9 @@ export class TownHud {
   unpose() { this.posing(false); this.posed_.classList.remove('come'); }
   /** you have picked something up */
   found(name, n, all) { fill(this.found_, el('b.hand', { text: name }), el('span', { text: `${n} / ${all}` })); restart(this.found_, 'come'); }
-  hint(text) { if (text === this.hinted) return; this.hinted = text; fill(this.tip, phrases(text)); this.tip.classList.toggle('on', !!text); }
+  hint(text) { if (text === this.hinted) return; this.hinted = text; if (text) fill(this.tip, phrases(text)); this.tip.classList.toggle('on', !!text); }
+  /** the hint waits until she has finished */
+  shy(on) { if (on !== this.shied) { this.shied = on; this.tip.classList.toggle('shy', on); } }
   /** at: when each letter is said, if they are to appear one by one */
   say(text, at = null) { this.voice.classList.toggle('on', !!text); if (text) { const p = this.voice.querySelector('p'); fill(p, phrases(text)); letters(p, text, at); restart(this.voice, 'come'); } }
   stick(p) { const r = this.ring; r.classList.toggle('on', !!p); if (!p) return; const k = this.h.u || 1; Object.assign(r.style, { left: `${p.sx / k}px`, top: `${p.sy / k}px` }); const dx = (p.x - p.sx) / k, dy = (p.y - p.sy) / k, d = Math.hypot(dx, dy) || 1, m = Math.min(1, 46 / d); r.firstChild.style.transform = `translate(${dx * m}px, ${dy * m}px)`; }

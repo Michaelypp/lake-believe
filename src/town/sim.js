@@ -240,6 +240,8 @@ export class Town {
     const ids = [].concat(q.of), n = q.n ?? ids.length, each = ids.map((id) => this.both(v).reduce((m, o) => (o.id === id ? Math.max(m, this.near(q, o)) : m), 0)).sort((a, b) => b - a).slice(0, n);
     return each.length === n && each[n - 1] >= 1 ? 1 : Math.min(0.92, each.reduce((a, b) => a + b, 0) / n);
   }
+  /** who in the picture makes one of its lights go on, and who would if this were the moment, or if there were more of them to see */
+  whom(a, v) { const yes = [], not = []; for (const q of a.parts) if (q.of) for (const o of v) if (!o.first && [].concat(q.of).includes(o.id)) (this.near(q, o) >= 1 ? yes : not).push(o); return { yes, not: not.filter((o) => !yes.includes(o)) }; }
   /** the right one at the right moment, and enough of it? */
   near(q, o) {
     if (o.first && this.first && this.tau !== o.tau) return this.back(this.first, () => this.near(q, o));

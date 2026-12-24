@@ -61,6 +61,8 @@ export const STOCK = {
   },
   /** the head of the third post, for when it is off */
   knob: (B) => { B.lathe(0, 0, [[0.06, 0], [0.12, 0.09], [0.10, 0.20], [0.001, 0.26]], M.stone, { seg: 7 }); },
+  /** stand here: the corners of a finder, lying on the ground */
+  mark: (B) => { const R = 0.44, l = 0.25, t = 0.06; for (const a of [-1, 1]) for (const b of [-1, 1]) { const x = [a * R, a * (R - l)].sort((p, q) => p - q), z = [b * R, b * (R - l)].sort((p, q) => p - q), u = [a * R, a * (R - t)].sort((p, q) => p - q), w = [b * R, b * (R - t)].sort((p, q) => p - q); B.box(x[0], x[1], 0, 0.02, w[0], w[1], M.yellow, { tint: 1.25, ex: 0.5 }); B.box(u[0], u[1], 0, 0.02, z[0], z[1], M.yellow, { tint: 1.25, ex: 0.5 }); } },
   coins: (B) => { for (let i = 0; i < 8; i++) B.in((i % 3 - 1) * 0.028 + 0.006 * i, (Math.floor(i / 3) - 1) * 0.03, i * 40, 0.006 + i * 0.006, () => B.lathe(0, 0, [[0.001, 0], [0.026, 0], [0.028, 0.004], [0.026, 0.008], [0.001, 0.008]], M.gold, { seg: 10, ex: 0.4 })); },
   creel: (B) => P.creel(B),
   scarecrow: (B) => scarecrow(B, false),

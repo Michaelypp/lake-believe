@@ -402,6 +402,7 @@ button.item:hover { background: #d8e6ea; }
 .set .opts { display: flex; gap: 6px; }
 .set .opts button { min-height: 44px; min-width: 56px; padding: 6px 14px; border-radius: 22px; background: #e8e5ec; }
 .set .opts button[aria-pressed=true] { background: var(--ink); color: #fff; }
+@media (max-width: 480px) { .set { gap: 10px; font-size: 16px; } .set .opts { gap: 4px; flex: none; max-width: 66%; } .set .opts button { min-width: 44px; padding: 6px 11px; } }
 .set input[type=range] { width: 170px; accent-color: var(--red); height: 44px; }
 
 /* the end */

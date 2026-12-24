@@ -67,7 +67,7 @@ export class Where extends Village {
   begin() {
     super.begin(); this.queue = []; const g = this.g, S = this.S, H = this.hud, w = words().where, q = this.quest;
     this.lost = { list: [], tick() {}, draw() {}, near: () => null, has: () => false }; this.asked = new Set(); this.secs = 0; this.over = false; this.end = null; this.big = false; this.stage = 0; this.reading = null; this.told_ = false; this.track = []; this.marks = []; this.tries = [];
-    H.none(); H.arrow(null); H.hint(''); H.ping(null); H.badge(0); H.ghost(null); H.poseb.firstChild.textContent = 'E'; H.poseb.lastChild.textContent = w.askThem; H.onPose = () => this.askThem(); H.onGroup = null; H.onPause = () => this.pauseNow();
+    H.none(); H.here(''); H.goal(null); H.hint(''); H.ping(null); H.badge(0); H.ghost(null); H.poseb.firstChild.textContent = 'E'; H.poseb.lastChild.textContent = w.askThem; H.onPose = () => this.askThem(); H.onGroup = null; H.onPause = () => this.pauseNow();
     g.hud.over.append(this.box, this.card); g.hud.root.classList.add('where'); g.hud.root.classList.toggle('making', !!q.make); fill(this.rows_); this.card.classList.remove('on'); this.on_.classList.remove('on');
     if (q.make) { this.foot.textContent = w.making; g.look.pitch = 0; return; }
     S.stands = null; this.hold(); const old = q.day && !q.old && save.where.days[q.day]; if (old) { this.end = { ...old, again: true }; this.later(0.05, () => this.result()); return; }
@@ -119,7 +119,7 @@ export class Where extends Village {
   look2q(q) { const S = this.S, m = [S.x, S.y, S.z, S.yaw, S.pitch, S.tau]; Object.assign(S, q); const v = S.look(); [S.x, S.y, S.z, S.yaw, S.pitch, S.tau] = m; return v; }
   askThem() {
     const f = this.someone(); if (!f || this.g.state !== 'village') return; const w = words().where, h = this.hints[f.id], n = h || (this.hints[f.id] = this.hint(f)); this.asked.add(f.id); save.where.tips.ask = 1;
-    f.line = ''; f.i = 0; f.said = 0; f.rest = 0; f.queue = h ? [n.t] : [w.look[this.asked.size % w.look.length], n.t]; const S = this.S; f.look2 = { x: S.x, z: S.z, till: this.t + 1.9 }; f.startAt = this.t + 0.1; if (n.to) this.later(h ? 0.1 : 2.0, () => { f.look2 = { x: n.to.x, z: n.to.z, till: this.t + 6 }; }); this.g.sound.play('tick', { gain: 0.2, rate: 1.2 });
+    f.line = ''; f.i = 0; f.said = 0; f.rest = 0; f.must = true; for (const o of this.folk.list) if (o !== f) o.line = ''; f.queue = h ? [n.t] : [w.look[this.asked.size % w.look.length], n.t]; const S = this.S; f.look2 = { x: S.x, z: S.z, till: this.t + 1.9 }; f.startAt = this.t + 0.1; if (n.to) this.later(h ? 0.1 : 2.0, () => { f.look2 = { x: n.to.x, z: n.to.z, till: this.t + 6 }; }); this.g.sound.play('tick', { gain: 0.2, rate: 1.2 });
   }
 
   /* time ------------------------------------------------------------------------------------------------ */

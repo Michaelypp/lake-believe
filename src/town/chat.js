@@ -235,8 +235,8 @@ export class Chat {
       const q = this.now; if (!v.voiceEnd || q.i < 0) q.t += dt; if (v.S.up) q.t = Math.min(q.t, q.next - 0.4); if (q.t < q.next) return; q.i++; if (q.i >= q.lines.length) { this.now = null; v.hud.ping(null); this.wait = 2.5; return; }
       const [who, text] = q.lines[q.i]; q.next = q.t + 1.5 + text.length * (zh() ? 0.13 : 0.05); v.hud.ping({ q: q.q, group: groupName(), her: who === 'granny', who: named(who), ava: this.face(who), text, first: q.i === 0, n: q.i }); v.g.sound.note?.('mallet', 79 + (q.i % 2) * 5, { gain: 0.10, wet: 0.2 }); return;
     }
-    if ((this.wait -= dt) > 0 || !this.queue.length || v.voiceEnd || v.S.up || v.reading || v.pose.on || v.alive.list.some((h) => h.life?.line || h.life?.cam) || v.folk.list.some((f) => f.queue.length && t_(f, v))) return;
-    const q = this.queue.shift(); this.log.push(q); save.village.fresh = (save.village.fresh || 0) + 1; v.stash(); v.hud.badge(save.village.fresh); this.now = { q, lines: talk(q), i: -1, t: 0, next: 0 };
+    if ((this.wait -= dt) > 0 || !this.queue.length || !v.quiet() || v.S.up || v.reading || v.pose.on || v.alive.list.some((h) => h.life?.line || h.life?.cam) || v.folk.list.some((f) => f.line || f.queue.length && t_(f, v))) return;
+    const q = this.queue.shift(); this.log.push(q); save.village.fresh = (save.village.fresh || 0) + 1; v.stash(); v.hud.badge(save.village.fresh); this.now = { q, lines: q.intro ? talk(q) : talk(q).slice(0, 2), i: -1, t: 0, next: 0 };      // the rest of it is in the notebook
   }
   /** after the end */
   close() { if (!this.has('end')) { this.log.push({ id: 'end', by: 'gauger', pic: '', at: 960 }); save.village.fresh = (save.village.fresh || 0) + 1; keep(); } }

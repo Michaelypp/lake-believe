@@ -59,7 +59,7 @@ export class Dog {
       const r = who.id === 'elephant' ? 3.4 : who.id === 'cat' ? 1.5 : 0.9; if (far(this.x, this.z, who.p.x, who.p.z) < r + 1 && this.t - (this.barked || 0) > (who.id === 'fish' ? 99 : 2.6)) this.bark(2, 0.5);
       return { x: who.p.x + Math.sin(a + 0.5) * r, z: who.p.z + Math.cos(a + 0.5) * r, run: true, sit: true, look: [who.p.x, who.p.z] };
     }
-    if (m) { if (this.led !== m) { this.led = m; this.way = null; this.bark(2, 0.55); } return this.lead(m); } this.led = null; this.way = null;
+    if (m) { if (this.led !== m) { if (!this.led || this.led.id !== m.id || this.led.x !== m.x) { this.way = null; this.bark(2, 0.55); } this.led = m; } return this.lead(m); } this.led = null; this.way = null;
     const h = this.hunt(); if (h) return h;
     return this.near(S, d);
   }

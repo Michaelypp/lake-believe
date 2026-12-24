@@ -4,6 +4,7 @@ import { LANE, SOIL } from './houses.js';
 import { hill } from './map.js';
 import { words } from './words.js';
 import { STATE } from './alive.js';
+import { TELLS } from './guide.js';
 import { lang } from '../ui/i18n.js';
 import { save, keep } from '../save.js';
 import { clamp, smooth, wrap, lin } from '../gfx/math.js';
@@ -55,7 +56,7 @@ export class Folk {
     f.line = text; f.at = save.set.calm ? null : p?.at; f.until = v.t + Math.max((p?.end || 0) + 1.1, 1.7 + text.length * (lang.id === 'zh' ? 0.15 : 0.058));
   }
   /** their wish came true */
-  happy(id, ask) { const f = this.get(id), again = ask && ask === f.next, W = words().folk[id], w = again ? W.again : W, v = this.v; f.done = true; f.happyAt = v.t; f.line = ''; f.queue = [w.done, w.done2].filter(Boolean); f.rest = v.t + (again ? 7.2 : 0.9); f.i = 0; if (f.then && !again) v.later(f.slow || 2.4, () => { f.walk = { t: 0, from: [f.x, f.z], secs: 6.5 }; }); if (id === 'snapper') for (const t of [2.2, 3.4, 4.3]) v.later(t, () => { v.g.lens.flash = Math.max(v.g.lens.flash, 0.35); v.g.sound.play('shutter', { gain: 0.25, rate: 1.2 }); }); if (w.she) v.later(again ? 14.5 : 9.5, () => { if (!v.voiceEnd) v.speak(w.she, 4.6); }); }
+  happy(id, ask) { const f = this.get(id), again = ask && ask === f.next, W = words().folk[id], w = again ? W.again : W, v = this.v; f.done = true; f.happyAt = v.t; f.line = ''; f.queue = [w.done, w.done2].filter(Boolean); f.must = true; f.rest = v.t + (again ? 7.2 : 0.9); f.i = 0; if (f.then && !again) v.later(f.slow || 2.4, () => { f.walk = { t: 0, from: [f.x, f.z], secs: 6.5 }; }); if (id === 'snapper') for (const t of [2.2, 3.4, 4.3]) v.later(t, () => { v.g.lens.flash = Math.max(v.g.lens.flash, 0.35); v.g.sound.play('shutter', { gain: 0.25, rate: 1.2 }); }); if (w.she) v.later(again ? 14.5 : 9.5, () => { if (!v.voiceEnd) v.speak(w.she, 4.6); }); }
 
   /** somebody out of a photograph is suddenly standing among them */
   behold(keeps, given, lines = 0) {
@@ -65,8 +66,8 @@ export class Folk {
       for (const f of near) { if (f.look2 && t < f.look2.till - 5) continue; f.look2 = { x, z, till: t + 7.5 }; if (o.size > 0.2 || /elephant|goose|clown/.test(o.id)) f.startAt = t + 0.35 + Math.random() * 0.25; }
       const own = near.filter((f) => W.folk[f.id] && !this.told[f.id + o.id]), any = STATE.has(o.p.mesh) && W.meet.any[o.p.mesh] || W.meet.any[o.id]; let said = 0;
       for (const f of own) {
-        if (n > 2 || said > 1) break; const m = W.meet[f.id], line = m?.[o.id] || (said || !any ? m?.any : null) || (any && any[Math.min(said, any.length - 1)]) || m?.any; if (!line) continue;
-        this.told[f.id + o.id] = 1; f.line = ''; f.queue = [line]; f.rest = t + 0.75 + n * 1.5 + (lines ? 1.1 + lines * 1.2 : 0); n++; said++;
+        if (n > 1) break; const m = W.meet[f.id], line = m?.[o.id] || (said || !any ? m?.any : null) || (any && any[Math.min(said, any.length - 1)]) || m?.any; if (!line) continue;
+        this.told[f.id + o.id] = 1; f.line = ''; f.queue = [line]; f.rest = t + 0.75 + n * 0.8 + (lines ? 1.1 + lines * 1.2 : 0); f.stale = f.rest + 9; n++; said++;
       }
     }
   }
@@ -78,27 +79,48 @@ export class Folk {
   trailing(f, dt) { const g = this.get(f.with), [x, z, yaw] = round(g.path.at, (g.s ?? 7) - f.behind), c = Math.cos(yaw), s = Math.sin(yaw); f.x = x + c * f.off; f.z = z - s * f.off; f.step = g.step; f.yaw += wrap((g.step ? yaw : yaw + 0.5 * f.off) - f.yaw) * (1 - Math.exp(-dt * 4)); const y = this.v.S.now.floor(f.x, f.z, LANE + 0.5); f.y = y > -5 ? y : LANE; }
 
   tick(dt) {
-    const v = this.v, S = v.S, W = words().folk, t = v.t, out = [], away = v.fin.stage >= 2;
+    const v = this.v, S = v.S, t = v.t, away = v.fin.stage >= 2;
     for (const f of this.list) {
       if (away && f.id !== 'gauger') { f.gone = true; continue; } if (v.fin.stage >= 4) { f.gone = true; continue; }
-      const dx = S.x - f.x, dz = S.z - f.z, d = Math.hypot(dx, dz), w = W[f.id];
+      const dx = S.x - f.x, dz = S.z - f.z, d = Math.hypot(dx, dz);
       if (f.path) this.stroll(f, dt, d); else if (f.behind) this.trailing(f, dt); else if (f.walk) { const k = f.walk; k.t = Math.min(1, k.t + dt / k.secs); f.x = k.from[0] + (f.then[0] - k.from[0]) * k.t; f.z = k.from[1] + (f.then[1] - k.from[1]) * k.t; f.yaw = k.t < 1 ? Math.atan2(f.then[0] - k.from[0], f.then[1] - k.from[1]) : f.then[2] * DEG; f.step = k.t < 1; if (k.t >= 1) { f.walk = null; f.look = f.then[2]; f.bow = f.id === 'oldman'; } } else {
         const to = f.look2 && t < f.look2.till && f.dance === undefined ? Math.atan2(f.look2.x - f.x, f.look2.z - f.z) : f.turns && d < 4.2 && !f.done ? Math.atan2(dx, dz) : f.dance !== undefined && this.get('dancer').done ? 1.85 : f.look * DEG; f.yaw += wrap(to - f.yaw) * (1 - Math.exp(-dt * 3));
       }
-      if (f.line && t > f.until) { f.line = ''; f.rest = t + 0.5; if (!f.queue.length && f.said) { f.i++; if (f.i >= f.said) { f.i = 0; f.rest = t + (f.done || !f.ask ? 26 : 14); if (!f.done) this.met(f); } } }
-      if (d < NEAR && !f.line && !f.queue?.length && !f.i && !(t < f.rest) && !S.up && !v.voiceEnd && v.fin.stage < 1) { const l = v.chat.mention(f.id); if (l) { this.say(f, l); f.said = 0; f.rest = t; out.push(f); continue; } }
-      if (!w || f.line || t < f.rest || v.fin.stage >= 1) { if (f.line && d < 16) out.push(f); continue; }
-      if (f.queue.length) { this.say(f, f.queue.shift()); f.said = 0; if (!f.queue.length) { f.until += 0.8; } out.push(f); if (!f.queue.length) f.i = 0; continue; }
-      if (d < NEAR && !S.up && !v.voiceEnd) { const l = v.lines?.(f) || (f.done ? (f.next && save.village.done[f.next] ? w.again.after : f.next && v.S.asks.some((a) => a.id === f.next && !a.shut) ? w.more : w.after) : f.ask || !save.village.met[f.id] ? w.near : w.after); f.said = l.length; this.say(f, l[Math.min(f.i, l.length - 1)]); if (!f.done && f.ask && f.i === l.length - 1 && !save.village.met[f.id]) v.later(1.4, () => this.met(f)); out.push(f); }
+      f.d = d; f.front = d < 0.5 ? 1 : -(dx * Math.sin(S.yaw) - dz * Math.cos(S.yaw)) / d;
+      if (f.line && t > f.until) { f.line = ''; f.rest = t + 0.5; if (!f.queue.length) { f.must = false; if (f.said) { f.i++; if (f.i >= f.said) { f.i = 0; f.rest = t + (f.done || !f.ask ? 26 : 14); this.calm = t + 3.5; if (!f.done) this.met(f); } } } }
+      if (f.queue.length && !f.must && t > f.stale) f.queue = [];
     }
-    if (S.up || v.g.state !== 'village') { v.hud.bubbles([]); return; }
-    v.hud.bubbles([...v.alive.talking(), ...out].map((f) => { const p = v.spotOn(f.put?.x ?? f.x, (f.put?.y ?? f.y) + f.h * f.k + 0.22, f.put?.z ?? f.z); return p && { id: f.id, text: f.line, at: f.at, then: f.then === true, x: p.x, y: p.y, k: clamp(1.15 - p.d * 0.05, 0.62, 1) }; }).filter(Boolean));
+    // one at a time. Nobody talks into her sentence, or into what somebody out of a photograph has to say: small talk breaks off, thanks are finished
+    const her = v.voiceEnd > 0 || v.alive.talking().length > 0; let on = this.list.find((f) => f.line);
+    if (on && !on.must && v.fin.stage < 1 && (her || on.d > 14)) { v.g.sound.mum?.(on.id); on.line = ''; on.rest = t + 1.2; on = null; }
+    if (!on && !her && !S.up && v.fin.stage < 1 && v.g.state === 'village') on = this.next(t);
+    if (S.up || v.g.state !== 'village') { v.hud.bubbles([]); v.hud.flags([]); return; }
+    v.hud.bubbles([...v.alive.talking().slice(-2), ...(on ? [on] : [])].map((f) => { const p = v.spotOn(f.put?.x ?? f.x, (f.put?.y ?? f.y) + f.h * f.k + 0.22, f.put?.z ?? f.z); return p && { id: f.id, text: f.line, at: f.at, then: f.then === true, x: p.x, y: p.y, k: clamp(1.15 - p.d * 0.05, 0.62, 1) }; }).filter(Boolean));
+    this.wishes(on, dt);
+  }
+  /** whose turn it is. Whoever says thank you goes first, then whoever has just seen something, and then the one you are looking at */
+  next(t) {
+    const v = this.v, S = v.S, W = words().folk, d = save.village; let best = null, b = 1e9;
+    for (const f of this.list) {
+      if (f.gone || t < f.rest) continue; let s; if (f.queue.length) { if (f.d > 15 || !f.must && (f.front < 0.3 || v.chat.now)) continue; s = (f.must ? -200 : -100) + f.d; } else { if (!W[f.id] || f.d > NEAR || f.front < 0.4 || v.chat.now || TELLS.has(v.tipped) || t < (this.calm || 0) && !(f.front > 0.94 && f.d < 4.4)) continue; s = f.d + 5 * (1 - f.front) - (f.i ? 20 : 0) - (f.ask && !f.done && !d.met[f.id] ? 3 : 0); }
+      if (s < b) { b = s; best = f; }
+    }
+    const f = best, w = f && W[f.id]; if (!f) return null; if (f.queue.length) { this.say(f, f.queue.shift()); f.said = 0; f.i = 0; if (!f.queue.length) f.until += 0.8; return f; }
+    const m = !f.i && v.chat.mention(f.id); if (m) { this.say(f, m); f.said = 0; f.rest = t; return f; }
+    const l = v.lines?.(f) || (f.done ? (f.next && d.done[f.next] ? w.again.after : f.next && S.asks.some((a) => a.id === f.next && !a.shut) ? w.more : w.after) : f.ask || !d.met[f.id] ? w.near : w.after); f.said = l.length; this.say(f, l[Math.min(f.i, l.length - 1)]); if (!f.done && f.ask && f.i === l.length - 1 && !d.met[f.id]) v.later(1.4, () => this.met(f)); return f;
+  }
+  /** a question mark over those who want something and haven't been asked yet: the two nearest, if you can see them */
+  wishes(on, dt) {
+    const v = this.v, S = v.S, d = save.village; if (v.fin.on || v.quest || v.reading || !d.done.arch) { v.hud.flags([]); return; }
+    if ((this.look = (this.look || 0) - dt) < 0) { this.look = 0.3; this.want = this.list.filter((f) => f.ask && !f.done && !f.gone && !d.met[f.id] && f.d < 26 && f.front > 0.4 && !S.now.blocked([S.x, S.y + 1.5, S.z], [f.x, f.y + f.h * f.k, f.z])).sort((a, b) => a.d - b.d).slice(0, 2); }
+    v.hud.flags((this.want || []).filter((f) => f !== on && !d.met[f.id]).map((f) => { const p = v.spotOn(f.x, f.y + f.h * f.k + 0.10, f.z); return p && p.x > 4 && p.x < 96 ? { x: p.x, y: p.y, k: clamp(1.25 - p.d * 0.03, 0.6, 1.1) } : null; }).filter(Boolean));
   }
   /** now you know what they want */
   met(f) {
     const v = this.v, d = save.village; if (d.met[f.id]) return; d.met[f.id] = 1; keep(); if (!f.ask) return;
     v.gate(); const S = v.S, a = S.asks.find((q) => q.id === f.ask); if (a.done) return;
-    if (!(v.seek.on && v.seek.n)) v.show(a.i); v.g.sound.play('swish', { gain: 0.16, rate: 1.2, wet: 0.5 });      // not while she is hiding if (!d.tips.list) { d.tips.list = 1; v.later(1.5, () => { if (!v.tipped) v.tip('list', 6); }); }
+    if (!(v.seek.on && v.seek.n)) v.show(a.i);      // not while she is hiding
+    v.g.sound.play('swish', { gain: 0.16, rate: 1.2, wet: 0.5 }); if (!d.tips.list) { d.tips.list = 1; v.later(1.5, () => { if (!v.tipped) v.tip('list', 6); }); }
     // it may be standing there already
     const q = a.parts[0], h = q.of && S.held.find((o) => o.id === q.of && (!q.when || q.when(o, S))); if (h) v.later(0.8, () => { if (a.done || !S.held.includes(h) || !v.pic) return; a.done = true; const ids = a.gives, l = S.held.filter((o) => ids.includes(o.id)); S.give(l); v.got(a, v.pic); v.give(a, l, v.pic); });
   }
