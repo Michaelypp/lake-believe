@@ -4,7 +4,7 @@ import { words } from './words.js';
 import { save } from '../save.js';
 import { lin, clamp, easeOut, wrap } from '../gfx/math.js';
 
-const YELLOW = lin('#ffcb2b'), PETS = ['elephant', 'goose', 'cat', 'dog', 'scarecrow', 'drawing'], MANY = 10;
+const YELLOW = lin('#ffcb2b'), PETS = ['elephant', 'goose', 'cat', 'dog', 'donkey', 'scarecrow', 'drawing'], MANY = 10;
 /** a place in front of the blackboard: along it, and out from it */
 const board = (p, a, b) => { const c = Math.cos(p.yaw), s = Math.sin(p.yaw); return [p.x + a * c + b * s, p.z - a * s + b * c]; };
 const far = (a, b, c, d) => Math.hypot(a - c, b - d);
@@ -23,7 +23,7 @@ export class Pose {
   /** beside them if there is room, else a little in front */
   place(h) {
     if (h.id === 'drawing') { const [x, z] = board(h.p, 1.72, 0.72), y = this.v.dog.free(x, z, this.v.S.y); return y === null || far(x, z, this.v.S.x, this.v.S.z) < 1.1 ? null : { x, z, y, s: 1 }; }      // next to the one in yellow
-    const v = this.v, S = v.S, dx = S.x - h.p.x, dz = S.z - h.p.z, d = Math.hypot(dx, dz) || 1, fx = dx / d, fz = dz / d, rx = -fz, rz = fx, w = h.id === 'elephant' ? 1.85 : h.id === 'goose' ? 0.72 : 0.64, busy = (x, z) => [...S.held, ...S.kept].some((q) => q !== h && (q.m.person || PETS.includes(q.id)) && far(q.p.x, q.p.z, x, z) < 0.5) || v.folk.list.some((f) => !f.gone && far(f.x, f.z, x, z) < 0.6);
+    const v = this.v, S = v.S, dx = S.x - h.p.x, dz = S.z - h.p.z, d = Math.hypot(dx, dz) || 1, fx = dx / d, fz = dz / d, rx = -fz, rz = fx, w = h.id === 'elephant' ? 1.85 : h.id === 'goose' ? 0.72 : h.m.w >= 0.6 ? h.m.w + 0.3 : 0.64, busy = (x, z) => [...S.held, ...S.kept].some((q) => q !== h && (q.m.person || PETS.includes(q.id)) && far(q.p.x, q.p.z, x, z) < 0.5) || v.folk.list.some((f) => !f.gone && far(f.x, f.z, x, z) < 0.6);
     const mid = Math.sign(wrap(Math.atan2(h.p.x - S.x, S.z - h.p.z) - S.yaw)) || 1;       // the side with more room in the picture
     for (const [s, f] of [[1, 0.12], [-1, 0.12], [1, 0.45], [-1, 0.45], [1.35, 0.25], [-1.35, 0.25], [0.8, 0.85], [-0.8, 0.85]]) { const k = s * mid * w, x = h.p.x + rx * k + fx * f * (h.id === 'elephant' ? 2.2 : 1), z = h.p.z + rz * k + fz * f * (h.id === 'elephant' ? 2.2 : 1), y = v.dog.free(x, z, S.y); if (y === null || Math.abs(y - h.p.y) > 1.3 || busy(x, z) || far(x, z, S.x, S.z) < 1.1) continue; return { x, z, y, s: Math.sign(s * mid) }; }
     return null;
@@ -41,7 +41,7 @@ export class Pose {
     const v = this.v, S = v.S, q = this.who && this.find(); if (!q || this.on) return false; for (const o of v.alive.list) if (o.life && far(o.life.x, o.life.z, o.p.x, o.p.z) < 0.35) o.life.idle = true; const { h, at } = q, big = h.id === 'elephant', c = Math.cos(S.yaw), s = Math.sin(S.yaw), from = [S.x + c * at.s * 0.75 - s * 0.2, S.z + s * at.s * 0.75 + c * 0.2];
     if (v.dog.mine) { const e = [S.x - h.p.x, S.z - h.p.z], l = Math.hypot(...e) || 1, a = [-e[1] / l * -at.s, e[0] / l * -at.s], k = big ? 1.9 : 0.55; v.dog.posed = { x: h.p.x + a[0] * k + e[0] / l * (big ? 2 : 0.62), z: h.p.z + a[1] * k + e[1] / l * (big ? 2 : 0.62), run: true, sit: true, look: 'you' }; if (h.id === 'drawing') [v.dog.posed.x, v.dog.posed.z] = board(h.p, 0.98, 0.95); }
     // everybody has to fit: you, them, whoever stands with them, and the dog in front
-    const all_ = [[at.x, at.z, at.y, 1.75, 0.46], ...[...S.held, ...S.kept].filter((o) => (o === h && h.id !== 'drawing') || (o.m.person && far(o.p.x, o.p.z, h.p.x, h.p.z) < 1.5 && Math.abs(o.p.y - h.p.y) < 0.8)).map((o) => [o.p.x, o.p.z, o.p.y, (o.m.h || 1.7) * (o.m.k && o.m.k < 1 ? o.m.k : 1) * 1.03, o.id === 'elephant' ? 1.7 : 0.42])]; if (h.id === 'drawing') for (const a of [0.21, 0.97]) all_.push([...board(h.p, a, 0), h.p.y, 1.0, 0.3]); if (v.dog.posed) all_.push([v.dog.posed.x, v.dog.posed.z, h.p.y, 0.7, 0.26]);
+    const all_ = [[at.x, at.z, at.y, 1.75, 0.46], ...[...S.held, ...S.kept].filter((o) => (o === h && h.id !== 'drawing') || (o.m.person && far(o.p.x, o.p.z, h.p.x, h.p.z) < 1.5 && Math.abs(o.p.y - h.p.y) < 0.8)).map((o) => [o.p.x, o.p.z, o.p.y, (o.m.h || 1.7) * (o.m.k && o.m.k < 1 ? o.m.k : 1) * 1.03, o.id === 'elephant' ? 1.7 : o.m.w >= 0.6 ? o.m.w : 0.42])]; if (h.id === 'drawing') for (const a of [0.21, 0.97]) all_.push([...board(h.p, a, 0), h.p.y, 1.0, 0.3]); if (v.dog.posed) all_.push([v.dog.posed.x, v.dog.posed.z, h.p.y, 0.7, 0.26]);
     let a0 = 9, a1 = -9, b0 = 9, b1 = -9; const yaw0 = Math.atan2(h.p.x - S.x, S.z - h.p.z); for (const [x, z, y, high, w] of all_) { const d = Math.max(0.8, far(x, z, S.x, S.z)), a = wrap(Math.atan2(x - S.x, S.z - z) - yaw0), k = Math.atan(w / d); a0 = Math.min(a0, a - k); a1 = Math.max(a1, a + k); b0 = Math.min(b0, Math.atan2(y - S.y - 1.52, d)); b1 = Math.max(b1, Math.atan2(y + high - S.y - 1.52, d)); }
     const wide = Math.max(a1 - a0, (b1 - b0) * 1.04) * 1.05;
     this.on = { t: 0, n: -1, h, at, from, x: from[0], z: from[1], y: at.y, yaw: 0, step: 0, run: clamp(far(...from, at.x, at.z) / 4.6, 0.45, 1.7), cam: { yaw: yaw0 + (a0 + a1) / 2, pitch: (b0 + b1) / 2, hfov: clamp(wide, 0.28, 1.4) } };
