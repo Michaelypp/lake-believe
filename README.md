@@ -4,11 +4,17 @@
 
 [**Play it in your browser**](https://michaelypp.github.io/lake-believe/#village). Desktop or phone, nothing to install. [Trailer](https://michaelypp.github.io/portfolio/media/lake-remembers-trailer.mp4) (86 s). [中文说明](README.zh.md)
 
+[![A whole village of 1962 in rows on a lake that mirrors all of them: a man in his tub, a clown, an elephant, a woman in her bed, and in the middle somebody in a yellow raincoat](docs/media/cover.jpg)](https://michaelypp.github.io/lake-believe/#stay)
+
 ![Turning the film: a whole day goes by inside the finder, on a square that is a grey lake today](docs/media/day-en.webp)
 
 You walk through what is left of the village with Grandma’s old camera. Hold it up, and in the finder the same spot is sixty years younger: it’s the day the circus came. Turn the film, and the day goes by. Take a picture, and whatever is in it comes along into today.
 
 So the broken bridge can be crossed, because that day it wasn’t broken. A ladder that leaned on the teahouse at half past seven leans there again. You can stand on the elephant to look over a wall. The next picture lets it all go.
+
+| | | |
+| --- | --- | --- |
+| ![Two ends of a stone bridge in a pale lake, the middle is gone](docs/media/bridge-today.jpg) | ![The same place in 1962. The bridge is whole, and the lamplighter walks across it](docs/media/bridge-then.jpg) | ![The lake again. The middle of the bridge is back, and you stand on top of it in a yellow raincoat](docs/media/bridge-across.jpg) |
 
 ## In the village
 
@@ -46,6 +52,12 @@ So the broken bridge can be crossed, because that day it wasn’t broken. A ladd
 | A picture together | V | Together |
 | Ask somebody about an old photograph, next one on the roll | E, N | Ask, Next |
 | Notebook, map, town chat | P, M, G | the button in the corner |
+
+## Nobody leaves
+
+![Old Street, grey and empty. The camera goes up, there are sixteen people in the finder, and after the click they step out one by one and the colour comes back](docs/media/stay-en.webp)
+
+[Her camera has one more fault](https://michaelypp.github.io/lake-believe/#stay): whoever is in the picture stays. Ten pictures, fifty-nine people, and the finder shows only those who haven’t come yet. The number in the corner says how many would come if you pressed now. They step out one after the other and get on with their day on the water, and the more of them there are, the less grey it is. Her map (P) shows where everybody was at any hour. When the film is used up, they all line up, and you run into the middle. The picture at the top of this page is all fifty-nine of them, and that takes more than ten.
 
 ## Where was this taken?
 

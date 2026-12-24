@@ -97,6 +97,20 @@ This is the opposite of a sentence. There are no words in it, just an old photog
 
 **What gets sent** is a picture and not a link, because pictures are what people send. It has the photographs, the points in red pencil and a square to scan, which is the link after all. It also has the way you walked, as a line without the map. That gives nothing away, and it says everything about how it went.
 
+## Nobody leaves
+
+A photograph holds one moment, and the next one lets it go. Everything in the village is built on that. So here is the same village with the rule broken: whoever is in the picture stays.
+
+**A number while you aim.** The finder counts, +7, +12, +16, and a dot stands over everybody who would come. Those who are too far away or half behind a wall get a small one. Nobody has to be told what a good picture is. Turn the film, take three steps to the left, and the number goes up.
+
+**Ten pictures.** Without a limit it is a toy, and after five minutes nobody knows why they are doing it. With ten, the first look is already a trap: there are sixteen people on Old Street right where you start, and twenty-six in front of the stage for whoever knows to be there at twenty-five past five. Whoever has come back is missing from that day, so no crowd can be used twice, and from the third picture on it is about those who never went out: a man in his tub, three women at a mahjong table. There are fifty-nine heads. A search through 330,000 possible pictures got forty-eight of them with ten.
+
+**Her map** has a film under it. Pull it, and all the dots walk through their day. The place and the hour are decided there; the picture still has to be taken.
+
+**They get on with it.** Everybody keeps the clock they had when the picture was taken, and it goes on at about half the speed. So the rows from the group picture break up after a few seconds and walk home across the water, the lamplighter goes to his lamps, and somebody standing on the elephant is taken along. Nothing was animated for this. They have had their timetables since the first day, and until now you could only look at them.
+
+**Grey until then.** The colour comes back where somebody has come back, and the sky goes from violet to the blue of that day. When the film is used up they line up on the square: whoever sits goes to the front, whoever is holding a barbell over his head goes to the back. You run into the middle, three, two, one. The sky behind you says how well it went before you have read the number.
+
 ## A few seconds
 
 What came along used to stand in today like a cut-out, and it was the first thing playtesters called boring: a lot of things in a row, and none of them new. Now a fresh photograph has a few seconds left in it. Whoever comes along looks round, says something, and does what they always did: the goose picks a fight, the clown juggles, the lamplighter lights the stumps of his lamps, and they stay lit.
@@ -134,6 +148,9 @@ The village was too empty once, and then it was full, and full was a mess: four 
 - **Corners only round what counts.** Yellow ones, the moment somebody in the picture makes one of the lights go on. If it is a crowd that counts, one frame goes round all of them. If nothing counts, there is one white frame, round the thing in the middle that would come along.
 - **A question mark** stands over people who want something and haven’t been asked, the two nearest.
 - **A pin** stands over the place the sentence is about, higher than anybody’s head, so that it points at a place and not at the person in front of it. At thirteen metres it goes and says *somewhere round here*. What happened there, when, and from which side to look is still the riddle; walking the wrong way for two minutes never was one.
+- When the place is across the canal and the bridge isn’t there, the pin goes to the bridge first. It has to be photographed for every crossing, and a pin that points straight over the water doesn’t say so.
+- In a crowd of people out of a photograph, whoever stands between you and the others turns transparent earlier.
+- A wish counts as heard after its first line. Nobody has to stand there until the end of it.
 - After a sentence, the next one is whichever of the following four isn’t at the other end of the town.
 
 ## Hints in three steps

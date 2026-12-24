@@ -12,7 +12,7 @@ import { groupcard } from './groupcard.js';
 import { words } from './words.js';
 import { skyAt } from '../gfx/sky.js';
 import { copy, saveCanvas } from '../album.js';
-import { save, keep, visit, home } from '../save.js';
+import { save, keep, visit, home, guest } from '../save.js';
 import { el, fill, phrases, restart } from '../ui/dom.js';
 import { clamp, damp, easeOut, lerp, norm3 } from '../gfx/math.js';
 
@@ -28,7 +28,7 @@ const mix = (a, b, k) => (typeof a === 'number' ? a + (b - a) * k : a.map((v, i)
 
 export class Stay extends Village {
   constructor(g) {
-    super(g); this.rival = 0; this.many = el('b'); this.reel = el('div.sreel'); this.box = el('div.sbox', el('p.scount', this.many, el('span')), this.reel);
+    super(g); this.rival = 0; this.alone = true; this.many = el('b'); this.reel = el('div.sreel'); this.versus = el('p.svs'); this.box = el('div.sbox', el('p.scount', this.many, el('span')), this.reel, this.versus);
     this.plus = el('b.splus'); this.dots = el('div.sdots'); this.pool = [];
   }
   /** the same two towns, built once */
@@ -48,11 +48,14 @@ export class Stay extends Village {
   begin() {
     super.begin(); this.queue = []; const g = this.g, S = this.S, H = this.hud, w = words().stay;
     for (const a of S.asks) { a.done = false; a.shut = true; } this.glow = {}; this.lost = { list: [], tick() {}, draw() {}, near: () => null, has: () => false }; for (const f of this.folk.list) f.gone = true;
-    this.back = new Back(S, this.cast.list); this.without(); this.film = FILM; this.free = false; this.took = []; this.shown = 0; this.warm = 0; this.patches = []; this.end = null; this.told_ = {}; this.seen_ = 0; this.saw = null; this.now_ = 0; this.track = []; this.hinting = 0; this.risers = this.steps = null; this.goneAt = 0; this.reading = null;
+    this.back = new Back(S, this.cast.list); this.without(); this.film = FILM; this.free = false; this.took = []; this.shown = 0; this.warm = 0; this.patches = []; this.end = null; this.told_ = {}; this.seen_ = 0; this.saw = null; this.now_ = 0; this.track = []; this.hinting = 0; this.risers = this.steps = null; this.goneAt = 0; this.reading = null; this.beat = false; this.versus.classList.remove('won');
     H.none(); H.here(''); H.goal(null); H.hint(''); H.ping(null); H.badge(0); H.ghost(null); H.onGroup = null; H.onLayer = null; H.onPause = () => this.pauseNow(); H.who('');
-    g.hud.over.append(this.box); H.finder.append(this.dots, this.plus); g.hud.root.classList.add('stay'); this.box.querySelector('span').textContent = w.count; fill(this.reel, Array.from({ length: FILM }, () => el('i', el('b')))); this.reel.classList.remove('free'); this.tally(); this.mark([]);
+    this.album();
+    g.hud.over.append(this.box); H.finder.append(this.dots, this.plus); g.hud.root.classList.add('stay'); this.box.querySelector('span').textContent = w.count; this.versus.textContent = this.rival ? w.vs(this.rival) : ''; fill(this.reel, Array.from({ length: FILM }, () => el('i', el('b')))); this.reel.classList.remove('free'); this.tally(); this.mark([]);
     this.later(0.9, () => { this.speak(this.rival ? w.rival(this.rival) : w.hello[0], 4); this.speak(w.hello[1], 4); });
   }
+  /** pictures of the two of you go into your own notebook, although this isn't your own village */
+  album() { const P = this.pose, shoot = Object.getPrototypeOf(P).shoot; P.shoot = (p) => { shoot.call(P, p); const l = save.village.poses, own = guest.own; if (!own || !l?.length) return; own.poses ||= []; own.poses.push(l[l.length - 1]); while (own.poses.length > 10) own.poses.shift(); keep(); }; }
   leave() {
     if (!this.S) return; this.box.remove(); this.dots.remove(); this.plus.remove(); this.g.hud.root.classList.remove('stay', 'staged'); this.reading = null; super.leave(); home();
   }
@@ -104,7 +107,7 @@ export class Stay extends Village {
     this.later(0.34, () => { this.lower(); if (live.length) g.sound.play('shimmer', { gain: 0.14, wet: 0.7 }); });
     if (!live.length) { this.flash_(w.nobody); return; }                      // that piece of film wasn't used
     save.stay.tips = 1; const i = this.took.length; this.took.push({ n, tau, small: src.small, x: S.x, z: S.z }); if (!this.free) this.film--; this.tally(); if (n >= 8) this.flash_(w.crowd(n), 0.6);
-    let k = 0; for (const h of live) { const j = k++; this.later(h.due - this.t, () => { this.shown += heads(h.m); this.tally(); restart(this.many, 'up'); this.patch(h.p.x, h.p.z); g.sound.note?.('pluck', 60 + UP[Math.min(12, j)] + (j > 12 ? 12 * (j % 2) : 0), { gain: 0.17, wet: 0.45 }); }); }
+    let k = 0; for (const h of live) { const j = k++; this.later(h.due - this.t, () => { this.shown += heads(h.m); this.tally(); if (this.rival && this.shown > this.rival && !this.beat) { this.beat = true; this.versus.classList.add('won'); g.sound.play('shimmer', { gain: 0.2, wet: 0.8 }); } restart(this.many, 'up'); this.patch(h.p.x, h.p.z); g.sound.note?.('pluck', 60 + UP[Math.min(12, j)] + (j > 12 ? 12 * (j % 2) : 0), { gain: 0.17, wet: 0.45 }); }); }
     const seen = save.stay.seen; for (const h of live) seen[h.id] = 1; keep(); const last = live.length ? live[live.length - 1].due - this.t : 0;
     if (!this.back.missing.length) { this.later(last + 2.2, () => this.finish()); return; }
     if (this.free) return; if (!save.stay.map && i === 0) this.later(last + 3.4, () => this.flash_(w.map[g.look.touch ? 1 : 0], 0, 5)); if (this.film === 0) this.later(last + 2.6, () => this.finish()); else { this.later(last + 1.4, () => this.hintAt(i + 1)); if (this.film === 1) this.later(last + 0.8, () => this.flash_(w.last)); }
@@ -117,6 +120,8 @@ export class Stay extends Village {
     const w = words().stay.hints, T = this.told_, miss = new Set(this.back.missing.map((m) => m.id)), square = ['zhen', 'ming', 'teacher', 'sunma', 'boy1', 'auntA', 'landlady', 'fiddler'].filter((id) => miss.has(id)).length, say = (id) => { if (T[id]) return false; T[id] = 1; this.speak(w[id], 4); return true; };
     if (k >= 2 && square >= 4 && say('group')) return; if (k >= 4 && square >= 4 && say('rope')) return; if (k >= 4 && ['mahja', 'spinner', 'strong', 'bather', 'chess', 'lanternman'].every((id) => miss.has(id))) say('doors');
   }
+  /** where is one of those who are missing? A different one every time */
+  askHer() { if (this.end && !this.free || this.saying || this.voiceEnd) return; const t = this.tip_(this.asked = (this.asked || 0) + 1); if (t) this.speak(t, 4.4); }
   /** the film: what is on it, and what is left of it */
   tally() {
     this.many.textContent = String(this.shown); if (this.free) return;
@@ -167,7 +172,7 @@ export class Stay extends Village {
   level_() { if (this.steps) this.S.now.drop(this.steps); this.steps = this.risers = null; }
   /** the picture is taken. They stand about for a while, and one after the other they go back to what they were doing */
   part() {
-    const S = this.S; this.reading = null; this.g.hud.root.classList.remove('staged'); this.dog.posed = null; delete this.pose.shoot; let i = 0; for (const q of S.kept) if (q.wait === 1e9) q.next = this.t + 1 + Math.random() * 6, q.wait = heads(q.m) ? this.t + 9 + 0.35 * i++ + Math.random() : this.t + 9; this.goneAt = this.t + 11 + 0.35 * i;
+    const S = this.S; this.reading = null; this.g.hud.root.classList.remove('staged'); this.dog.posed = null; this.album(); let i = 0; for (const q of S.kept) if (q.wait === 1e9) q.next = this.t + 1 + Math.random() * 6, q.wait = heads(q.m) ? this.t + 9 + 0.35 * i++ + Math.random() : this.t + 9; this.goneAt = this.t + 11 + 0.35 * i;
   }
 
   /* paper -------------------------------------------------------------------------------------------------------- */
@@ -188,14 +193,16 @@ export class Stay extends Village {
     const roll = (e) => { e.preventDefault(); film.value = String(clamp(S.tau + clamp(e.deltaY * (e.deltaMode ? 18 : 1), -160, 160) * 0.017, 0, DAY - 1)); turn(); };
     g.hud.screen(el('div.screen.placeend.smapped', el('div.sview', el('div.smap', { onwheel: roll }, c, over), el('label.sturn', hour, film)), el('div.sside', el('h2.hand', { text: W.name }), el('p.wscore', el('b', { text: String(this.shown) }), el('span', { text: W.count })), el('p.wrest', { text: `${this.free ? '' : `${W.left(this.film)}　`}${W.missing(this.back.all - this.back.n)}` }), el('p.hand.swhere', phrases(W.where)),
       el('div.row', el('button.btn.main', { onclick: () => this.resume() }, W.keep), this.took.length ? el('button.btn.light', { onclick: () => { this.resume(); this.later(0.3, () => { this.end = null; this.finish(); }); } }, W.enough) : null), el('div.row.small', el('button.btn.ghost', { onclick: () => g.screens.settings() }, w.settings), el('button.btn.ghost', { onclick: () => this.off() }, W.quit)))));
-    requestAnimationFrame(() => { if (!this.S || !c.isConnected) return; M_ = drawMap(c, this); over.width = c.width; over.height = c.height; paint(); });
+    requestAnimationFrame(() => { if (!this.S || !c.isConnected) return; M_ = drawMap(c, this, { wide: 440 }); over.width = c.width; over.height = c.height; paint(); });
   }
+  /** all those who have ever come back, on any roll */
+  met() { return this.back.cast.reduce((n, m) => n + (save.stay.seen[m.id] ? heads(m) : 0), 0); }
   /** who is missing, and where she last saw one of them. She asks for herself first */
-  tip_() { const w = words().stay, miss = this.back.missing.map((m) => m.id), l = miss.filter((id) => w.who[id]); if (!miss.length) return ''; if (miss.length > 30 || !l.length) return w.others; if (l.includes('girl')) return w.who.girl; if (l.includes('brother')) return w.who.brother; const fresh = l.filter((id) => !save.stay.seen[id]), from = fresh.length ? fresh : l; return w.who[from[(save.stay.rolls || 0) % from.length]]; }
+  tip_(k = 0) { const w = words().stay, miss = this.back.missing.map((m) => m.id), l = miss.filter((id) => w.who[id]); if (!miss.length) return ''; if (miss.length > 30 || !l.length) return w.others; if (l.includes('girl') && k < 2) return w.who.girl; if (l.includes('brother') && k < 3) return w.who.brother; const fresh = l.filter((id) => !save.stay.seen[id]), from = fresh.length ? fresh : l; return w.who[from[((save.stay.rolls || 0) + k) % from.length]]; }
   result() {
     const g = this.g, w = words().stay, e = this.end, W = save.stay; if (!e || !this.S) return; if (g.state === 'village') this.halt(); const btn = (k, cls, f) => el(`button.btn.${cls}`, { onclick: f }, w[k]), src = this.pic ? (e.url ||= this.pic.toDataURL('image/jpeg', 0.9)) : '';
     const more = this.rival && !e.free ? w.against(this.rival, e.n) : e.record ? w.record : !e.free && W.rolls > 1 ? w.best(W.best) : null, tip = this.tip_();
-    g.hud.screen(el('div.screen.placeend.wend.sres', el('figure.spic', el('img', { src, alt: w.card(e.n, e.shots) })), el('div.sside', el('h2.hand', { text: w.verdict(e.n, this.back.all) }), el('p.wscore', el('b', { text: String(e.n) }), el('span', { text: w.count })), more ? el('p.wfacts', { text: more }) : null, el('p.wrest', { text: `${w.shots(e.shots)}${this.back.missing.length ? `　${w.missing(this.back.all - e.n)}` : ''}` }), tip ? el('div.stip', el('img', { src: g.icon('granny', 'blue'), alt: '' }), el('p.hand', phrases(tip))) : null,
+    g.hud.screen(el('div.screen.placeend.wend.sres', el('figure.spic', el('img', { src, alt: w.card(e.n, e.shots) })), el('div.sside', el('h2.hand', { text: w.verdict(e.n, this.back.all) }), el('p.wscore', el('b', { text: String(e.n) }), el('span', { text: w.count })), more ? el('p.wfacts', { text: more }) : null, el('p.wrest', { text: `${w.shots(e.shots)}${this.back.missing.length ? `　${w.missing(this.back.all - e.n)}` : ''}` }), W.rolls > 1 ? el('p.wrest', { text: w.seen(this.met(), this.back.all) }) : null, tip ? el('div.stip', el('img', { src: g.icon('granny', 'blue'), alt: '' }), el('p.hand', phrases(tip))) : null,
       el('div.row', btn('share', 'main', () => this.send()), btn('again', 'light', () => this.again())), el('div.row.small', this.back.missing.length ? btn('more', 'ghost', () => this.onwards()) : null, btn('walk', 'ghost', () => { this.resume(); }), btn('quit', 'ghost', () => this.off())))));
   }
   again() { this.leave(); this.open(this.rival); }
@@ -213,7 +220,7 @@ export class Stay extends Village {
   /* keys -------------------------------------------------------------------------------------------------------------- */
   key(k) {
     const g = this.g;
-    if (g.state === 'village') { if (k === 'escape' || k === 'p' || k === 'm') { this.pauseNow(); return true; } if (k === 'v') { this.pose.start(); return true; } if (k === 'f' || k === 'c') { this.S.up ? this.lower() : this.raise(); return true; } if (k === 'r') { this.S.still = false; return true; } return ['tab', 'x', 'h', 'g', 'n'].includes(k); }
-    if (g.state === 'paused' && (k === 'escape' || k === 'p' || k === 'm') && !document.querySelector('.sheet') && !this.end) { this.resume(); return true; } return false;
+    if (g.state === 'village') { if (k === 'escape' || k === 'p' || k === 'm') { this.pauseNow(); return true; } if (k === 'v') { this.pose.start(); return true; } if (k === 'f' || k === 'c') { this.S.up ? this.lower() : this.raise(); return true; } if (k === 'r') { this.S.still = false; return true; } if (k === 'h') { this.askHer(); return true; } return ['tab', 'x', 'g', 'n'].includes(k); }
+    if (g.state === 'paused' && (k === 'escape' || k === 'p' || k === 'm') && !document.querySelector('.sheet')) { this.resume(); return true; } return false;
   }
 }

@@ -72,7 +72,7 @@ export class Village {
     if (!save.village.told) { this.before(k); return; }
     this.begin();
   }
-  blank() { return { told: false, done: {}, pos: null, tau: null, tips: {}, heard: {}, crossed: false, met: {}, gifts: {}, gate: false, people: {}, hints: {}, fin: null, ends: 0, know: {}, lost: {}, poses: [] }; }
+  blank() { return { told: false, done: {}, pos: null, tau: null, tips: {}, heard: {}, crossed: false, met: {}, gifts: {}, gate: false, people: {}, hints: {}, fin: null, ends: 0, know: {}, lost: {}, poses: [], spans: 0 }; }
 
   /** builds both villages once */
   load() { return (this.loading ||= this.build_().catch((e) => { this.loading = null; this.V = null; throw e; })); }
@@ -288,8 +288,13 @@ export class Village {
     for (const [a, l] of r.given) this.give(a, l, src);
     if (r.keep.length && !d.tips.keep && S.held.length && !r.given.length) { d.tips.keep = 1; this.later(1.4, () => this.tip('keep', 6)); }
     if (waved && !d.heard.waved && !S.know.have) { d.heard.waved = d.heard.girl = 1; if (!r.hit.length) this.later(1.8, () => this.speak(words().waved, 4)); } else if (!r.hit.length) this.remarkOn(r.keep, lines);
-    this.folk.behold(r.keep, r.given, lines); this.chat.saw([...S.held, ...r.given.flatMap(([, l]) => l)], r.hit.find((a) => ['late', 'whole', 'seek'].includes(a.id))?.id);
+    this.inspect(); this.folk.behold(r.keep, r.given, lines); this.chat.saw([...S.held, ...r.given.flatMap(([, l]) => l)], r.hit.find((a) => ['late', 'whole', 'seek'].includes(a.id))?.id);
     keep();
+  }
+  /** the first times the bridge costs you whatever else you were holding. After the third the inspector has seen enough of it, and it stays */
+  inspect() {
+    const S = this.S, d = save.village, h = S.held.find((q) => q.id === 'bridge'); if (!h || this.fin.on) return; d.spans = (d.spans || 0) + 1; if (d.spans < 3) return; const w = words().passed, f = this.folk.get('gauger');
+    this.later(2.4, () => { if (this.S !== S || !S.held.includes(h) || this.fin.on) return; S.give([h]); d.gifts.pass = [['bridge', h.tau]]; keep(); this.g.sound.play('wood', { gain: 0.4, rate: 0.7, wet: 0.3 }); if (!f.gone && Math.hypot(f.x - S.x, f.z - S.z) < 14) { f.line = ''; f.queue = [w[0]]; f.must = true; f.rest = this.t + 0.3; f.look2 = { x: 0, z: 0, till: this.t + 5 }; } else this.speak(w[1], 5); });
   }
   /** her camera has a fault: if you don't wind it on, the next picture lands on top of this one */
   twice() {
@@ -463,7 +468,7 @@ export class Village {
       this.hear_ = 0.2;
       let near = 0; for (const m of this.cast.list) if (m.person) { const q = m.at(S.tau); if (!q.hide && Math.hypot(q.x - S.x, q.z - S.z) < 14) near++; }
       // what is over is only heard through the camera. Today there are birds, water and music, and nothing that could be a ghost
-      const box = this.fin.on ? 0 : clamp(1.15 - Math.hypot(S.x + 6.5, S.z + 10.4) / 24) ** 2 * (1 - 0.92 * u); this.boxed = box; g.sound.bed('beat', box * 0.20);
+      const box = this.fin.on || this.alone ? 0 : clamp(1.15 - Math.hypot(S.x + 6.5, S.z + 10.4) / 24) ** 2 * (1 - 0.92 * u); this.boxed = box; g.sound.bed('beat', box * 0.20);
       g.sound.bed('crowd', u * clamp(near / 9) * 0.15 * (0.35 + 0.65 * day)); g.sound.bed('birds', lerp(0.050 * (1 - this.dusk), 0.10 * day, u)); g.sound.bed('crickets', lerp(0.05 * this.dusk, 0.10 * (1 - day), u)); g.sound.bed('gale', 0); g.sound.bed('water', 0.045 - 0.02 * u + this.dusk * 0.03);
     }
     // the day has its own sounds: the bell, the elephant, the drum on the stage

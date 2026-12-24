@@ -90,7 +90,7 @@ async function card(v, a, k) {
 
 /** drawn from memory, sixty years later, with a ball-point pen */
 export function drawMap(c, v, o = {}) {
-  const w = words(), S = v.S, W = Math.min(1100, c.clientWidth || 900), k = Math.min(2, devicePixelRatio || 1), fx = (a) => (a < -48 ? -48 + (a + 48) * 0.55 : a > 56 ? 56 + (a - 56) * 0.55 : a), fz = (b) => (b < -62 ? -62 + (b + 62) * 0.42 : b), x0 = fx(-72), x1 = fx(72), z0 = fz(-152), z1 = 64, H = Math.round(W * (z1 - z0) / (x1 - x0)); c.width = W * k; c.height = H * k; c.style.aspectRatio = `${W} / ${H}`;
+  const w = words(), S = v.S, W = Math.max(o.wide || 0, Math.min(1100, c.clientWidth || 900)), k = Math.min(2, devicePixelRatio || 1), fx = (a) => (a < -48 ? -48 + (a + 48) * 0.55 : a > 56 ? 56 + (a - 56) * 0.55 : a), fz = (b) => (b < -62 ? -62 + (b + 62) * 0.42 : b), x0 = fx(-72), x1 = fx(72), z0 = fz(-152), z1 = 64, H = Math.round(W * (z1 - z0) / (x1 - x0)); c.width = W * k; c.height = H * k; c.style.aspectRatio = `${W} / ${H}`;
   const x = c.getContext('2d'), s = W / (x1 - x0), X = (a) => (fx(a) - x0) * s, Z = (b) => (fz(b) - z0) * s, ink = '#33507e', red = '#d9482f'; x.scale(k, k);
   let seed = 7; const r = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647 - 0.5; };
   x.fillStyle = '#f6f1e4'; x.fillRect(0, 0, W, H); x.strokeStyle = 'rgba(80,120,170,.16)'; x.lineWidth = 1; for (let y = 26; y < H; y += 26) { x.beginPath(); x.moveTo(0, y); x.lineTo(W, y); x.stroke(); }

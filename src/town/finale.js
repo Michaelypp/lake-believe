@@ -63,8 +63,10 @@ export class Finale {
     v.later(t, () => { v.speak(w.water, 2.4); this.tide = 0.96; v.g.sound.play('splash', { gain: 0.22, rate: 0.55, wet: 0.8 }); }); t += 3.6;
     v.later(t, () => { this.her.mesh = 'granny'; this.her.y = null; this.look = Math.PI; }); t += 0.8;
     say(w.keep, Math.PI, 1.0); say(w.go, 0, 0.2);
-    v.later(t, () => { this.stage = 4; this.t = 0; this.slip(); this.walk(HOME_TO_BRIDGE, () => { this.stage = 5; this.t = 0; this.busy = true; }); this.tide = 1.16; });
+    v.later(t, () => { this.stage = 4; this.t = 0; this.wash(); this.slip(); this.walk(HOME_TO_BRIDGE, () => { this.stage = 5; this.t = 0; this.busy = true; }); this.tide = 1.16; });
   }
+  /** passed or not, the water takes the bridge back */
+  wash() { const S = this.v.S, l = S.kept.filter((h) => h.id === 'bridge'); if (!l.length) return; S.now.drop(l.flatMap((h) => h.solids)); S.kept = S.kept.filter((h) => !l.includes(h)); delete save.village.gifts.pass; keep(); }
   walk(path, then) { const h = this.her; h.path = [[h.x, h.z], ...path]; h.i = 0; h.then = then; h.mesh = 'granny'; h.y = null; }
 
   /** sixty years late, and paid in full */
@@ -126,7 +128,7 @@ export class Finale {
     this.box?.remove(); d.fin = 'over'; d.ends = (d.ends || 0) + 1; v.chat.close(); keep(); v.hud.hide(); g.look.on = false; g.look.stop(); g.look.unlock(); g.state = 'card'; g.body(false); this.stage = 10; this.t = 0; this.frozen = false;
     const n = Object.keys(d.gifts).length;
     g.sound.bed('crickets', 0.10); g.sound.bed('water', 0.10); g.sound.bed('crowd', 0); g.sound.bed('gale', 0.01);
-    const line = (t, cls = '') => el(`p.hand${cls}`, { text: t }), box = el('div.vlake', el('div.vlines', line(w.lights(n)), line(w.lights2)), el('div.vname', el('h1.hand', { text: w.by }), el('p', { text: w.maker })), el('div.row', el('button.btn.main', { onclick: () => this.back() }, w.back), el('button.btn.light', { onclick: () => this.share() }, w.share), el('button.btn.ghost', { onclick: () => (save.where.days[today()] ? g.where.roll() : g.where.daily()) }, words().where.name), el('button.btn.ghost', { onclick: () => { v.leave(); g.toTitle(); } }, words().quit)));
+    const line = (t, cls = '') => el(`p.hand${cls}`, { text: t }), box = el('div.vlake', el('div.vlines', line(w.lights(n)), line(w.lights2)), el('div.vname', el('h1.hand', { text: w.by }), el('p', { text: w.maker })), el('div.row', el('button.btn.main', { onclick: () => this.back() }, w.back), el('button.btn.light', { onclick: () => this.share() }, w.share), el('button.btn.stay', { onclick: () => g.stay.open() }, words().stay.enter), el('button.btn.ghost', { onclick: () => (save.where.days[today()] ? g.where.roll() : g.where.daily()) }, words().where.name), el('button.btn.ghost', { onclick: () => { v.leave(); g.toTitle(); } }, words().quit)));
     g.hud.screen(el('div.screen.vdream', box)); g.lidsTo = 0; g.lidSpeed = 0.45;
     const show = (k, s) => setTimeout(() => box.classList.add(k), s * 1000); show('a', 3.6); show('b', 7.2); show('c', 11.5); show('d', 14.5);
     [0, 2, 4, 5, 4, 2, 7].forEach((q, i) => setTimeout(() => { if (g.town === v) g.sound.note?.('felt', g.sound.degree ? g.sound.degree(q, 0) : 57 + q, { gain: 0.24, wet: 1 }); }, 1600 + i * 900));
