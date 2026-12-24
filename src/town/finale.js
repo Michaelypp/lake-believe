@@ -4,7 +4,7 @@ import { LANE } from './houses.js';
 import { at } from './paths.js';
 import { words } from './words.js';
 import { SHE } from './town.js';
-import { save, keep } from '../save.js';
+import { save, keep, today } from '../save.js';
 import { el } from '../ui/dom.js';
 import { lang } from '../ui/i18n.js';
 import { skyAt } from '../gfx/sky.js';
@@ -124,10 +124,10 @@ export class Finale {
   /** the water has closed over it. Only the mirror still knows */
   async lake() {
     const v = this.v, g = v.g, d = save.village, w = words().fin; g.lidsTo = 1; g.lidSpeed = 0.7; await g.sleep(1500); if (g.town !== v) return;
-    this.box?.remove(); d.fin = 'over'; d.ends = (d.ends || 0) + 1; v.chat.close(); keep(); v.hud.hide(); g.look.on = false; g.look.stop(); g.look.unlock(); g.state = 'card'; this.stage = 10; this.t = 0; this.frozen = false;
+    this.box?.remove(); d.fin = 'over'; d.ends = (d.ends || 0) + 1; v.chat.close(); keep(); v.hud.hide(); g.look.on = false; g.look.stop(); g.look.unlock(); g.state = 'card'; g.body(false); this.stage = 10; this.t = 0; this.frozen = false;
     const n = Object.keys(d.gifts).length;
     g.sound.bed('crickets', 0.10); g.sound.bed('water', 0.10); g.sound.bed('crowd', 0); g.sound.bed('gale', 0.01);
-    const line = (t, cls = '') => el(`p.hand${cls}`, { text: t }), box = el('div.vlake', el('div.vlines', line(w.lights(n)), line(w.lights2)), el('div.vname', el('h1.hand', { text: w.by }), el('p', { text: w.maker })), el('div.row', el('button.btn.main', { onclick: () => this.back() }, w.back), el('button.btn.light', { onclick: () => this.share() }, w.share), el('button.btn.ghost', { onclick: () => { v.leave(); g.toTitle(); } }, words().quit)));
+    const line = (t, cls = '') => el(`p.hand${cls}`, { text: t }), box = el('div.vlake', el('div.vlines', line(w.lights(n)), line(w.lights2)), el('div.vname', el('h1.hand', { text: w.by }), el('p', { text: w.maker })), el('div.row', el('button.btn.main', { onclick: () => this.back() }, w.back), el('button.btn.light', { onclick: () => this.share() }, w.share), el('button.btn.ghost', { onclick: () => (save.where.days[today()] ? g.where.roll() : g.where.daily()) }, words().where.name), el('button.btn.ghost', { onclick: () => { v.leave(); g.toTitle(); } }, words().quit)));
     g.hud.screen(el('div.screen.vdream', box)); g.lidsTo = 0; g.lidSpeed = 0.45;
     const show = (k, s) => setTimeout(() => box.classList.add(k), s * 1000); show('a', 3.6); show('b', 7.2); show('c', 11.5); show('d', 14.5);
     [0, 2, 4, 5, 4, 2, 7].forEach((q, i) => setTimeout(() => { if (g.town === v) g.sound.note?.('felt', g.sound.degree ? g.sound.degree(q, 0) : 57 + q, { gain: 0.24, wet: 1 }); }, 1600 + i * 900));

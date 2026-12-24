@@ -1,7 +1,9 @@
 // The trailer of the village under the lake. The game plays it: the camera follows a few points, the day is turned by
 // hand, and everything else is what would happen anyway. Cut to her song, which is counted in threes of 1.8 seconds.
 import { lang } from '/src/ui/i18n.js';
-import { save } from '/src/save.js';
+import { save, visit } from '/src/save.js';
+import { unpack } from '/src/town/spot.js';
+import { five } from '/src/town/spots.js';
 import { LIN } from '/src/stage.js';
 import { at } from '/src/town/paths.js';
 import { ROPE } from '/src/town/map.js';
@@ -11,8 +13,8 @@ import { el } from '/src/ui/dom.js';
 
 export const BEAT = 1.8;
 const DEG = Math.PI / 180, W = {
-  zh: { gone: '外婆的老家，在水底下。', back: '今年冬天，水退了。', lift: '举起相机，\n从前还在里头。', day: '转一转，\n那一天就往前走。', shot: '拍下来，\n它就到现在来。', bridge: '断了的桥，\n那天还没断。', climb: '那天上得去的地方，\n今天也上得去。', wait: '有人等一张照片，\n等了六十年。', find: '泥里还有东西。', pose: '跟八岁的外婆，\n合一张影。', ship: '六十年了，它还在。', alive: '照片里的，\n还能动几秒。', town: '你在拍从前。\n镇上的人在拍你。', window: '六十年前的橱窗里，\n挂着你。', pear: '给外婆一个梨。\n她八岁。', tree: '它等了六十年。', late: '他俩，\n就差了半个钟头。', twice: '一张底片，\n拍两回。', seek: '隔着六十年，\n捉迷藏。', play: '打开浏览器就能玩' },
-  en: { gone: 'Grandma’s village\nis at the bottom of a lake.', back: 'This winter\nthe water went down.', lift: 'Hold up the camera.\nIt’s all still in there.', day: 'Turn the film,\nand the day goes by.', shot: 'Take the picture,\nand it comes along.', bridge: 'The bridge is out.\nIt wasn’t, that day.', climb: 'Where you could climb then,\nyou can climb now.', wait: 'Some have waited sixty years\nfor a photograph.', find: 'There’s more in the mud.', pose: 'A picture with Grandma.\nShe was eight.', ship: 'Sixty years.\nIt’s still there.', alive: 'A photograph has\na few seconds left in it.', town: 'You photograph the past.\nThe town photographs you.', window: 'In a window, sixty years ago,\nthere’s a picture of you.', pear: 'Give Grandma a pear.\nShe’s eight.', tree: 'It has been waiting\nfor sixty years.', late: 'They missed each other\nby half an hour.', twice: 'So take two pictures\non one piece of film.', seek: 'Hide and seek,\nsixty years apart.', play: 'Play it in your browser' },
+  zh: { walk: '走到那儿去。', hour: '举起相机，\n转到那个时辰。', same: '拍一张一样的。', gone: '外婆的老家，在水底下。', back: '今年冬天，水退了。', lift: '举起相机，\n从前还在里头。', day: '转一转，\n那一天就往前走。', shot: '拍下来，\n它就到现在来。', bridge: '断了的桥，\n那天还没断。', climb: '那天上得去的地方，\n今天也上得去。', wait: '有人等一张照片，\n等了六十年。', find: '泥里还有东西。', pose: '跟八岁的外婆，\n合一张影。', ship: '六十年了，它还在。', alive: '照片里的，\n还能动几秒。', town: '你在拍从前。\n镇上的人在拍你。', window: '六十年前的橱窗里，\n挂着你。', pear: '给外婆一个梨。\n她八岁。', tree: '它等了六十年。', late: '他俩，\n就差了半个钟头。', twice: '一张底片，\n拍两回。', seek: '隔着六十年，\n捉迷藏。', play: '打开浏览器就能玩' },
+  en: { walk: 'Walk there.', hour: 'Hold up the camera.\nTurn to that hour.', same: 'Take the same picture.', gone: 'Grandma’s village\nis at the bottom of a lake.', back: 'This winter\nthe water went down.', lift: 'Hold up the camera.\nIt’s all still in there.', day: 'Turn the film,\nand the day goes by.', shot: 'Take the picture,\nand it comes along.', bridge: 'The bridge is out.\nIt wasn’t, that day.', climb: 'Where you could climb then,\nyou can climb now.', wait: 'Some have waited sixty years\nfor a photograph.', find: 'There’s more in the mud.', pose: 'A picture with Grandma.\nShe was eight.', ship: 'Sixty years.\nIt’s still there.', alive: 'A photograph has\na few seconds left in it.', town: 'You photograph the past.\nThe town photographs you.', window: 'In a window, sixty years ago,\nthere’s a picture of you.', pear: 'Give Grandma a pear.\nShe’s eight.', tree: 'It has been waiting\nfor sixty years.', late: 'They missed each other\nby half an hour.', twice: 'So take two pictures\non one piece of film.', seek: 'Hide and seek,\nsixty years apart.', play: 'Play it in your browser' },
 };
 const smooth = (x) => (x = clamp(x), x * x * (3 - 2 * x));
 
@@ -24,7 +26,7 @@ export class Director {
     const css = document.createElement('style'); css.textContent = `.film-layer { position: fixed; inset: 0; pointer-events: none; z-index: 60; }
       .film-text { position: absolute; left: 0; right: 0; text-align: center; font-family: Hand, serif; color: #fff; line-height: 1.32; white-space: pre-line; font-size: var(--s); text-shadow: 0 .03em .34em rgba(20, 10, 44, .85), 0 0 .08em rgba(20, 10, 44, .8); animation: film-in .5s ease-out both; }
       .film-text.out { animation: film-out .35s ease-in both; } @keyframes film-in { from { opacity: 0; translate: 0 .25em; } } @keyframes film-out { to { opacity: 0; } } .film-text.url { font-family: Round, sans-serif; font-weight: 900; color: #ffcb2b; }
-      .film-town .vbox, .film-town .vtip, .film-town .voice, .film-town .halt, .film-town .vposeb, .film-town .vlayer, .film-town .vping, .film-town .vcarry, .film-town .vnote, .film-town #shutter, .film-town .stick, .film-town .vdown, .film-town .toast, .film-town .corner { display: none !important; } .film-town #screens { visibility: hidden !important; } .film-town #screens * { visibility: hidden !important; } .film-bare .vfinder, .film-bare .vlast, .film-bare .vtalk { display: none !important; }
+      .film-town .vbox, .film-town .vtip, .film-town .voice, .film-town .halt, .film-town .vposeb, .film-town .vlayer, .film-town .vping, .film-town .vcarry, .film-town .vnote, .film-town #shutter, .film-town .stick, .film-town .vdown, .film-town .toast, .film-town .corner { display: none !important; } .film-town #screens { visibility: hidden !important; } .film-town #screens * { visibility: hidden !important; } .film-bare .vfinder, .film-bare .vlast, .film-bare .vtalk { display: none !important; } .film-where .vlast, .film-where .vtalk, .film-where .wput, .film-where .wend .row, .film-where .wnext, .film-where .wsend .row { display: none !important; } .film-town.film-where #screens, .film-town.film-where #screens * { visibility: visible !important; } .film-where .wsend > div { display: none; }
       .film-black { position: absolute; inset: 0; background: #17131f; animation: film-black .7s ease-out both; } .film-black.end { animation: film-black .5s ease-in reverse both; } .film-chat { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(30, 20, 52, .34); backdrop-filter: blur(9px); } .film-chat .vchat { margin: 0; width: min(560px, 90vw); max-width: none; height: min(86vh, 760px); display: flex; flex-direction: column; zoom: var(--z, 1); } .film-chat .vcbody { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden; } .film-chat .vmsg { animation: film-pop .34s cubic-bezier(.2, 1.4, .4, 1) both; transform-origin: 0 100%; } .film-chat .vmsg .shot img { width: 270px; } @keyframes film-pop { from { opacity: 0; scale: .8; translate: 0 14px; } } @keyframes film-black { from { opacity: 1; } to { opacity: 0; } }`; document.head.append(css);
     const draw = game.draw.bind(game); game.draw = () => { if (!window.__skip) draw(); };
     const tick = game.tick.bind(game); game.tick = (dt, i) => { this.drive(dt); tick(dt, i); if (this.after) this.after(); };
@@ -35,11 +37,21 @@ export class Director {
   get top() { return this.tall ? 0.10 : 0.032; }
   wait(s) { return new Promise((r) => setTimeout(r, s * 1000)); }
   /** builds the village before the clock is stopped */
-  async ready() { await this.v.load(); this.v.shown = true; document.body.classList.add('film-town'); }
+  async ready() { await this.v.load(); await this.g.where.load(); this.v.shown = true; document.body.classList.add('film-town'); }
 
   /** a fresh village, seen from here. keys: [second, x, z, degrees, tilt, y?] */
+  /** the same town, and an old photograph to find in it */
+  quest(code, keys, { tau = 12, roll = null } = {}) {
+    const g = this.g, w = this.v = g.where; if (g.town) g.town.leave(); g.lids = 0; g.lidsTo = 0; this.layer.replaceChildren(); document.body.classList.add('film-where'); document.body.classList.remove('film-bare'); g.hud.clearScreen();
+    save.where = { days: {}, n: 9, seen: [], tips: { all: 1, near: 1, ask: 1 } }; w.quest = { code, q: unpack(code), roll }; visit(w.guest(save.village)); w.begin(); w.big = false; w.reading = null; w.card.classList.remove('on', 'first'); g.lids = 0; g.lidsTo = 0; w.queue = []; g.look.on = true; const S = w.S; S.tau = at(tau); S.still = true; S.flow = 0; this.hours = null; for (const f of w.folk.list) f.rest = 1e9;
+    if (keys) { this.path(keys); this.drive(0); S.y = S.now.floor(S.x, S.z, 3); } else this.keys = null; return w;
+  }
+  /** a picture of it: so many metres, hours and degrees beside */
+  try_(back = 0, dh = 0, dyaw = 0) { const w = this.v, S = w.S, q = w.quest.q; if (w.big) w.near(false); S.up = true; S.raise = 1; w.e = 1; Object.assign(S, { x: q.x - Math.sin(q.yaw) * back, y: q.y, z: q.z + Math.cos(q.yaw) * back, yaw: q.yaw + dyaw * DEG, pitch: q.pitch, tau: q.tau + dh * 12, vx: 0, vy: 0, vz: 0, still: true }); this.g.look.pitch = q.pitch; w.busy = 0; w.press(); }
+  /** nobody sees this */
+  quick(secs) { for (let t = 0; t < secs; t += 1 / 30) this.g.tick(1 / 30, 1 / 30); }
   town(keys, { done = ['arch', 'bridge'], bare = false, met = [], dog = true, folk = true, tau = 6.3, glow = [] } = {}) {
-    const g = this.g, v = this.v; if (g.town) v.leave(); g.lids = 0; g.lidsTo = 0; this.layer.replaceChildren(); this.after = null; v.rect = Object.getPrototypeOf(v).rect;
+    const g = this.g, v = this.v = g.village; if (g.town) g.town.leave(); document.body.classList.remove('film-where'); g.lids = 0; g.lidsTo = 0; this.layer.replaceChildren(); this.after = null; v.rect = Object.getPrototypeOf(v).rect;
     save.village = { ...v.blank(), told: true, tips: { raise: 1, shoot: 1, wheel2: 1, walk: 1, keep: 1, give: 1, list: 1, climb: 1, stuck: 1, pose: 1, posed: 1, book: 1 }, met: Object.fromEntries(met.map((k) => [k, 1])), dog: dog ? 2 : 0, crossed: true };
     v.begin(); g.lids = 0; g.lidsTo = 0; v.queue = []; const S = v.S; for (const m of S.day.cast) if (m.at_) m.at = m.at_; for (const id of done) S.asks.find((a) => a.id === id).done = true; v.gate(); for (const id of glow) { const a = S.asks.find((q) => q.id === id); a.done = true; v.glow[id] = 1; }
     if (!folk) v.folk.list.forEach((f) => { f.gone = true; }); if (!dog) v.dog.hide = true; S.tau = at(tau); S.still = true; S.flow = 0; this.hours = null;
@@ -47,6 +59,9 @@ export class Director {
   }
   /** some people of that day are in the way */
   hide(...ids) { const l = this.v.S.day.cast; for (const id of ids) { const m = l.find((c) => c.id === id); m.at_ ||= m.at; m.at = () => ({ hide: true, x: 0, y: 0, z: 0 }); } }
+  way(from, to) { const q = unpack(FIND), s = Math.sin(q.yaw), c = -Math.cos(q.yaw), at_ = (d) => [q.x - s * d, q.z - c * d], a = at_(from), b = at_(to), yaw = q.yaw / DEG; return from - to < 3 ? [[0, ...a, yaw - 4, -0.02], [6, ...b, yaw - 3, -0.02]] : [[0, ...a, yaw - 9, -0.03], [2.4, ...at_(from * 0.56), yaw + 5, -0.02], [5.0, ...at_(to + 0.8), yaw + 7, q.pitch], [8.4, ...b, yaw + 2.5, q.pitch], [9.4, ...b, yaw + 2, q.pitch], [20, ...b, yaw + 2, q.pitch]]; }
+  /** somebody who didn't know the way */
+  get trail() { const q = unpack(FIND); return Array.from({ length: 46 }, (_, i) => { const u = i / 45; return [q.x + 46 * (1 - u) + 5 * Math.sin(u * 13), q.z + 9 * Math.sin(u * 7) * (1 - u) + 3 * Math.sin(u * 21) * (1 - u)]; }); }
   path(keys) { this.t = 0; this.keys = keys; this.y = keys[0][5]; }
   /** turns the day from one hour to the other */
   turn(a, b, secs) { this.hours = { a, b, from: this.t, secs }; }
@@ -140,11 +155,30 @@ export const SCENES = {
     const v = D.town([[0, 2.2, 5.6, 58, -0.12], [7.2, 2.3, 5.5, 58, -0.12]], { done: ['arch', 'bridge', 'two', 'five'], dog: false, tau: 10.6 }), S = v.S, m = S.day.cast.find((c) => c.id === 'girl'); S.know.you = 1; S.know.have = 'pear'; v.gate(); Object.assign(v.folk.get('gauger'), { gone: true, rest: 1e9 }); const p = m.at(at(10.6)); S.held.push(S.bring(m, { ...p, x: 4.3, z: 4.4, y: S.now.floor(4.3, 4.4, 1.4), yaw: -1.1 }, at(10.6))); v.got = () => {}; v.aside = () => ''; v.alive.wake(S.held); for (let i = 0; i < 40; i++) v.g.tick(1 / 30, 1 / 30); D.path([[0, 2.2, 5.6, 58, -0.10], [7.2, 2.35, 5.45, 58, -0.12]]); const off = D.text(D.words.pear, { y: D.tall ? 0.12 : 0.07 }); await D.wait(3.5); off();
     delete v.got; delete v.aside; S.let_go(); v.alive.list = []; v.queue = []; S.know.pear = 1; save.village.heard.tree = 1; v.unbar(true); D.path([[0, -31.6, -10.6, -72, 0.02], [3.7, -31.9, -10.75, -70, 0.20]]); S.y = S.now.floor(-31.6, -10.6, 1.4); const end = D.text(D.words.tree); await D.wait(3.4); end();
   } },
+  /* where was this taken? */
+  ask: { beats: 2.5, async run(D) {
+    const w = D.quest(FIND, D.way(16, 15), {}); D.black(); D.music(6); w.near(true, true); await D.wait(3.5); w.near(false);
+  } },
+  /* there, at that hour */
+  there: { beats: 6, async run(D) {
+    const w = D.quest(FIND, D.way(15, 1.1)), y = D.tall ? 0.83 : 0.91, W = D.words; let off = D.text(W.walk, { y }); await D.wait(3.1); off(); await D.wait(0.4); w.raise(); await D.wait(0.6); off = D.text(W.hour, { y }); await D.wait(0.2); D.turn(12, unpack(FIND).tau / 12 + 6, 3.4); await D.wait(3.3); off(); await D.wait(0.36); off = D.text(W.same, { y }); await D.wait(1.15); w.busy = 0; w.press(); await D.wait(1.1); off();
+  } },
+  /* the two of them */
+  same: { beats: 2.5, async run(D) { const w = D.quest(FIND, null); D.quick(0.3); D.try_(1.1, 0.03, 2); w.track = D.trail; w.secs = 68; D.quick(0.4); w.lower(); w.finish(); await D.wait(4.4); } },
+  /* five, and a picture for a friend */
+  five: { beats: 4, async run(D) {
+    const codes = five('kq7t'), w = D.quest(codes[0], null, { roll: { id: 'kq7t', codes, i: 0, film: 8, got: [], asked: 0 } }), err = [[0.3, 0.05, 1], [1.3, 0.3, 4], [0.5, 0.06, 1], [2.2, 0.25, 5], [0.4, 0.1, 2]]; w.track = []; w.secs = 402; w.S.walked = 371; let last = null;
+    for (const e of err) { const q = w.quest.q; if (last) for (let i = 1; i <= 16; i++) { const u = i / 16, k = Math.sin(u * Math.PI) * 4 * (e[0] > 1 ? 1 : -1); w.track.push([last.x + (q.x - last.x) * u + k * Math.sin(u * 5), last.z + (q.z - last.z) * u + k]); } D.try_(...e); last = { ...q }; D.quick(1.0); if (w.may()) w.next(); else D.quick(1.8); w.track = w.track.filter(([x, z]) => Number.isFinite(x + z)); w.busy = 0; }
+    if (!w.end) w.tally(); await D.wait(3.4); await w.send(); await D.wait(3.7);
+  } },
   /* the name, on the lake */
   title: { beats: 3, async run(D) {
-    const g = D.g, v = D.v; if (g.town) v.leave(); D.layer.replaceChildren(); D.keys = null; document.body.classList.remove('film-bare'); g.lids = 1; g.aimTitle = () => (D.tall ? -0.03 : -0.028); await g.toTitle(); v.lit(); g.lids = 1; g.lidsTo = 0; g.lidSpeed = 2.4; g.titleIdle = true; const zh = lang.id === 'zh'; await D.wait(1.1); D.text(D.words.play, { y: D.tall ? 0.80 : 0.80, size: zh ? 0.92 : 0.84 }); await D.wait(0.4); D.text('michaelypp.github.io/lake-believe', { y: D.tall ? 0.86 : 0.895, size: 0.56, url: true }); await D.wait(3.3); D.black(true);
+    const g = D.g, v = D.v = D.g.village; if (g.town) g.town.leave(); document.body.classList.remove('film-where'); g.hud.clearScreen(); D.layer.replaceChildren(); D.keys = null; document.body.classList.remove('film-bare'); g.lids = 1; g.aimTitle = () => (D.tall ? -0.03 : -0.028); await g.toTitle(); v.lit(); g.lids = 1; g.lidsTo = 0; g.lidSpeed = 2.4; g.titleIdle = true; const zh = lang.id === 'zh'; await D.wait(1.1); D.text(D.words.play, { y: D.tall ? 0.80 : 0.80, size: zh ? 0.92 : 0.84 }); await D.wait(0.4); D.text('michaelypp.github.io/lake-believe', { y: D.tall ? 0.86 : 0.895, size: 0.56, url: true }); await D.wait(3.3); D.black(true);
   } },
 };
+/** the photograph that is being looked for, and the way there: straight up to it, from so many metres behind to so many */
+const FIND = 'iKCx28VE7kP';
+export const WHERE = ['ask', 'there', 'same', 'five', 'title'];
 export const TRAILER = ['gone', 'lift', 'day', 'shot', 'group', 'goose', 'bridge', 'late', 'window', 'seek', 'pear', 'ship', 'title'];
 /** for a telephone held upright, in half the time */
 export const SHORT = ['shot', 'group', 'goose', 'late', 'seek', 'pear', 'title'];

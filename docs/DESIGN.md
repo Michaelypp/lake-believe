@@ -20,10 +20,18 @@ The version before this one had good single ideas and a wrong shape. Players wer
 | --- | --- |
 | Boring | A photograph does something. What is in it comes into today, and you can walk on it, climb it or give it away. |
 | Everything on one line | A sentence asks who, when and from where. The three are looked for in different ways: by asking, by turning the film, by walking. |
-| Empty | Two populations. That day has thirty people with timetables; today has more than twenty who came to look, and who react. |
+| Empty | Two populations. That day has fifty people with timetables; today has twenty-six who came to look, and who react. The barest places were measured and then furnished. |
 | Small | One connected valley with height in it: under the stage, up a tree, along a rope, onto a hill. |
 | The judging takes forever | Lights fill gradually, and a picture that is nearly right says what is wrong with it. |
 | Too obvious | Grandma describes what it felt like, not what it looks like. The answer is never the noun in the sentence. |
+
+## Where it was bare
+
+“Empty” is hard to argue with and easy to measure. A script stood in 591 places, looked round in both times, and counted how much there was to see: edges per picture, as a stand-in for things. The street came out well. The two worst were the insides of the houses, which nobody had furnished because the doors were shut, and the lawns behind them, which were lawns.
+
+The shut doors turned out to be the better idea. People do other things behind a door than in front of one, so the houses are full of what the street doesn’t show: three who need a fourth for mahjong, a man who sings in the bath, two people in the middle of a pillow fight. The finder can’t look through a door, but if you hold it up to one you can tell whether somebody is in, by what you hear and what you smell. To see it you have to get into the ruin and take the picture from inside.
+
+Behind the houses is the work. Everything that has to dry was out on the grass that day: cloth, umbrellas, noodles, soy sauce in its jars, a boat that was never finished. All of it exists twice, like the rest of the village. What sixty years at the bottom of a lake leave of a noodle rack is four posts.
 
 ## Voices
 
@@ -57,6 +65,8 @@ One photograph, one moment: for a long time that was the whole grammar, and play
 
 It is an old fault. Cameras like hers don’t stop you from forgetting to wind the film on, and then two pictures end up on the same piece of it. Press X, and what is in the finder stays there, half transparent, while you turn to another hour or walk to another place. The next picture goes on top, and everybody from both of them comes along.
 
+The words for it never worked. “Two hours on one piece of film” is clear once you know it. So the first time Grandma speaks of it, the game shows a sum instead: one goose, at ten past eleven, plus one goose, at ten past twelve, is one picture with two geese.
+
 It opens up the one thing a photograph can’t do, which is to bring people together who weren’t. She waited at the well until twenty past eight, and he came running at ten to nine. The photographer kept a gap for himself in the middle of the big group photograph, pressed, ran, and didn’t make it. The girl who is asleep in a water jar at half past six in the morning can be told something by the girl who is having supper that evening: *Get up, quick. Today is going to be so good.* The first lesson is a joke, though. Her brother used to boast that he could surround her all by himself.
 
 It can’t be got wrong. The second press always ends in a photograph, so at worst it is a strange one, and two of the same goose is its own reward.
@@ -66,6 +76,22 @@ It can’t be got wrong. The second press always ends in a photograph, so at wor
 All the other sentences wait until you get there. This one runs away. While her note about it is in front of you, the girl isn’t where that evening usually has her but in one of five places, and each has a line to go with it: *The third time, I was higher up than anybody. The fourth time, my hiding place could walk.* You find her by looking, not by pressing. She jumps, laughs, and is off to the next one, and if you have no idea you can listen for the giggling.
 
 The last line is *The last time, I didn’t hide.* She is standing exactly opposite to where you were looking when you raised the camera, so putting it down and turning round doesn’t help: she will be behind you again. You have to turn round with the camera up.
+
+## Where was this taken?
+
+The sentences are good for one time through. After that the village was a beautiful place with nothing to do in it, and there was no reason to show it to anybody.
+
+This is the opposite of a sentence. There are no words in it, just an old photograph: you know exactly what it has to look like, and not where, or when. So you read it the way people read old photographs. Which way do the shadows fall, whose roof is that, was the cart there in the morning? Everything the village already had turns into evidence, down to the timetables of fifty people.
+
+**Points.** Fifty for the place, thirty for the hour, twenty for the direction, and each of them falls off gently: ten metres off is still worth something, and the first step is free. The direction counts for less the further away you are, because pointing the right way in the wrong street isn’t clever. Ninety is “this is the place”, and at a glance nobody could tell the two pictures apart any more. When they are shown one after the other in the same frame, whatever is different jumps.
+
+**Asking.** Nobody should be stuck in front of a wall. The people of today will look at the photograph, and everybody recognises something else in it: the corner, the direction, the time of day, or a face. It costs nothing. It is only written down, *asked two people*, next to the time it took, and the players who care about that care a great deal.
+
+**One a day,** easy on Mondays, hard on Sundays, the same for everybody and with no server: the list is in the game. It was made by a machine that walked over the whole village at every hour and kept views with something in them, and then by eye. 314 stayed.
+
+**Five on a roll** is for those who don’t want to stop. Five photographs and eight pieces of film, so three can be spent twice. After every picture there is a decision: is 70 good enough, or is this the one to try again? Each is a walk of about twenty to seventy metres from the last, so it is also a stroll through the village with somewhere to be. Four letters decide which five, and whoever has the same letters gets the same five.
+
+**What gets sent** is a picture and not a link, because pictures are what people send. It has the photographs, the points in red pencil and a square to scan, which is the link after all. It also has the way you walked, as a line without the map. That gives nothing away, and it says everything about how it went.
 
 ## A few seconds
 
