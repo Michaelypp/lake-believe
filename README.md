@@ -2,7 +2,7 @@
 
 **Grandma’s village is at the bottom of a lake. This winter the water went down.**
 
-[**Play it in your browser**](https://michaelypp.github.io/lake-believe/#village). Desktop or phone, nothing to install. [Trailer](https://michaelypp.github.io/portfolio/media/lake-remembers-trailer.mp4) (86 s). [中文说明](README.zh.md)
+[**Play it in your browser**](https://michaelypp.github.io/lake-believe/#village). Desktop or phone, nothing to install. [Trailer](https://michaelypp.github.io/portfolio/media/lake-remembers-trailer.mp4) (94 s). [中文说明](README.zh.md)
 
 [![A whole village of 1962 in rows on a lake that mirrors all of them: a man in his tub, a clown, an elephant, a woman in her bed, and in the middle somebody in a yellow raincoat](docs/media/cover.jpg)](https://michaelypp.github.io/lake-believe/#stay)
 
