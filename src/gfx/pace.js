@@ -12,6 +12,7 @@ export class Pace {
 
   /** a frame took so many seconds. The new sharpness if it changes, 0 if it stays */
   step(dt) {
+    if (dt > 0.9) { this.slow = 0; return 0; }      // one picture a second is a window behind another one, and says nothing about the machine
     this.avg = this.avg === undefined ? dt : this.avg * 0.94 + dt * 0.06; this.n++; this.t += dt; this.rest -= dt; this.slow = dt > 0.05 ? this.slow + 1 : 0;
     if (this.floor && this.n > 60 && this.avg < this.floor * 0.6) this.floor = 0;      // whatever set the pace is gone
     const limit = Math.max(SMOOTH, this.floor), bad = this.slow >= 5 && dt > limit, d = this.down, u = this.up;

@@ -31,4 +31,6 @@ test('a slow machine gets fewer pixels, and is left alone after that', () => {
   for (const full of [0.026, 0.033, 0.05]) { const p = new Pace(), a = run(p, machine(60, full), 30), b = run(p, machine(60, full), 600); assert.ok(a.q < 0.92, `${full}: ${a.q}`); assert.ok(b.smooth > 0.97, `${full}: smooth ${b.smooth}`); assert.ok(b.changes <= 14, `${full}: ${b.changes} changes in ten minutes`); }
 });
 
+test('a window behind another one gets one picture a second, and is still sharp when it comes back', () => { const p = new Pace(), f = machine(60, 0.005); run(p, f, 100, { hiccup: (t) => (t < 60 ? 1 : 0) }); assert.equal(p.q, 1); let n = 0; for (let i = 0; i < 300; i++) if (p.step(1.0)) n++; assert.equal(n, 0); });
+
 test('from full to something it can show in seconds, however slow it is', () => { const p = new Pace(), r = run(p, machine(60, 0.4), 12); assert.ok(r.q <= 0.4, String(r.q)); });
