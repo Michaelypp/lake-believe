@@ -24,7 +24,7 @@ So the broken bridge can be crossed, because that day it wasn’t broken. A ladd
 - **Make a film of it.** Every solved photograph can be turned into a twelve-second upright video, recorded in the browser.
 - **It’s a whole valley.** Old Street, the canal, the square, a bell tower you can only get to on a tightrope, fields, and a pagoda on a hill.
 - **Point the camera at a red door** and you can hear whether anybody is in. Thirteen of the houses are furnished, and behind the doors people are doing what they do when nobody is looking: three of them are short of a fourth for mahjong, one is singing in the bath, somebody is being born at half past eight. Behind the houses there’s cloth drying, umbrellas, noodles, soy sauce and a boat on trestles.
-- Nothing can be lost, and there is no clock. Ask Grandma (H) and she’ll remember more. Ask twice and the dog shows you the way. When you have done enough of them, she gets up from her chair.
+- Nothing can be lost, and there is no clock. A pin shows which way it is, people who want something have a question mark over their heads, and after a while Grandma remembers more by herself. Or ask her (H): ask twice and the dog runs ahead. When you have done enough of them, she gets up from her chair.
 
 | | |
 | --- | --- |
@@ -131,7 +131,7 @@ No engine, no libraries, no downloaded art or sound. The game and its tools use 
 | Old photographs | A machine walked all over the village at every hour of the day and kept what was worth a picture; 314 of them were chosen by eye. Place, direction and hour fit into eleven letters ([`src/town/spot.js`](src/town/spot.js)), and the square on the picture is drawn by fifty lines of its own ([`src/qr.js`](src/qr.js)) |
 | Models | More than a hundred models sculpted in Python as signed distance fields, then turned into meshes with baked shading ([`tools/sculpt`](tools/sculpt)). Each is stored as a walk over its surface. The title is up after the first 160 KB. |
 | Clouds | A small volumetric ray marcher in C, baked to two panoramas ([`tools/clouds`](tools/clouds)) |
-| Sound | Every sound is synthesised in the browser. Each kind of thing is a step of the scale and each colour an octave, so turning your head plays the lake like a music box ([`src/audio`](src/audio)) |
+| Sound | Every sound is synthesised in the browser. Each kind of thing is a step of the scale and each colour an octave, so turning your head plays the lake like a music box. In the village everybody says *zzt*, the dog and the elephant too ([`src/audio`](src/audio)) |
 | Trailer | The game films itself from a storyboard, one frame at a time, and writes its own sound ([`tools/film`](tools/film)) |
 
 ### Checked by players who aren’t there

@@ -37,7 +37,11 @@ Behind the houses is the work. Everything that has to dry was out on the grass t
 
 Grandma had a spoken voice for an hour, made with a speech model and aged with a tremor. In an empty, drowned village an old woman's voice that isn't quite a person's is a horror game, and this isn't one.
 
-Now everybody bleeps, like somebody on a very friendly radio from another planet: one short electronic sound for every character, *b*, *z* or *w*, and the words appear one by one along with them. The tones are steps of the scale the music is in, so that a conversation never clashes with it. A sentence goes down, a question ends high, and the same word always sounds the same. Who is speaking is pitch and pace: children are high and fast, the old man looking for his door is low and slow, the streamer mostly buzzes. All of it is computed in `src/audio/babble.js`; there are no recordings, and it can be switched off by itself in the settings.
+Then everybody bleeped, and that was better, but the dog still barked. A synthesised bark is a throat that isn’t there, and with an echo on it, in an empty street, it is worse than the grandmother was. The goose honked like a gate and the elephant moaned. One sentence from a play session settled it: the dog’s voice is so frightening, it’s like being in a horror game.
+
+So now everything that is alive says *zzt*. One short electronic buzz for every character, and the words appear along with them. Who is speaking is pitch and pace: children are high and fast, the old man looking for his door is lower and slower, the dog is two quick ones. The pitches are steps of the scale the music is in, a sentence goes down, a question ends high, and the same word always sounds the same. It is computed in `src/audio/babble.js`; there are no recordings.
+
+The rules behind it are short, and the tests hold them. Nothing growls: next to nothing below 220 Hz, and nothing long. Nothing echoes, because an echo is what makes a place empty. No wind. The past can only be heard while the camera is up. And while you walk, a small band plays her rowing song, which steps back when somebody talks and stops for the last chapter. Settings has *beep* and *chirp* instead of *zzt*, and *off*.
 
 ## Two times in one frame
 
@@ -118,11 +122,23 @@ It would also be a dead end, because nothing you do could last. So a photograph 
 - Sizes, angles and hiding are measured on outlines, as on foot.
 - Every part of a sentence has its own light, and it fills from the moment you’re on the right track. A light that is stuck at three quarters means closer, not somewhere else. When you press the button anyway, the print says in red what is missing: *right one, wrong time*, or *only the one in the water*. The time is never given away before that, because looking through the finder is still searching, and pressing is an answer.
 - After a third of a second the finder names the problem, but only one of three: too far, cut off, something in the way.
-- The sentence that fits best comes to the front by itself. You never lose a picture because the wrong note was on top.
+- A sentence that has just come true comes to the front by itself, so you never lose a picture because the wrong note was on top. One that is only half true leaves the note alone if you are busy with it.
+
+## One thing at a time
+
+The village was too empty once, and then it was full, and full was a mess: four people talking at the same moment, the town chat over them, a hint under them, corners round nine things in the finder, and no telling which of it mattered. More was not the problem. Everything at once was.
+
+- **One of them talks.** Grandma goes first, then whoever has just stepped out of a photograph, then thanks, then somebody who can’t believe what they’re seeing, and small talk last. Small talk needs you to be close and to look at them, and it breaks off when she says something. The chat and the hints that only explain wait until it’s quiet.
+- **Corners only round what counts.** Yellow ones, the moment somebody in the picture makes one of the lights go on. If it is a crowd that counts, one frame goes round all of them. If nothing counts, there is one white frame, round the thing in the middle that would come along.
+- **A question mark** stands over people who want something and haven’t been asked, the two nearest.
+- **A pin** stands over the place the sentence is about, higher than anybody’s head, so that it points at a place and not at the person in front of it. At thirteen metres it goes and says *somewhere round here*. What happened there, when, and from which side to look is still the riddle; walking the wrong way for two minutes never was one.
+- After a sentence, the next one is whichever of the following four isn’t at the other end of the town.
 
 ## Hints in three steps
 
-The first tells you where in her words, the second when, and with the second a piece of the film lights up and the dog runs ahead. He isn’t a quest arrow with fur. When there is no hint to follow he runs about, sits down when you stand still and digs for what was lost, so that following him is already a habit when you need it.
+The first tells you where in her words, the second when, and with the second a piece of the film lights up, four corners on the ground show where to stand, and the dog runs ahead. The third marks who it was about in the finder. You can ask for them, and if you’ve been looking about in the right place for three quarters of a minute, she starts by herself. Whoever would rather be left alone sets *Show the way* to *When I ask*.
+
+He isn’t a quest arrow with fur. When there is no hint to follow he runs about, sits down when you stand still and digs for what was lost, so that following him is already a habit when you need it.
 
 ## What walking is for
 
