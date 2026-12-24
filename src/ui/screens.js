@@ -44,7 +44,7 @@ export class Screens {
         el('button.round', { html: UI_ICON.book, 'aria-label': u.book, title: u.book, onclick: () => this.guide() }),
         el('button.round', { html: UI_ICON.gear, 'aria-label': u.settings, title: u.settings, onclick: () => this.settings() })),
       el('p.line', { text: t.tagline }),
-      el('div.row', main, el('div.wdoor', todays, el('button.fives', { onclick: () => g.where.roll() }, W.roll)), album),
+      el('div.row', main, el('button.btn.stay', { onclick: () => g.stay.open() }, vw.stay.enter), el('div.wdoor', todays, el('button.fives', { onclick: () => g.where.roll() }, W.roll)), album),
       el('div.row.small',
         el('button.btn', { onclick: () => g.saying.open() }, wordsNow().name),
         (begun || st.told) && el('button.btn', { onclick: () => this.roll() }, u.roll),

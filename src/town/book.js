@@ -135,4 +135,5 @@ export function drawMap(c, v, o = {}) {
   // who is still waiting for something, and you
   if (!v.fin.on) for (const f of FOLK) { if (!f.ask || !save.village.met[f.id] || save.village.done[f.ask]) continue; x.fillStyle = '#ffcb2b'; x.beginPath(); x.arc(X(f.x), Z(f.z), big * 0.62, 0, 7); x.fill(); x.fillStyle = '#17131f'; x.font = `900 ${big * 0.85}px Round, sans-serif`; x.textAlign = 'center'; x.fillText('?', X(f.x), Z(f.z) + 1); }
   x.save(); x.translate(X(S.x), Z(Math.min(61, S.z))); x.rotate(S.yaw); x.fillStyle = red; x.strokeStyle = '#fff'; x.lineWidth = 3; x.beginPath(); x.moveTo(0, -13); x.lineTo(9, 10); x.lineTo(0, 5); x.lineTo(-9, 10); x.closePath(); x.stroke(); x.fill(); x.restore(); text(w.here, Math.min(44, Math.max(-38, S.x)) + (S.z > 56 ? 10 : 0), S.z > 56 ? 57.6 : S.z + 4.4, big * 0.9, red);
+  return { X, Z, k, W, H, big };
 }

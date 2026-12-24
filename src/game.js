@@ -29,6 +29,7 @@ import { STORY, ROLL } from './core/story.js';
 import { LEVELS } from './core/levels.js';
 import { Village } from './town/town.js';
 import { Where } from './town/where.js';
+import { Stay } from './town/stay.js';
 import { unpack as unpackSpot } from './town/spot.js';
 import { fovFor } from './core/walk.js';
 import { decode as decodeSame, dailyPicture } from './core/same.js';
@@ -52,6 +53,7 @@ export class Game {
     this.saying = new Saying(this, this.walk.hud);
     this.village = new Village(this);
     this.where = new Where(this);         // the same town, with a photograph in your hand
+    this.stay = new Stay(this);           // and once more, with a camera that doesn't let go of anybody
     this.town = null;                    // set while you are in it
     this.walker = null;
     this.state = 'boot';
@@ -114,6 +116,7 @@ export class Game {
     if (spot && unpackSpot(spot[1])) return go(() => this.where.sent(spot[1], Number(spot[2]) || 0));
     if (day) return go(() => this.where.daily(day[1] ? Math.min(Number(day[1]), today()) : today(), Number(day[2]) || 0));
     if (fives) return go(() => this.where.roll(fives[1], Number(fives[2]) || 0));
+    const crowd = /^#stay(?:-(\d{1,2}))?$/.exec(h); if (crowd) return go(() => this.stay.open(Number(crowd[1]) || 0));      // and how many the friend brought back
     if (h === '#today') return go(() => this.startToday());
     if (h === '#village') return go(() => this.village.open());
     if (h === '#album') return go(() => (save.story.through ? this.openBook() : this.story.open()));

@@ -93,7 +93,7 @@ export class Alive {
     // whoever has been given to somebody stays, and every now and then it is that day again
     if ((this.look = (this.look || 0) - dt) < 0) {
       this.look = 0.4;
-      for (const h of S.kept) { const d = far(h.p.x, h.p.z, S.x, S.z); if (h.life || d > 20 || v.voiceEnd) continue; const amb = AGAIN.has(h.id) && t > (h.next ??= t + 5 + Math.random() * 8), hello = h.m.person && d < 3.4 && t > (h.saw || 0); if (!amb && !hello) continue; h.saw = t + 12; h.life = { at: t, k: 0, till: amb ? 7 : 3.2, x: h.p.x, y: h.p.y, z: h.p.z, yaw: h.p.yaw || 0, mute: true, idle: !amb, again: true }; this.list.push(h); }
+      for (const h of S.kept) { const d = far(h.p.x, h.p.z, S.x, S.z); if (h.life || d > 20 || v.voiceEnd || h.clock !== undefined && (h.p.walk || h.show < 1)) continue; const amb = AGAIN.has(h.id) && t > (h.next ??= t + 5 + Math.random() * 8), hello = h.m.person && d < 3.4 && t > (h.saw || 0); if (!amb && !hello) continue; h.saw = t + 12; h.life = { at: t, k: 0, till: amb ? 7 : 3.2, x: h.p.x, y: h.p.y, z: h.p.z, yaw: h.p.yaw || 0, mute: true, idle: !amb, again: true }; this.list.push(h); }
     }
     this.folks(dt); this.rain(dt);
   }

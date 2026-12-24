@@ -12,6 +12,11 @@ export class Solids {
   span(s) { const c = Math.abs(s.c), n = Math.abs(s.s), w = s.hw * c + s.hd * n, d = s.hw * n + s.hd * c; return [Math.floor((s.x - w) / CELL), Math.floor((s.x + w) / CELL), Math.floor((s.z - d) / CELL), Math.floor((s.z + d) / CELL)]; }
   add(s) { this.all.push(s); const [a, b, c, d] = this.span(s); for (let i = a; i <= b; i++) for (let j = c; j <= d; j++) { const k = i * 4096 + j; let l = this.cells.get(k); if (!l) this.cells.set(k, (l = [])); l.push(s); } }
   drop(list) { const gone = new Set(list); this.all = this.all.filter((s) => !gone.has(s)); for (const [k, l] of this.cells) if (l.some((s) => gone.has(s))) this.cells.set(k, l.filter((s) => !gone.has(s))); }
+  /** the same thing in another place, for whatever is on its way: only the cells it touches are asked */
+  swap(old, fresh) {
+    for (const s of old) { const [a, b, c, d] = this.span(s); for (let i = a; i <= b; i++) for (let j = c; j <= d; j++) { const l = this.cells.get(i * 4096 + j), n = l ? l.indexOf(s) : -1; if (n >= 0) l.splice(n, 1); } const n = this.all.indexOf(s); if (n >= 0) this.all.splice(n, 1); }
+    for (const s of fresh) this.add(s);
+  }
   at(x, z) { return this.cells.get(Math.floor(x / CELL) * 4096 + Math.floor(z / CELL)) || []; }
   *around(x, z, r) { const seen = new Set(); for (let i = Math.floor((x - r) / CELL); i <= Math.floor((x + r) / CELL); i++) for (let j = Math.floor((z - r) / CELL); j <= Math.floor((z + r) / CELL); j++) for (const s of this.cells.get(i * 4096 + j) || []) if (!seen.has(s)) { seen.add(s); yield s; } }
 
@@ -148,7 +153,7 @@ export class Town {
       if (f > -100 && this.y <= f) { if (this.vy < -3) this.events.push({ type: 'land', hard: -this.vy, wet: this.water > f }); this.y = f; this.vy = 0; } else if (f < -100 && this.y < this.water - 0.5) { this.events.push({ type: 'splash', x: this.x, z: this.z }); [this.x, this.y, this.z] = this.safe; this.vy = this.vx = this.vz = 0; }
     }
     this.depth = this.water - this.y;
-    if (this.vy === 0 && (!this.stands?.held || this.stands.kept) && f > -100 && this.depth < 0.9) { const k = [this.x, f, this.z]; if (!this.keep || Math.hypot(k[0] - this.keep[0], k[2] - this.keep[2]) > 0.6) { this.safe = this.keep || k; this.keep = k; } }
+    if (this.vy === 0 && (!this.stands?.held || this.stands.kept && !this.stands.moves) && f > -100 && this.depth < 0.9) { const k = [this.x, f, this.z]; if (!this.keep || Math.hypot(k[0] - this.keep[0], k[2] - this.keep[2]) > 0.6) { this.safe = this.keep || k; this.keep = k; } }
   }
 
   /** pushing against something low enough: up you go. In a corner between two things it is the low one that counts */
@@ -304,6 +309,15 @@ export class Town {
   /** the same after you have been away: [[who, when], …] */
   regive(list) { for (const [id, tau] of list) { const m = this.day.cast.find((c) => c.id === id), p = m?.at(tau); if (p && !p.hide) this.give([this.bring(m, p.do === undefined && id === 'brother' && tau > 133 && tau < 142 ? { ...p, mesh: 'blink' } : p, tau)]); } }
   let_go() { const s = this.held.flatMap((h) => h.solids); if (s.length) this.now.drop(s); this.held = []; }
+  /** it has gone a little further, and takes along whoever stands on it. Your eyes stay where they were looking */
+  shift(h, p) {
+    const q = h.p, turn = wrap((p.yaw || 0) - (q.yaw || 0)), i = h.solids.indexOf(this.stands);
+    if (h.solids.length && Math.abs(p.x - q.x) + Math.abs(p.z - q.z) + Math.abs((p.y || 0) - (q.y || 0)) + Math.abs(turn) > 1e-5) {
+      const fresh = h.m.solids(p).map((s) => ({ ...s, held: h.id, kept: h.kept, moves: true })); this.now.swap(h.solids, fresh); h.solids = fresh;
+      if (i >= 0) { const c = Math.cos(turn), s = Math.sin(turn), dx = this.x - q.x, dz = this.z - q.z; this.x = p.x + dx * c + dz * s; this.z = p.z - dx * s + dz * c; this.y += (p.y || 0) - (q.y || 0); this.stands = fresh[i]; }
+    }
+    h.p = p;
+  }
   /** something has turned up where you are standing: step aside, or on top of it */
   free() {
     for (let i = 0; i < 12; i++) {
