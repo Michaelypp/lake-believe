@@ -1,6 +1,6 @@
 // The village as a place to be in: feet, camera, her voice, and the two pictures of it, one inside the other.
 import { TownView } from './draw.js';
-import { build, pieces, WATER, LAMPS, GATE, TABLE, POST, PEAR } from './map.js';
+import { build, pieces, WATER, LAMPS, GATE, TABLE, POST, PEAR, SHE } from './map.js';
 import { LANE, SOIL } from './houses.js';
 import { EDGE } from './country.js';
 import { Town, Solids, EYE } from './sim.js';
@@ -39,7 +39,7 @@ const around = (l) => (l.length < 3 ? l : [l.reduce((a, o) => ({ x0: Math.min(a.
 const between = (q, [ax, az, bx, bz], r) => { const dx = bx - ax, dz = bz - az, l = Math.hypot(dx, dz) || 1, k = ((q.x - ax) * dx + (q.z - az) * dz) / l; return k > -0.3 && k < l - 0.25 && Math.abs((q.x - ax) * dz - (q.z - az) * dx) / l < r; };
 
 const DEG = Math.PI / 180;
-export const START = [0.5, 78.4, 4.2, -0.05], SHE = [-1.75, 73.9], BOUNDS = [EDGE.w, EDGE.e, -128, 80];
+export const START = [0.5, 78.4, 4.2, -0.05], BOUNDS = [EDGE.w, EDGE.e, -128, 80];
 const EYES = [0, 1.55, 0];
 const colour = {}; export const paint = (c) => (colour[c] ||= c[0] === '#' ? lin(c) : LIN[c]);
 /** the sky over the past, by the hour: [hour, how far into the evening the light is] */
@@ -408,7 +408,7 @@ export class Village {
   /** somebody out of a photograph is talking, or somebody is saying thank you: for so many seconds more. Small talk stops by itself */
   floor() { const f = this.folk.list.find((q) => q.line && q.must); return Math.max(this.t, f ? f.until : 0, ...this.alive.list.map((h) => (h.life?.line ? h.life.until : 0))) - this.t; }
   /** nobody is talking, and nothing is being explained */
-  quiet() { return !this.voiceEnd && this.floor() <= 0 && !TELLS.has(this.tipped) && !this.chat.now && !this.folk.list.some((f) => f.line); }
+  quiet() { return !this.voiceEnd && this.floor() <= 0 && !TELLS.has(this.tipped) && !this.chat.now && !this.folk.busy; }
   /** is she next to you, or on the phone? */
   ear() { const S = this.S, f = this.fin, [x, z] = f.on ? [f.her.x, f.her.z] : SHE, d = Math.hypot(x - S.x, z - S.z); return d > 11 ? {} : { near: 1 - d / 16, pan: clamp(Math.sin(Math.atan2(x - S.x, S.z - z) - S.yaw), -1, 1) }; }
   /** a new note of hers is read out once */
@@ -427,7 +427,7 @@ export class Village {
   /** one is done: out of the next few, the one that isn't at the other end of the town */
   onward() {
     const S = this.S, open = S.asks.filter((a) => !a.done && !a.shut); if (this.fin.on || open.length < 2) { this.flip(1); return; }
-    const k = Math.max(0, open.findIndex((a) => a.i > this.ask)), l = [...open.slice(k), ...open.slice(0, k)].slice(0, 4), d = (a) => Math.hypot(a.stand[0] - S.x, a.stand[1] - S.z); this.show(l.reduce((a, b) => (d(b) < d(a) - 6 ? b : a)).i); this.g.sound.play('swish', { gain: 0.12, wet: 0.4 }); if (this.tipped === 'list') this.tip(null);
+    const k = Math.max(0, open.findIndex((a) => a.i > this.ask)), l = [...open.slice(k), ...open.slice(0, k)].slice(0, 4), d = (a) => Math.hypot(a.stand[0] - S.x, a.stand[1] - S.z) + (a.stand[1] * S.z < 0 ? 40 : 0); this.show(l.reduce((a, b) => (d(b) < d(a) - 6 ? b : a)).i); this.g.sound.play('swish', { gain: 0.12, wet: 0.4 }); if (this.tipped === 'list') this.tip(null);
   }
   /** the next sentence that is still open */
   flip(n) {
@@ -511,8 +511,8 @@ export class Village {
   spotOn(x, y, z) { const S = this.S, c = S.camera(), a = x - c.x, b = y - c.y, d = z - c.z, f = a * c.f[0] + b * c.f[1] + d * c.f[2]; if (f < 0.2) return null; return { x: 50 + 50 * (a * c.r[0] + d * c.r[2]) / (f * S.tx), y: 50 - 50 * (a * c.u[0] + b * c.u[1] + d * c.u[2]) / (f * S.ty), d: f }; }
   /** what they are called, as far as she remembers */
   names() { const N = words().names; return this.lost?.has('rattle') ? { ...N, tot: words().tot } : N; }
-  /** nobody stands right in front of your nose. airy: you are walking about among them, so whoever isn't talking to you gives way a little earlier */
-  close(p, r = 0.34) { const S = this.from || this.S, d = Math.hypot(p.x - S.x, p.z - S.z), y = Math.abs((p.y || 0) + 0.9 - S.y - 1); return y > 2.4 + r ? 1 : clamp((d - 0.26 - r * 1.05) / (0.45 + (p.line ? 0 : 0.75 * (this.airy || 0)))); }
+  /** nobody stands right in front of your nose. airy: you are walking about among them, so they give way a little earlier, and in a crowd a good deal earlier; whoever is talking to you hardly does */
+  close(p, r = 0.34) { const S = this.from || this.S, d = Math.hypot(p.x - S.x, p.z - S.z), y = Math.abs((p.y || 0) + 0.9 - S.y - 1); return y > 2.4 + r ? 1 : clamp((d - 0.26 - r * 1.05) / (0.45 + (p.line ? 0.4 : 0.75) * (p.line ? Math.min(1, this.airy || 0) : this.airy || 0))); }
   /** somebody or something as it is drawn: p is where, time decides how it stands */
   figure(m, p, lift, o = {}) {
     const R = this.g.R, t = o.time ?? this.t, q = { x: p.x, y: p.y - lift, z: p.z, yaw: p.yaw || 0, tilt: p.roll || 0, scale: (m.k || 1) * (p.k || 1), phase: m.phase ??= (m.id.length * 1.7 + m.id.charCodeAt(0)) % 6.28 };
@@ -548,7 +548,7 @@ export class Village {
   now(o = {}) {
     const S = this.S, g = this.g, M = g.R.meshes, lift = S.water, L = this.alive, own = S.asks.filter((a) => !a.by), n = own.filter((a) => a.done).length / own.length; this.late = damp(this.late ?? n, n, 0.4, 0.016);
     const l = lerp(lerp(0.32, 0.72, this.late), 1.04, this.dusk), sky = skyAt('thu', l, { azimuth: lerp(52, -64, Math.max(this.late, this.dusk)) * DEG, haze: lerp(0.40, 0.24, this.late) }), things = [], kit = [], dots = [], fresh = clamp(1 - (this.t - (this.bornAt ?? -9)) / 0.9);
-    this.from = o.from || null; this.airy = o.live ? 1 - this.e : 0; this.but = o.but || null; this.skip = o.between ? (q, r = 0.75) => between(q, o.between, r) : null;      // nobody walks into a portrait
+    this.from = o.from || null; this.airy = o.live ? 1 + clamp((this.S.held.filter((h) => h.m.person && Math.hypot(h.p.x - this.S.x, h.p.z - this.S.z) < 4.5).length - 2) / 3) * 1.6 : 0; this.but = o.but || null; this.skip = o.between ? (q, r = 0.75) => between(q, o.between, r) : null;      // nobody walks into a portrait
     const put = (h, held, flash) => { if (h === this.but || h === L.away || this.skip?.(h.life || h.p)) return; const q = L.pose(h), stays = h.kept && !this.fin.on, f = this.figure(h.m, { ...(q || h.p), still: true }, lift, { held, flash, time: q || (stays && !h.p.walk) ? this.t : h.tau, life: q ? h.life.k : stays ? 1 : 0, lamps: h.kept ? 0.4 : 0 }); if (!f) return; if (h.m.floats) f.item.y = lift; (f.kit ? kit : things).push(f.item); if (!f.kit && h.air === undefined) { const y = S.now.floor(h.p.x, h.p.z, h.p.y + 0.1); h.air = y < -5 ? 0 : h.p.y - y; } if (!f.kit && (held > 0.6 || h.air > 0.12)) things.push({ mesh: M.print, x: h.p.x, y: h.p.y - lift + 0.012, z: h.p.z, yaw: h.p.yaw || 0, scale: 0.42 + (h.m.w || 0.3) * 0.5, color: LIN.white, squash: 1, base: 0 }); };
     for (const h of S.held) put(h, 1, h.born > S.time - 0.01 || fresh > 0 ? fresh * 0.9 : 0);
     for (const h of S.kept) put(h, 0.35, h.born && this.t - (this.bornAt ?? -9) < 0.9 && h.born >= (S.lastBorn ?? 1e9) ? fresh * 0.9 : 0);

@@ -37,6 +37,8 @@ test('the way there, until you are close, and exactly there once she has told yo
   const v = village(), a = S.asks.find((q) => q.id === 'group'); v.ask = a.i; stand(0.4, 40, 0, 0); v.guide.point(); assert.ok(v.pin && !v.here && !v.hours, 'a pin'); assert.equal(v.pin.n, Math.round(Math.hypot(0.4 - a.stand[0], 40 - a.stand[1]) / 0.7));
   stand(a.stand[0], a.stand[1] + AREA - 2, 0, -20); v.guide.point(); assert.ok(!v.pin && v.here === words().here_[0], 'somewhere round here');
   v.marker = { x: a.stand[0], z: a.stand[1], hours: a.hours, id: a.id }; v.guide.point(); assert.ok(v.pin && v.hours === a.hours, 'she has told you when'); stand(a.stand[0], a.stand[1], 0, -20); v.guide.point(); assert.ok(!v.pin && v.here === words().here_[1], 'right here');
+  // the canal is in between: without the bridge the way leads to where it was, on either bank
+  v.marker = null; const k = S.kept; S.kept = k.filter((h) => h.id !== 'bridge'); stand(0.4, 30, 0, 0); v.guide.point(); assert.equal(v.pin.n, Math.round(Math.hypot(0.1, 21) / 0.7)); stand(1, 11, 0, 0); v.guide.point(); assert.ok(!v.pin && v.here === words().here_[3], 'a bridge first'); S.kept = k; v.guide.point(); assert.ok(v.here !== words().here_[3], 'there it is');
   save.set.guide = false; v.marker = null; stand(0.4, 40, 0, 0); v.guide.point(); assert.ok(!v.pin && !v.here, 'only when asked'); save.set.guide = true;
   const n = S.asks.find((q) => q.id === 'nose'); v.ask = n.i; v.marker = { x: n.stand[0], z: n.stand[1], hours: n.hours, id: n.id }; stand(n.stand[0] + 1.2, n.stand[1] + 0.6, n.stand[0], n.stand[1]); S.y = 0.7; v.guide.point(); assert.ok(v.pin && v.here === words().here_[2], 'up there');
   for (const id in UP) if (id !== 'jar') { const q = ASKS.find((b) => b.id === id); assert.ok(Math.abs(S.now.floor(q.stand[0], q.stand[1], UP[id] + 0.4) - UP[id]) < 0.35, `${id}: one can stand there`); }
@@ -53,4 +55,4 @@ test('who counts in a picture is who makes the lights go on', () => {
     S.tau = at(a.hours[0] > 14 ? 8 : 20); const o = S.whom(a, S.look()); assert.ok(o.yes.length < w.yes.length || !a.parts.every((p) => p.when), id);
   }
 });
-test('every hint that can wait is a hint, in both languages', () => { for (const l of ['zh', 'en']) { lang.id = l; for (const id of TELLS) assert.equal(words().tips[id]?.length, 2, id); assert.equal(words().here_.length, 3); assert.ok(words().ring); } lang.id = 'zh'; });
+test('every hint that can wait is a hint, in both languages', () => { for (const l of ['zh', 'en']) { lang.id = l; for (const id of TELLS) assert.equal(words().tips[id]?.length, 2, id); assert.equal(words().here_.length, 4); assert.ok(words().ring); } lang.id = 'zh'; });

@@ -23,8 +23,8 @@ export const fill = (n, ...kids) => { n.replaceChildren(...kids.flat(3).filter((
 export const phrases = (text) => (/[\u3400-\u9fff]/.test(text) ? (text.match(/…*[^，。？！：；、…]+[，。？！：；、]*(?:…+$)?/g) || [text]).map((t) => el('span.ph', { text: t })) : [text]);
 /** the words come one letter at a time: at says when, in seconds. The lines are broken before the first one appears */
 export function letters(p, text, at) {
-  if (!at || !text || globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return; const walk = document.createTreeWalker(p, NodeFilter.SHOW_TEXT), l = []; while (walk.nextNode()) l.push(walk.currentNode); let i = 0; p.setAttribute('aria-label', text);
-  for (const n of l) n.replaceWith(...(n.data.match(/[A-Za-z0-9’'\u00c0-\u024f]+|./gsu) || []).map((c) => { const k = text.indexOf(c, i); if (k >= 0) i = k; const s = el('s.bleep', { text: c, style: { animationDelay: `${(at[i] ?? 0).toFixed(2)}s` } }); if (k >= 0) i += c.length; return s; }));
+  if (!at || !text || globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return; const walk = document.createTreeWalker(p, NodeFilter.SHOW_TEXT), l = []; while (walk.nextNode()) l.push(walk.currentNode); let i = 0; const first = Math.min(...at.filter((n) => n !== undefined && n !== null), 0.4); p.setAttribute('aria-label', text);
+  for (const n of l) n.replaceWith(...(n.data.match(/[A-Za-z0-9’'\u00c0-\u024f]+|./gsu) || []).map((c) => { const k = text.indexOf(c, i); if (k >= 0) i = k; const s = el('s.bleep', { text: c, style: { animationDelay: `${Math.max(0, (at[i] ?? first) - first).toFixed(2)}s` } }); if (k >= 0) i += c.length; return s; }));
 }
 export const restart = (n, cls) => { n.classList.remove(cls); void n.offsetWidth; n.classList.add(cls); };
 export const wait = (ms) => new Promise((r) => setTimeout(r, ms));

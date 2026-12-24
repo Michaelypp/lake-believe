@@ -1,7 +1,7 @@
 // Who else is here today. A drowned village that comes out of its lake for one winter is something to look at; some of
 // them have come for more than that. Each stands about, says something when you come close, and wishes for something.
 import { LANE, SOIL } from './houses.js';
-import { hill } from './map.js';
+import { hill, SHE } from './map.js';
 import { words } from './words.js';
 import { STATE } from './alive.js';
 import { TELLS } from './guide.js';
@@ -55,6 +55,8 @@ export class Folk {
     const v = this.v, S = v.S, d = Math.hypot(f.x - S.x, f.z - S.z), p = v.g.sound.murmur?.(text, { who: TALK[f.id] || 'woman', id: f.id, pan: clamp(Math.sin(Math.atan2(f.x - S.x, S.z - f.z) - S.yaw), -0.8, 0.8), gain: 0.85 / (1 + d * 0.10) });
     f.line = text; f.at = save.set.calm ? null : p?.at; f.until = v.t + Math.max((p?.end || 0) + 1.1, 1.7 + text.length * (lang.id === 'zh' ? 0.15 : 0.058));
   }
+  /** somebody is talking, is only taking a breath, or is about to ask you something */
+  get busy() { const t = this.v.t, m = save.village.met; return this.list.some((f) => f.line || !f.gone && (f.i > 0 && f.d < NEAR && t < f.rest + 2.5 || f.ask && !f.done && !m[f.id] && f.front > 0.8 && f.d < 5.6)); }
   /** something slips out of them, unless somebody is talking already */
   blurt(f, text) { const v = this.v; if (f.gone || v.S.up || v.voiceEnd || v.alive.talking().length || this.list.some((q) => q.line)) return; v.chat.hush(); this.say(f, text); }
   /** their wish came true */
@@ -91,11 +93,13 @@ export class Folk {
       f.d = d; f.front = d < 0.5 ? 1 : -(dx * Math.sin(S.yaw) - dz * Math.cos(S.yaw)) / d;
       if (f.line && t > f.until) { f.line = ''; f.rest = t + 0.5; if (!f.queue.length) { f.must = false; if (f.said) { f.i++; if (f.i >= f.said) { f.i = 0; f.rest = t + (f.done || !f.ask ? 26 : 14); this.calm = t + 3.5; if (!f.done) this.met(f); } } } }
       if (f.queue.length && !f.must && t > f.stale) f.queue = [];
+      if (f.i && !f.line && d > NEAR + 1.5) { f.i = 0; if (f.ask && !f.done && !save.village.met[f.id]) this.met(f); }       // you have heard half of it and walked on: the note has the rest
     }
     // one at a time. Nobody talks into her sentence, or into what somebody out of a photograph has to say: small talk breaks off, thanks are finished
     const her = v.voiceEnd > 0 || v.alive.talking().length > 0; let on = this.list.find((f) => f.line);
     if (on && !on.must && v.fin.stage < 1 && (her || on.d > 14)) { v.g.sound.mum?.(on.id); on.line = ''; on.rest = t + 1.2; on = null; }
-    if (!on && !her && !S.up && v.fin.stage < 1 && v.g.state === 'village') on = this.next(t);
+    if (her) this.after = t + 0.9;       // she may only be taking a breath
+    if (!on && !her && t > (this.after || 0) && !S.up && v.fin.stage < 1 && v.g.state === 'village') on = this.next(t);
     if (S.up || v.g.state !== 'village') { v.hud.bubbles([]); v.hud.flags([]); return; }
     v.hud.bubbles([...v.alive.talking().slice(-2), ...(on ? [on] : [])].map((f) => { const p = v.spotOn(f.put?.x ?? f.x, (f.put?.y ?? f.y) + f.h * f.k + 0.22, f.put?.z ?? f.z); return p && { id: f.id, text: f.line, at: f.at, then: f.then === true, x: p.x, y: p.y, k: clamp(1.15 - p.d * 0.05, 0.62, 1) }; }).filter(Boolean));
     this.wishes(on, dt);
@@ -112,7 +116,7 @@ export class Folk {
     const l = v.lines?.(f) || (f.done ? (f.next && d.done[f.next] ? w.again.after : f.next && S.asks.some((a) => a.id === f.next && !a.shut) ? w.more : w.after) : f.ask || !d.met[f.id] ? w.near : w.after); f.said = l.length; this.say(f, l[Math.min(f.i, l.length - 1)]); if (!f.done && f.ask && f.i === l.length - 1 && !d.met[f.id]) v.later(1.4, () => this.met(f)); return f;
   }
   /** somebody else stands in front of them, and would seem to be the one with the question mark */
-  hidden(f) { const S = this.v.S, x = f.x - S.x, z = f.z - S.z, l = f.d || 1; return [...S.held.map((h) => h.life || h.p), ...S.kept.map((h) => h.p), ...this.list.filter((q) => q !== f && !q.gone)].some((q) => { const a = q.x - S.x, b = q.z - S.z, k = (a * x + b * z) / l; return k > 0.4 && k < l - 0.6 && Math.abs(a * z - b * x) / l < 0.42 * Math.max(1, k / 6); }); }
+  hidden(f) { const S = this.v.S, x = f.x - S.x, z = f.z - S.z, l = f.d || 1; return [{ x: SHE[0], z: SHE[1] }, ...S.held.map((h) => h.life || h.p), ...S.kept.map((h) => h.p), ...this.list.filter((q) => q !== f && !q.gone)].some((q) => { const a = q.x - S.x, b = q.z - S.z, k = (a * x + b * z) / l; return k > 0.4 && k < l - 0.6 && Math.abs(a * z - b * x) / l < 0.42 * Math.max(1, k / 6); }); }
   /** a question mark over those who want something and haven't been asked yet: the two nearest, if you can see them */
   wishes(on, dt) {
     const v = this.v, S = v.S, d = save.village; if (v.fin.on || v.quest || v.reading || !d.done.arch) { v.hud.flags([]); return; }

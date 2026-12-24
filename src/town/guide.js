@@ -26,13 +26,15 @@ export class Guide {
     if (!a || a.done || a.shut) return null; if (m && m.id === a.id) return { ...m, exact: true };
     return this.on && !(a.id === 'seek' && S.know.seek) ? { x: a.stand[0], z: a.stand[1], id: a.id } : null;
   }
+  /** the canal is in between, and the bridge isn't there: the way leads to where it was. The bridge is the only way across */
+  over(m) { const S = this.v.S, has = (h) => h.id === 'bridge'; return !m || S.z * m.z > 0 || Math.abs(S.z) < 2.6 || S.held.some(has) || S.kept.some(has) ? m : { x: 0.3, z: Math.sign(S.z) * 9, id: 'over', near: 5.5, hours: m.hours, then: m.then }; }
   /** the marker out there, or the word that you have arrived */
   point() {
-    const v = this.v, S = v.S, H = v.hud, m = this.goal(); H.band(m?.hours || null); if (!m) { this.close = this.at = null; H.here(''); H.goal(null); return; }
+    const v = this.v, S = v.S, H = v.hud, m = this.over(this.goal()); H.band(m?.hours || null); if (!m) { this.close = this.at = null; H.here(''); H.goal(null); return; }
     if (m.then && S.first) H.band(S.first.tau >= at(m.hours[0]) && S.first.tau < at(m.hours[1]) + 1 ? m.then : m.hours);
     const dx = m.x - S.x, dz = m.z - S.z, d = Math.hypot(dx, dz), id = m.id ?? 'home', key = id + !!m.exact + m.x; if (this.at?.key !== key) { const y = S.now.floor(m.x, m.z, (UP[id] ?? 3.6) + 0.4); this.at = { key, x: m.x, z: m.z, y: y > -5 ? y : S.y, exact: !!m.exact }; }
-    const low = m.exact && UP[id] && S.y < UP[id] - 1.5; this.close = d < (m.exact ? 1.6 : this.close === id ? AREA + 4 : AREA) && !low ? id : null;
-    H.here(this.close ? words().here_[m.exact ? 1 : 0] : low && d < 6 ? words().here_[2] : ''); if (this.close || v.e > 0.02 || v.reading || v.pose.on) { H.goal(null); return; }
+    const low = m.exact && UP[id] && S.y < UP[id] - 1.5; this.close = d < (m.exact ? 1.6 : (m.near ?? AREA) + (this.close === id ? 3 : 0)) && !low ? id : null;
+    H.here(this.close ? words().here_[m.id === 'over' ? 3 : m.exact ? 1 : 0] : low && d < 6 ? words().here_[2] : ''); if (this.close || v.e > 0.02 || v.reading || v.pose.on) { H.goal(null); return; }
     // higher than anybody's head, so that it points at a place and not at whoever stands in front of it. Close by it comes down to the ground
     const a = wrap(Math.atan2(dx, -dz) - S.yaw), k = m.exact ? clamp((d - 3) / 10) : 1, y = Math.max(m.exact ? this.at.y + 0.8 : 0, (this.at.y + 0.8) * (1 - k) + (S.y + 1.55 + 0.17 * d) * k), p = Math.abs(a) < 1.2 ? v.spotOn(m.x, y, m.z) : null, on = p && p.x > 7 && p.x < 93;
     H.goal({ x: on ? p.x : a < 0 ? 0 : 100, y: on ? clamp(p.y, 12, 80) : 46, side: on ? 0 : Math.sign(a), n: Math.round(d / 0.7) });

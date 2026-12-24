@@ -11,6 +11,8 @@ export const WATER = { now: 0.735, then: 0.06 };          // how high the lake s
 export const BRIDGE = { L: 10.6, wide: 3.6, top: 2.7, base: LANE, gap: [-2.4, 2.2] };
 export const TREE = [-6.8, -21.5], TOWER = [25, -44], STAGE = [0, -35], HOME = [-34, -21], WELL = [7.4, -19.5], JAR = [-30.5, -14.2];
 /** the table in the yard, and the four stone seats around it. Hers is the one with its back to the gate */
+/** Grandma's chair, by the gate */
+export const SHE = [-1.75, 73.9];
 export const TABLE = [-33.6, -13.3], SEATS = [[-33.6, -12.32], [-34.58, -13.3], [-33.6, -14.28], [-32.62, -13.3]];
 /** her gate: shut since sixty years, and barred from the inside */
 /** where she buried the core */

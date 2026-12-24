@@ -26,7 +26,7 @@
 .vmark.on { opacity: 1; } .vmark.part { --c: var(--yellow); } .vmark.on.half { opacity: .5; --l: 9px; }
 /* whom to look for, once she has told you: not yet the right moment, or not enough of them to see */
 .vmark.need { background: none; } .vmark.need::before { content: ''; position: absolute; left: 50%; top: -20px; width: 22px; height: 17px; margin-left: -11px; background: var(--yellow); clip-path: polygon(0 0, 100% 0, 50% 100%); animation: vneed .7s ease-in-out infinite alternate; } @keyframes vneed { to { translate: 0 -6px; } }
-.vwho { position: absolute; left: 14px; bottom: 11px; color: #fff; font-size: 25px; line-height: 1.2; text-shadow: 0 1px 3px rgba(20, 10, 20, .85), 0 0 14px rgba(20, 10, 20, .6); opacity: 0; transition: opacity .22s; } .vwho.on { opacity: 1; }
+.vwho { position: absolute; left: 14px; bottom: 11px; color: #fff; font-size: 25px; line-height: 1.2; text-shadow: 0 1px 3px rgba(20, 10, 20, .85), 0 0 14px rgba(20, 10, 20, .6); opacity: 0; transition: opacity .22s; } .vwho.on { opacity: 1; } .vfinder:has(.vnote.on) .vwho { bottom: 54px; }
 .vnote { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); white-space: nowrap; font-weight: 900; font-size: 17px; color: #fff; padding: 6px 14px 7px; border-radius: 99px; background: rgba(23, 19, 31, .66); opacity: 0; transition: opacity .2s; } .vnote.on { opacity: 1; } .vnote.go { background: var(--yellow); color: var(--ink); animation: vgo .5s ease-in-out infinite alternate; } @keyframes vgo { to { scale: 1.06; } }
 
 .vbox { position: absolute; left: calc(22px + var(--sal)); top: calc(20px + var(--sat)); width: min(330px, 26vw, max(200px, 50vw - 37vh - 40px)); z-index: 3; pointer-events: none; } .vbox.none { display: none; } .vpad { position: relative; }

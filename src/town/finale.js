@@ -1,9 +1,8 @@
 // The end of the roll. She has walked home by herself, with the key she kept for sixty years, and the water is coming back.
-import { TABLE, SEATS, HOUSES } from './map.js';
+import { TABLE, SEATS, HOUSES, SHE } from './map.js';
 import { LANE } from './houses.js';
 import { at } from './paths.js';
 import { words } from './words.js';
-import { SHE } from './town.js';
 import { save, keep, today } from '../save.js';
 import { el } from '../ui/dom.js';
 import { lang } from '../ui/i18n.js';
