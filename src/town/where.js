@@ -135,10 +135,10 @@ export class Where extends Village {
   /** one thing after another, and only to those who haven't done it before */
   teach(dt) {
     const S = this.S, H = this.hud, w = words().where, T = save.where.tips, i = this.g.look.touch ? 1 : 0, say = (t) => { if (t) { this.hinting = 1; H.hint(t); } else if (this.hinting) { this.hinting = 0; H.hint(''); } }; if (this.tipped === 'mouse') return; if (this.big || this.end || this.quest.make && S.walked > 3) { say(''); return; }
+    if (this.may()) { say(w.onward[i]); return; }
     if (!T.all) {
       if (S.walked < 3 && !S.up) say(w.walk[i]); else if (!S.up) say(this.upped ? '' : w.up[i]); else if ((this.wound || 0) < 5) { this.upped = 1; say(w.wheel[i]); } else { this.upped += dt; say(w.shoot[i]); if (this.upped > 7) T.all = 1; } return;
     }
-    if (this.may()) { say(w.onward[i]); return; }
     if (!T.near && S.up && !this.over && !this.quest.make) { say(w.near[i]); if ((this.nearing = (this.nearing || 0) + dt) > 7) T.near = 1; } else say(!T.ask && !S.up && this.secs > 45 && this.secs < 53 ? w.ask : '');
   }
 
@@ -152,7 +152,7 @@ export class Where extends Village {
     const R = this.quest.roll, r = apart(this.quest.q, got), p = points(r); this.track.push([got.x, got.z]); this.marks.push({ x: got.x, z: got.z, n: R ? R.i + 1 : this.tries.length + 1 }); if (R) R.film--; this.tries.push({ ...r, p, got, src: src.keep, full: src.full.toDataURL('image/jpeg', 0.86) }); this.score(); restart(this.rows_, 'come'); this.hud.photo(src.small, p >= FOUND, null);
     (p >= FOUND ? [0, 4, 7, 12] : p >= 70 ? [0, 4, 7] : p >= 40 ? [0, 4] : [0]).forEach((n, i) => g.sound.note?.('felt', 64 + n, { gain: 0.2, at: (g.sound.ctx?.currentTime || 0) + 0.35 + i * 0.12, wet: 0.7 }));
     this.later(0.4, () => { this.lower(); if (p >= FOUND) g.sound.play('shimmer', { gain: 0.16, wet: 0.7 }); }); 
-    if (R) { if (p >= FOUND || !this.spare()) { this.busy = this.t + 9; this.later(2.3, () => this.next()); } else this.later(0.9, () => { this.on_.textContent = words().where.nextOne; this.on_.classList.toggle('on', this.may()); }); } else if (p >= FOUND || this.tries.length >= FILM) { this.busy = this.t + 9; this.later(1.5, () => this.finish()); }
+    if (R) { if (p >= FOUND || !this.spare()) { this.busy = this.t + 9; this.later(2.3, () => this.next()); } else this.later(0.9, () => { fill(this.on_, g.look.touch ? null : el('b', { text: 'N' }), words().where.nextOne); this.on_.classList.toggle('on', this.may()); }); } else if (p >= FOUND || this.tries.length >= FILM) { this.busy = this.t + 9; this.later(1.5, () => this.finish()); }
   }
   /** pieces of film that aren't promised to another photograph yet */
   spare() { const R = this.quest.roll; return R ? R.film - (R.codes.length - R.i - 1) : FILM - this.tries.length; }
